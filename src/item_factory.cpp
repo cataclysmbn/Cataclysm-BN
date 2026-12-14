@@ -1273,29 +1273,22 @@ void Item_factory::init()
               0 );
 }
 
-bool Item_factory::check_ammo_type( std::string &msg, const ammotype &ammo ) const
-{
-    if( ammo.is_null() ) {
-        return false;
-    }
-
-    if( !ammo.is_valid() ) {
-        msg += string_format( "ammo type %s is not known\n", ammo.c_str() );
-        return false;
-    }
-
-    if( std::none_of( m_templates.begin(),
-    m_templates.end(), [&ammo]( const decltype( m_templates )::value_type & e ) {
-    return e.second.ammo && e.second.ammo->type == ammo;
-} ) ) {
-        msg += string_format( "there is no actual ammo of type %s defined\n", ammo.c_str() );
-        return false;
-    }
-    return true;
-}
-
 void Item_factory::check_definitions() const
 {
+    // Many templates refer to the same type. Index the definitions once per validation pass.
+    auto defined_ammo = std::unordered_set<ammotype> {};
+    for( const auto &type : m_templates | std::views::values ) {
+        if( type.ammo ) { defined_ammo.insert( type.ammo->type ); }
+    }
+    const auto check_ammo_type = [&]( std::string & msg, const ammotype & ammo ) {
+        if( ammo.is_null() ) { return; }
+        if( !ammo.is_valid() ) {
+            msg += string_format( "ammo type %s is not known\n", ammo.c_str() );
+        } else if( !defined_ammo.contains( ammo ) ) {
+            msg += string_format( "there is no actual ammo of type %s defined\n", ammo.c_str() );
+        }
+    };
+
     for( const auto &elem : m_templates ) {
         std::string msg;
         const itype *type = &elem.second;

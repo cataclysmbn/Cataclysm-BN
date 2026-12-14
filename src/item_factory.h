@@ -268,14 +268,6 @@ class Item_factory
         std::unordered_map<itype_id, ammotype> migrated_ammo;
         std::unordered_map<itype_id, itype_id> migrated_magazines;
 
-        /** Checks that ammo is listed in ammunition_type::name().
-         * At least one instance of this ammo type should be defined.
-         * If any of checks fails, prints a message to the msg stream.
-         * @param msg Stream in which all error messages are printed.
-         * @param ammo Ammo type to check.
-         */
-        bool check_ammo_type( std::string &msg, const ammotype &ammo ) const;
-
         /**
          * Called before creating a new template and handles inheritance via copy-from
          * May defer instantiation of the template if depends on other objects not as-yet loaded
