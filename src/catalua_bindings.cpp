@@ -1265,6 +1265,7 @@ void cata::reg_all_bindings( sol::state &lua )
     reg_mission( lua );
     reg_mission_type( lua );
     reg_recipe( lua );
+    reg_construction( lua );
     reg_coords_library( lua );
     reg_monster_type_ids( lua );
     reg_monster_groups( lua );

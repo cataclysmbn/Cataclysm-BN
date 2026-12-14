@@ -16,7 +16,10 @@
 #include "character_id.h"
 #include "clzones.h"
 #include "color.h"
+#include "construction.h"
 #include "coordinates.h"
+#include "craft/construction_category.h"
+#include "craft/construction_group.h"
 #include "data_vars.h"
 #include "debug.h"
 #include "debug_log_capture.h"
@@ -476,6 +479,58 @@ TEST_CASE("lua_scenario_binding", "[lua]") {
     set_scenario(nullptr);
     sol::object res = lua["gapi"]["get_scenario"]();
     CHECK(res.get_type() == sol::type::lua_nil);
+}
+
+/// Lua scripts need to identify constructions and read their data, so this reads a real
+/// construction, its group and its category through the bindings and compares the values with
+/// the loaded JSON. It also tries to write to them from Lua and checks that nothing changed.
+TEST_CASE("lua_construction_bindings", "[lua][construction]") {
+    const auto grave_id = construction_str_id("constr_shallow_grave");
+    REQUIRE(grave_id.is_valid());
+    const auto& grave = grave_id.obj();
+
+    sol::state lua = make_lua_state();
+    sol::table test_data = lua.create_table();
+    lua.globals()["test_data"] = test_data;
+    run_lua_test_script(lua, "construction_bindings_test.lua");
+
+    CHECK(test_data.get<bool>("id_matches"));
+    CHECK(test_data.get<bool>("id_valid"));
+    CHECK(test_data.get<bool>("int_id_round_trip"));
+    CHECK_FALSE(test_data.get<bool>("bad_id_valid"));
+    CHECK(test_data.get<bool>("group_matches"));
+    CHECK(test_data.get<bool>("category_matches"));
+
+    CHECK(test_data.get<std::string>("group_id") == "dig_shallow_grave");
+    CHECK(test_data.get<std::string>("group_name") == grave.group->name());
+    CHECK(test_data.get<std::string>("category_id") == "DIG");
+    CHECK(test_data.get<std::string>("category_name") == grave.category->name());
+
+    CHECK(test_data.get<std::string>("post_terrain") == "t_grave_new");
+    CHECK_FALSE(test_data.get<bool>("pre_terrain_valid"));
+    CHECK_FALSE(test_data.get<bool>("post_furniture_valid"));
+    CHECK(test_data.get<std::string>("byproduct_item_group").empty());
+    CHECK(test_data.get<std::string>("pre_note").empty());
+    CHECK(test_data.get<int>("minutes") == to_minutes<int>(grave.time));
+    CHECK(test_data.get<bool>("on_display"));
+    CHECK_FALSE(test_data.get<bool>("dark_craftable"));
+    CHECK_FALSE(test_data.get<bool>("needs_diggable"));
+    CHECK_FALSE(test_data.get<bool>("vehicle_start"));
+    CHECK_FALSE(test_data.get<bool>("blacklisted"));
+    CHECK(test_data.get<bool>("has_requirements"));
+
+    CHECK(test_data.get<std::string>("pre_flags") == "PIT_SHALLOW");
+    CHECK(test_data.get<std::string>("post_flags") == "keep_items");
+    CHECK(test_data.get<std::string>("deny_flags").empty());
+    CHECK(test_data.get<int>("skill_count") == 1);
+    CHECK(test_data.get<std::string>("skill") == "fabrication");
+    CHECK(test_data.get<int>("skill_level") == 0);
+
+    CHECK_FALSE(test_data.get<bool>("member_write_ok"));
+    CHECK_FALSE(test_data.get<bool>("prop_write_ok"));
+    CHECK(grave.on_display);
+    CHECK(grave.post_flags.contains("keep_items"));
+    CHECK(grave.required_skills.size() == 1);
 }
 
 TEST_CASE("lua_weather_override_can_expire", "[lua][weather]") {
