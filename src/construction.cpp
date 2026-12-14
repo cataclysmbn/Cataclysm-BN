@@ -122,23 +122,27 @@ bool check_empty_ramp_low( const tripoint_bub_ms & );
 bool check_empty_ramp_high( const tripoint_bub_ms & );
 bool check_ceiling( const tripoint_bub_ms & ); // tile has a floor above it
 
-// Special actions to be run post-terrain-mod
-static void done_nothing( const tripoint_bub_ms & ) {}
-void done_trunk_plank( const tripoint_bub_ms & );
-void done_grave( const tripoint_bub_ms & );
-void done_vehicle( const tripoint_bub_ms & );
-void done_deconstruct( const tripoint_bub_ms & );
-void done_digormine_stair( const tripoint_bub_ms &, bool );
-void done_dig_stair( const tripoint_bub_ms & );
-void done_mine_downstair( const tripoint_bub_ms & );
-void done_mine_upstair( const tripoint_bub_ms & );
-void done_wood_stairs( const tripoint_bub_ms & );
-void done_window_curtains( const tripoint_bub_ms & );
-void done_extract_maybe_revert_to_dirt( const tripoint_bub_ms & );
-void done_mark_firewood( const tripoint_bub_ms & );
-void done_mark_practice_target( const tripoint_bub_ms & );
-void done_ramp_low( const tripoint_bub_ms & );
-void done_ramp_high( const tripoint_bub_ms & );
+// Special actions to be run post-terrain-mod.
+// They return false if the construction was refused and its result is not in place.
+static bool done_nothing( const tripoint_bub_ms & )
+{
+    return true;
+}
+bool done_trunk_plank( const tripoint_bub_ms & );
+bool done_grave( const tripoint_bub_ms & );
+bool done_vehicle( const tripoint_bub_ms & );
+bool done_deconstruct( const tripoint_bub_ms & );
+bool done_digormine_stair( const tripoint_bub_ms &, bool );
+bool done_dig_stair( const tripoint_bub_ms & );
+bool done_mine_downstair( const tripoint_bub_ms & );
+bool done_mine_upstair( const tripoint_bub_ms & );
+bool done_wood_stairs( const tripoint_bub_ms & );
+bool done_window_curtains( const tripoint_bub_ms & );
+bool done_extract_maybe_revert_to_dirt( const tripoint_bub_ms & );
+bool done_mark_firewood( const tripoint_bub_ms & );
+bool done_mark_practice_target( const tripoint_bub_ms & );
+bool done_ramp_low( const tripoint_bub_ms & );
+bool done_ramp_high( const tripoint_bub_ms & );
 
 void failure_standard( const tripoint_bub_ms & );
 void failure_deconstruct( const tripoint_bub_ms & );
@@ -1759,14 +1763,14 @@ void complete_construction( Character &who, tripoint_abs_ms &where )
 
     // This comes after clearing the activity, in case the function interrupts
     // activities
-    built.post_special( local );
+    const auto succeeded = built.post_special( local );
     // npcs will automatically resume backlog, players wont.
     if( who.is_avatar() && !who.backlog.empty() &&
         who.backlog.front()->id() == ACT_MULTIPLE_CONSTRUCTION ) {
         who.backlog.clear();
         who.assign_activity( ACT_MULTIPLE_CONSTRUCTION );
     }
-    cata::run_lua_construction_complete( built.id.id(), who, finished_at );
+    cata::run_lua_construction_finished( built.id.id(), who, finished_at, succeeded );
 }
 
 bool construct::check_nothing( const tripoint_bub_ms & )
@@ -1874,15 +1878,16 @@ bool construct::check_ceiling( const tripoint_bub_ms &p )
     return check_empty( p ) && here.has_floor( p + tripoint_above );
 }
 
-void construct::done_trunk_plank( const tripoint_bub_ms &/*p*/ )
+bool construct::done_trunk_plank( const tripoint_bub_ms &/*p*/ )
 {
     int num_logs = rng( 2, 3 );
     for( int i = 0; i < num_logs; ++i ) {
         iuse::cut_log_into_planks( g->u );
     }
+    return true;
 }
 
-void construct::done_grave( const tripoint_bub_ms &p )
+bool construct::done_grave( const tripoint_bub_ms &p )
 {
     map &here = get_map();
     map_stack its = here.i_at( p );
@@ -1927,6 +1932,7 @@ void construct::done_grave( const tripoint_bub_ms &p )
     if( proper_burial ) {
         here.destroy_furn( p, true );
     }
+    return true;
 }
 
 static vpart_id vpart_from_item( const itype_id &item_id )
@@ -1949,7 +1955,7 @@ static vpart_id vpart_from_item( const itype_id &item_id )
     return frame_id;
 }
 
-void construct::done_vehicle( const tripoint_bub_ms &p )
+bool construct::done_vehicle( const tripoint_bub_ms &p )
 {
     std::string name = string_input_popup()
                        .title( _( "Enter new vehicle name:" ) )
@@ -1966,7 +1972,7 @@ void construct::done_vehicle( const tripoint_bub_ms &p )
 
     if( !veh ) {
         debugmsg( "error constructing vehicle" );
-        return;
+        return false;
     }
     veh->name = name;
     veh->set_owner( u );
@@ -1980,9 +1986,10 @@ void construct::done_vehicle( const tripoint_bub_ms &p )
     // Update the vehicle cache immediately,
     // or the vehicle will be invisible for the first couple of turns.
     m.add_vehicle_to_cache( veh );
+    return true;
 }
 
-void construct::done_deconstruct( const tripoint_bub_ms &p )
+bool construct::done_deconstruct( const tripoint_bub_ms &p )
 {
     map &here = get_map();
     std::vector<detached_ptr<item>> items_list;
@@ -1991,7 +1998,7 @@ void construct::done_deconstruct( const tripoint_bub_ms &p )
         const furn_t &f = here.furn( p ).obj();
         if( !f.deconstruct.can_do ) {
             add_msg( m_info, _( "That %s can not be disassembled!" ), f.name() );
-            return;
+            return false;
         }
         if( f.active ) {
             g->u.practice( skill_electronics, 20, 4 );
@@ -2014,13 +2021,13 @@ void construct::done_deconstruct( const tripoint_bub_ms &p )
         const ter_t &t = here.ter( p ).obj();
         if( !t.deconstruct.can_do ) {
             add_msg( _( "That %s can not be disassembled!" ), t.name() );
-            return;
+            return false;
         }
         if( t.deconstruct.deconstruct_above ) {
             const tripoint_bub_ms top = p + tripoint_rel_ms::above();
             if( here.has_furn( top ) ) {
                 add_msg( _( "That %s can not be disassembled, since there is furniture above it." ), t.name() );
-                return;
+                return false;
             }
             done_deconstruct( top );
         }
@@ -2051,6 +2058,7 @@ void construct::done_deconstruct( const tripoint_bub_ms &p )
             debugmsg( "No space to displace items from construction finishing" );
         }
     }
+    return true;
 }
 
 static void unroll_digging( const int numer_of_2x4s )
@@ -2062,7 +2070,7 @@ static void unroll_digging( const int numer_of_2x4s )
     here.spawn_item( g->u.bub_pos(), itype_2x4, numer_of_2x4s );
 }
 
-void construct::done_digormine_stair( const tripoint_bub_ms &p, bool dig )
+bool construct::done_digormine_stair( const tripoint_bub_ms &p, bool dig )
 {
     map &here = get_map();
     const auto below = p + tripoint_rel_ms::below();
@@ -2084,7 +2092,7 @@ void construct::done_digormine_stair( const tripoint_bub_ms &p, bool dig )
             here.ter_set( p, t_open_air );
         }
 
-        return;
+        return false;
     }
 
     bool impassable = here.impassable( below );
@@ -2100,19 +2108,20 @@ void construct::done_digormine_stair( const tripoint_bub_ms &p, bool dig )
     here.ter_set( p + tripoint_rel_ms::below(),
                   impassable ? t_stairs_up : t_ladder_up ); // and there's the bottom half.
     // And save to the center coordinate of the current active map.
+    return true;
 }
 
-void construct::done_dig_stair( const tripoint_bub_ms &p )
+bool construct::done_dig_stair( const tripoint_bub_ms &p )
 {
-    done_digormine_stair( p, true );
+    return done_digormine_stair( p, true );
 }
 
-void construct::done_mine_downstair( const tripoint_bub_ms &p )
+bool construct::done_mine_downstair( const tripoint_bub_ms &p )
 {
-    done_digormine_stair( p, false );
+    return done_digormine_stair( p, false );
 }
 
-void construct::done_mine_upstair( const tripoint_bub_ms &p )
+bool construct::done_mine_upstair( const tripoint_bub_ms &p )
 {
     map &here = get_map();
     const auto below = p + tripoint_rel_ms::below();
@@ -2121,7 +2130,7 @@ void construct::done_mine_upstair( const tripoint_bub_ms &p )
         here.ter_set( p, t_rock_floor ); // You dug a bit before discovering the problem
         add_msg( m_warning, _( "The rock overhead feels hot.  You decide *not* to mine magma." ) );
         unroll_digging( 12 );
-        return;
+        return false;
     }
 
     static const std::set<ter_id> liquids = {{
@@ -2133,7 +2142,7 @@ void construct::done_mine_upstair( const tripoint_bub_ms &p )
         here.ter_set( p, t_rock_floor ); // You dug a bit before discovering the problem
         add_msg( m_warning, _( "The rock above is rather damp.  You decide *not* to mine water." ) );
         unroll_digging( 12 );
-        return;
+        return false;
     }
 
     bool dig_muts = g->u.has_trait( trait_PAINRESIST_TROGLO ) || g->u.has_trait( trait_STOCKY_TROGLO );
@@ -2148,16 +2157,18 @@ void construct::done_mine_upstair( const tripoint_bub_ms &p )
     // We need to write to submap-local coordinates.
     // TODO: Add roof above
     here.ter_set( below, t_stairs_down ); // and there's the top half.
+    return true;
 }
 
-void construct::done_wood_stairs( const tripoint_bub_ms &p )
+bool construct::done_wood_stairs( const tripoint_bub_ms &p )
 {
     const tripoint_bub_ms top = p + tripoint_rel_ms::above();
     // TODO: Add roof above
     get_map().ter_set( top, ter_id( "t_wood_stairs_down" ) );
+    return true;
 }
 
-void construct::done_window_curtains( const tripoint_bub_ms & )
+bool construct::done_window_curtains( const tripoint_bub_ms & )
 {
     map &here = get_map();
     // copied from iexamine::curtains
@@ -2167,9 +2178,10 @@ void construct::done_window_curtains( const tripoint_bub_ms & )
     here.spawn_item( g->u.bub_pos(), itype_string_36 );
     g->u.add_msg_if_player(
         _( "After boarding up the window the curtains and curtain rod are left." ) );
+    return true;
 }
 
-void construct::done_extract_maybe_revert_to_dirt( const tripoint_bub_ms &p )
+bool construct::done_extract_maybe_revert_to_dirt( const tripoint_bub_ms &p )
 {
     map &here = get_map();
     if( one_in( 10 ) ) {
@@ -2184,28 +2196,33 @@ void construct::done_extract_maybe_revert_to_dirt( const tripoint_bub_ms &p )
         // Fall through to an undefined material.
         add_msg( _( "You gather some materials." ) );
     }
+    return true;
 }
 
-void construct::done_mark_firewood( const tripoint_bub_ms &p )
+bool construct::done_mark_firewood( const tripoint_bub_ms &p )
 {
     get_map().trap_set( p, tr_firewood_source );
+    return true;
 }
 
-void construct::done_mark_practice_target( const tripoint_bub_ms &p )
+bool construct::done_mark_practice_target( const tripoint_bub_ms &p )
 {
     get_map().trap_set( p, tr_practice_target );
+    return true;
 }
 
-void construct::done_ramp_low( const tripoint_bub_ms &p )
+bool construct::done_ramp_low( const tripoint_bub_ms &p )
 {
     const tripoint_bub_ms top = p + tripoint_rel_ms::above();
     get_map().ter_set( top, ter_id( "t_ramp_down_low" ) );
+    return true;
 }
 
-void construct::done_ramp_high( const tripoint_bub_ms &p )
+bool construct::done_ramp_high( const tripoint_bub_ms &p )
 {
     const tripoint_bub_ms top = p + tripoint_rel_ms::above();
     get_map().ter_set( top, ter_id( "t_ramp_down_high" ) );
+    return true;
 }
 
 void construct::failure_standard( const tripoint_bub_ms & )
@@ -2273,7 +2290,7 @@ void construction::load( const JsonObject &jo, const std::string &/*src*/ )
             { "check_ceiling", construct::check_ceiling },
         }
     };
-    static const std::map<std::string, std::function<void( const tripoint_bub_ms & )>> post_special_map
+    static const std::map<std::string, std::function<bool( const tripoint_bub_ms & )>> post_special_map
     = { {
             { "", construct::done_nothing },
             { "done_trunk_plank", construct::done_trunk_plank },

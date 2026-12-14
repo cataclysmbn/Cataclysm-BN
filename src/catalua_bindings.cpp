@@ -929,6 +929,16 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     DOC_PARAMS( "params" );
     luna::set_fx( lib, "on_construction_complete", []( const sol::table & ) {} );
 
+    DOC( "Called when a construction is refused at its last step, for example when stairs would lead into lava.  " );
+    DOC( "The unfinished construction is gone, its result is not in place, and the tile may have changed. Not called when the builder stops early, because the work can be resumed.  " );
+    DOC( "To react to one construction only, set `on_fail` in `game.construction_functions` instead. It gets a table with the same keys and runs after this hook.  " );
+    DOC( "The hook receives a table with keys:  " );
+    DOC( "* `char` (Character): The builder, which can be an NPC  " );
+    DOC( "* `pos` (TripointBubMs)  " );
+    DOC( "* `construction` (ConstructionId)  " );
+    DOC_PARAMS( "params" );
+    luna::set_fx( lib, "on_construction_fail", []( const sol::table & ) {} );
+
     DOC( "Called when the player tries to cast a spell, before the casting activity starts.  " );
     DOC( "Return false to block casting.  " );
     DOC( "The hook receives a table with keys:  " );

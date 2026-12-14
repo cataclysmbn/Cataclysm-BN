@@ -1314,39 +1314,45 @@ auto run_lua_addiction_withdrawal( const std::string &callback_id, Character &wh
     } );
 }
 
-auto run_lua_construction_complete( const construction_id &built, Character &who,
-                                    const tripoint_abs_ms &pos ) -> void
+auto run_lua_construction_finished( const construction_id &built, Character &who,
+                                    const tripoint_abs_ms &pos, const bool succeeded ) -> void
 {
+    const auto *const hook = succeeded ? "on_construction_complete" : "on_construction_fail";
+    const auto *const callback = succeeded ? "on_complete" : "on_fail";
     const auto fill_params = [&]( sol::table & params ) -> void {
         params["char"] = &who;
         params["pos"] = cata::detail::lua_coords::to_lua( abs_to_bub( pos ) );
         params["construction"] = built.id();
     };
-    run_hooks( "on_construction_complete", fill_params );
+    run_hooks( hook, fill_params );
 
     const auto &id = built.id().str();
     auto &lua = DynamicDataLoader::get_instance().lua->lua;
-    const sol::object entry = lua.globals()["game"]["construction_functions"][id];
-    if( entry == sol::lua_nil ) {
-        return;
-    }
     try {
+        const sol::object functions = lua.globals()["game"]["construction_functions"];
+        if( functions.get_type() != sol::type::table ) {
+            throw std::runtime_error( "game.construction_functions must be a table" );
+        }
+        const auto entry = functions.as<sol::table>().get<sol::object>( id );
+        if( entry == sol::lua_nil ) {
+            return;
+        }
         if( entry.get_type() != sol::type::table ) {
             throw std::runtime_error( "construction_functions entry must be a table" );
         }
-        const auto on_complete = entry.as<sol::table>().get<sol::object>( "on_complete" );
-        if( on_complete == sol::lua_nil ) {
+        const auto func = entry.as<sol::table>().get<sol::object>( callback );
+        if( func == sol::lua_nil ) {
             return;
         }
-        if( on_complete.get_type() != sol::type::function ) {
-            throw std::runtime_error( "on_complete must be a function" );
+        if( func.get_type() != sol::type::function ) {
+            throw std::runtime_error( string_format( "%s must be a function", callback ) );
         }
         auto params = lua.create_table();
         fill_params( params );
-        sol::protected_function_result res = on_complete.as<sol::protected_function>()( params );
+        sol::protected_function_result res = func.as<sol::protected_function>()( params );
         check_func_result( res );
     } catch( const std::runtime_error &e ) {
-        debugmsg( "Failed to run construction on_complete for '%s': %s", id, e.what() );
+        debugmsg( "Failed to run construction %s for '%s': %s", callback, id, e.what() );
     }
 }
 

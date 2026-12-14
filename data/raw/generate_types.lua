@@ -626,6 +626,7 @@ doc_gen_func.impl = function()
 
 ---@class ConstructionFunctionTable
 ---@field on_complete? fun(params: OnConstructionCompleteParams)
+---@field on_fail? fun(params: OnConstructionFailParams)
 
 ---@alias MapgenFunction fun(...: any): any
 
@@ -814,6 +815,12 @@ on_craft_result = {}
 ---@field pos TripointBubMs
 ---@field construction ConstructionId
 on_construction_complete = {}
+
+---@class OnConstructionFailParams
+---@field char Character @the builder, which can be an NPC
+---@field pos TripointBubMs
+---@field construction ConstructionId
+on_construction_fail = {}
 
 ---@class OnCharacterResetStatsParams
 ---@field character Character
