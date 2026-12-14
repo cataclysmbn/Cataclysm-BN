@@ -81,6 +81,11 @@ TEST_CASE("loading_at_a_deferred_submap_edge", "[save][load][walking]") {
     you.activity->moves_left = 1;
     you.activity->do_turn(you);
     CHECK_FALSE(loaded_pet->has_effect(efftype_id("ai_waiting")));
+
+    you.setpos(pos + tripoint_rel_ms::east());
+    REQUIRE(here.get_abs_sub() == origin + point_rel_sm(1, 0));
+    CHECK(stored() == 0);
+    CHECK(g->critter_at<monster>(outside.abs_pos()) != nullptr);
 }
 
 TEST_CASE("failed save load blocks saving over the broken save", "[save][load]") {

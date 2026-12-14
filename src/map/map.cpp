@@ -8201,7 +8201,8 @@ auto map::spawn_monsters_new_submaps(const point_rel_sm& shift_amount) -> void {
         return;
     }
     for (const auto gp : bubble_submaps()) {
-        if (inbounds(gp + shift_amount)) { spawn_monsters_submap(gp, false); }
+        // In the old grid this submap was at gp + shift_amount.
+        if (!inbounds(gp + shift_amount)) { spawn_monsters_submap(gp, false); }
     }
 }
 
