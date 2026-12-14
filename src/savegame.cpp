@@ -1409,6 +1409,8 @@ void game::unserialize_master( std::istream &fin )
                 jsin.read( *faction_manager_ptr );
             } else if( name == "seed" ) {
                 jsin.read( seed );
+            } else if( name == "map_rerolls" ) {
+                jsin.read( map_rerolls_ );
             } else if( name == "evolution_day_offset" ) {
                 monster_evolution::set_day_offset( jsin.get_int() );
             } else if( name == "placed_unique_specials" ) {
@@ -1485,6 +1487,7 @@ void game::serialize_master( std::ostream &fout )
 
         json.member( "factions", *faction_manager_ptr );
         json.member( "seed", seed );
+        json.member( "map_rerolls", map_rerolls_ );
         json.member( "evolution_day_offset", monster_evolution::day_offset() );
 
         json.member( "weather" );

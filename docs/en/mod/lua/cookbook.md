@@ -401,6 +401,43 @@ mod.on_throw_fun = function(params)
 end
 ```
 
+### Aiming, firing and reloading a gun
+
+Call `fire_gun` to shoot without the aiming UI. Call `reload` to start the same reload activity as
+the reload key.
+
+```lua
+local you = gapi.get_avatar()
+local gun = you:wielded_items()[1]
+if not gun or not gun:is_gun() then
+    return
+end
+
+if not gun:ammo_sufficient() then
+    you:reload()
+    return
+end
+
+-- Show why the avatar cannot fire, like the fire key does.
+if not you:can_fire_weapon(gun) then
+    return
+end
+
+-- Spend 1 move per aim step and remove `aim_per_move` recoil, like the aim key does.
+while you:get_moves() > 0 and you.recoil > 0 do
+    local step = you:aim_per_move(gun, you.recoil)
+    if step <= 0 then
+        break
+    end
+    you:mod_moves(-1)
+    you.recoil = math.max(0, you.recoil - step)
+end
+
+local p = you:get_pos_ms():raw()
+local shots = you:fire_gun({ target = TripointBubMs.new(p.x + 5, p.y, p.z), shots = 3 })
+gdebug.log_info(string.format("Fired %d shots.", shots))
+```
+
 ## Overmap Queries
 
 ### Finding and manipulating items on the overmap
@@ -747,6 +784,35 @@ game.mutation_functions["TRAIT_QUICK"] = {
         gdebug.log_info(params.user:get_name() .. " lost " .. tostring(params.trait_id))
     end
 }
+```
+
+### Construction callbacks
+
+`game.construction_functions` is keyed by construction string id.
+
+| Callback      | params fields                 | When fired                      |
+| ------------- | ----------------------------- | ------------------------------- |
+| `on_complete` | `char`, `pos`, `construction` | After construction has finished |
+
+`char` is the builder, which can be an NPC. The new terrain or furniture is already in place.
+
+```lua
+game.construction_functions["constr_shallow_grave"] = {
+    on_complete = function(params)
+        local items = gapi.get_map():get_items_at(params.pos)
+        gdebug.log_info(params.char:get_name() .. " buried " .. #items .. " items")
+    end
+}
+```
+
+To react to every construction, use the `on_construction_complete` hook, which gets the same params.
+It runs before `on_complete`.
+
+```lua
+game.add_hook("on_construction_complete", function(params)
+    local group = params.construction:obj().group:obj()
+    gdebug.log_info(params.char:get_name() .. " finished: " .. group:name())
+end)
 ```
 
 ## More Combat Hooks
@@ -1161,5 +1227,25 @@ not run for those, but the offset affects them.
 local mtype = MonsterTypeId.new( "mon_zombie" ):obj()
 if mtype.upgrades and not mtype.upgrade_group:is_null() then
     gdebug.log_info( "upgrades into group " .. mtype.upgrade_group:str() )
+end
+```
+
+### Reading the species of a corpse
+
+`item:get_mtype()` gives the monster type id of a corpse, and `:obj()` gives its
+data. A type can have more than one species, so use `in_species` to test for one.
+
+```lua
+---@param item Item
+local function is_zombie_corpse( item )
+    return item:is_corpse() and item:get_mtype():obj():in_species( SpeciesTypeId.new( "ZOMBIE" ) )
+end
+
+---@param item Item
+local function log_corpse_species( item )
+    if not item:is_corpse() then return end
+    for _, species in pairs( item:get_mtype():obj():get_species() ) do
+        gdebug.log_info( species:str() )
+    end
 end
 ```

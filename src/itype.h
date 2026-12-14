@@ -926,6 +926,7 @@ struct attack_statblock {
     int min_range = 0;
     int max_range = INT_MAX;
     damage_instance damage;
+    skill_id melee_skill() const;
 };
 
 struct itype {

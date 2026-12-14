@@ -1,5 +1,6 @@
 #include "activity_type.h"
 #include "avatar.h"
+#include "avatar_action.h"
 #include "bionics.h"
 #include "game/bodypart.h"
 #include "calendar.h"
@@ -39,6 +40,7 @@
 #include "npc.h"
 #include "player.h"
 #include "player_activity.h"
+#include "ranged.h"
 #include "pldata.h"
 #include "recipe.h"
 #include "requirements.h"
@@ -83,7 +85,42 @@ struct lua_activity_options {
     std::string name;
     bool interruptable = true;
     std::string data;
+    std::vector<item *> targets;
 };
+
+auto read_activity_targets( const sol::table &opts ) -> std::vector<item *>
+{
+    auto result = std::vector<item *> {};
+    const auto add_target = [&result]( item * it ) -> void {
+        // A safe_reference cannot track an item without a position.
+        if( it && it->has_position() )
+        {
+            result.push_back( it );
+        } else
+        {
+            debugmsg( "assign_lua_activity: targets option must only contain items placed in the world" );
+        }
+    };
+    const sol::object raw_targets = opts["targets"];
+    if( !raw_targets.valid() ) {
+        return result;
+    }
+    if( raw_targets.get_type() == sol::type::table ) {
+        for( const auto &[_, value] : raw_targets.as<sol::table>() ) {
+            if( value.is<item>() ) {
+                add_target( &value.as<item &>() );
+            } else {
+                debugmsg( "assign_lua_activity: targets option must only contain items" );
+            }
+        }
+    } else if( raw_targets.is<std::vector<item *>>() ) {
+        // Lists returned by bindings are userdata, and iterating them as a sol::table gives nothing.
+        std::ranges::for_each( raw_targets.as<std::vector<item *>>(), add_target );
+    } else {
+        debugmsg( "assign_lua_activity: targets option must be a list of items" );
+    }
+    return result;
+}
 
 auto parse_lua_activity_options( const sol::table &opts ) -> lua_activity_options
 {
@@ -109,6 +146,7 @@ auto parse_lua_activity_options( const sol::table &opts ) -> lua_activity_option
         .name = opts.get_or<std::string>( "name", "" ),
         .interruptable = interruptable.value_or( true ),
         .data = {},
+        .targets = read_activity_targets( opts ),
     };
     const auto data = opts.get<sol::optional<sol::table>>( "data" );
     result.data = serialize_lua_activity_data( data );
@@ -129,6 +167,7 @@ auto make_lua_activity( const lua_activity_options &opts ) -> std::unique_ptr<pl
     if( !opts.data.empty() ) {
         act->str_values.push_back( std::string{ lua_activity_data_prefix } + opts.data );
     }
+    std::ranges::for_each( opts.targets, [&act]( item * it ) { act->targets.emplace_back( it ); } );
     auto append_pos = [&act]( const tripoint_bub_ms & pos ) -> tripoint_abs_ms {
         const auto abs_pos = bub_to_abs( pos );
         act->coords.push_back( abs_pos );
@@ -149,6 +188,13 @@ auto reg_player_activity( sol::state &lua ) -> void
     luna::set( ut, "name", &player_activity::name );
     luna::set_prop( ut, "coords", []( const player_activity & act ) -> std::vector<tripoint_abs_ms> {
         return act.coords;
+    } );
+    DOC( "Items this activity works on, such as the corpses to butcher. Leaves out items that no longer exist." );
+    luna::set_prop( ut, "targets", []( const player_activity & act ) -> std::vector<item *> {
+        return act.targets
+        | std::views::filter( []( const auto & target ) { return !!target; } )
+        | std::views::transform( []( const auto & target ) -> item * { return &*target; } )
+        | std::ranges::to<std::vector<item *>>();
     } );
     luna::set_fx( ut, "id", []( const player_activity & act ) -> activity_id { return act.id(); } );
     luna::set_fx( ut, "id_str", []( const player_activity & act ) -> std::string {
@@ -1321,9 +1367,42 @@ void cata::detail::reg_character( sol::state &lua )
         DOC( "* `data` (table, optional): Serializable Lua state passed back to the callbacks as `params.data`.  " );
         DOC( "* `pos` (TripointBubMs, optional): Activity position. Callbacks receive it as `params.pos` in absolute coordinates.  " );
         DOC( "* `name` (string, optional): Activity name, passed to the callbacks as `params.name`.  " );
+        DOC( "* `targets` (Item[], optional): Items the activity works on. They must be placed in the world, for example on the map or in an inventory. Read them in the callbacks with `params.activity.targets`. The built-in butchery activities, such as `ACT_BUTCHER` and `ACT_BLEED`, take their corpses from here and set their own duration. Do not give them `on_finish`, because it replaces the built-in finish step.  " );
         DOC( "* `interruptable` (boolean, optional): Whether a key press can interrupt the activity. Defaults to true." );
         luna::set_fx( ut, "assign_lua_activity", []( UT_CLASS & c, const sol::table & opts ) -> void {
             c.assign_activity( make_lua_activity( parse_lua_activity_options( opts ) ) );
+        } );
+
+        DOC( "Aim dispersion in arcminutes. Aiming lowers it toward 0, and firing raises it." );
+        SET_MEMB( recoil );
+
+        DOC( "Recoil removed by one move of aiming `gun` at the given recoil." );
+        luna::set_fx( ut, "aim_per_move", &ranged::aim_per_move );
+
+        DOC( "Fires a gun without the aiming UI and returns the number of shots fired.  " );
+        DOC( "Spends the attack's moves and adds recoil, like a normal shot. Skips the checks of `can_fire_weapon`.  " );
+        DOC( "Returns 0 without firing when the item is not a gun, `shots` is below 1, or the character lacks the ammo or UPS charges for one shot.  " );
+        DOC( "Takes a table with keys:  " );
+        DOC( "* `target` (TripointBubMs): Where the first shot is aimed.  " );
+        DOC( "* `shots` (integer, optional): Maximum number of shots. Defaults to 1.  " );
+        DOC( "* `gun` (Item, optional): Gun to fire. Defaults to the primary weapon." );
+        luna::set_fx( ut, "fire_gun", []( UT_CLASS & c, const sol::table & opts ) -> int {
+            const auto target = cata::detail::lua_coords::as_cpp<tripoint_bub_ms>( opts.get<sol::object>( "target" ) );
+            if( !target )
+            {
+                debugmsg( "fire_gun: target option is not a TripointBubMs coordinate" );
+                return 0;
+            }
+            auto gun_opt = opts.get<sol::optional<item &>>( "gun" );
+            auto &gun = gun_opt ? *gun_opt : c.primary_weapon();
+            const int shots = opts.get_or( "shots", 1 );
+            if( shots < 1 || !gun.is_gun() || !gun.ammo_sufficient() ||
+                ( !gun.has_flag( flag_VEHICLE ) &&
+                  c.charges_of( itype_id( "UPS" ) ) < gun.get_gun_ups_drain() ) )
+            {
+                return 0;
+            }
+            return ranged::fire_gun( c, *target, shots, gun, nullptr );
         } );
 
         luna::set_fx( ut, "get_activity", []( UT_CLASS & c ) -> player_activity * {
@@ -1788,6 +1867,21 @@ void cata::detail::reg_avatar( sol::state &lua )
         SET_FX_T( get_active_missions, std::vector<mission *>() const );
         SET_FX_T( get_completed_missions, std::vector<mission *>() const );
         SET_FX_T( get_failed_missions, std::vector<mission *>() const );
+
+        DOC( "Whether the avatar can fire `gun` now. Prints the reason when it cannot." );
+        luna::set_fx( ut, "can_fire_weapon", []( UT_CLASS & you, const item & gun ) -> bool { return avatar_action::can_fire_weapon( you, get_map(), gun ); } );
+
+        DOC( "Starts reloading an item with the same ammo choice as the reload key.  " );
+        DOC( "Takes an optional table with keys:  " );
+        DOC( "* `item` (Item, optional): Item to reload. Defaults to the primary weapon.  " );
+        DOC( "* `prompt` (boolean, optional): Always show the ammo menu. Defaults to false.  " );
+        DOC( "* `empty` (boolean, optional): Offer empty magazines. Defaults to true." );
+        luna::set_fx( ut, "reload", []( UT_CLASS & you, sol::optional<sol::table> opts ) -> void {
+            auto target = opts ? opts->get<sol::optional<item &>>( "item" ) : sol::nullopt;
+            avatar_action::reload( target ? *target : you.primary_weapon(),
+                                   opts ? opts->get_or( "prompt", false ) : false,
+                                   opts ? opts->get_or( "empty", true ) : true );
+        } );
 
     }
 #undef UT_CLASS // #define UT_CLASS npc_opinion

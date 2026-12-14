@@ -24,6 +24,7 @@ bool sounds::sound_enabled = false;
 #include "messages.h"
 #include "options.h"
 #include "utils/path_info.h"
+#include "math/rng_scope.h"
 #include "rng.h"
 #include "units_angle.h"
 
@@ -542,6 +543,8 @@ static auto find_random_effect( const id_and_variant &id_variants_pair ) -> cons
     if( iter == sfx_resources.sound_effects.end() ) {
         return nullptr;
     }
+    // Only clients with sound play effects.
+    const auto scope = rng_scope( rng_gfx_engine() );
     return &random_entry_ref( iter->second );
 }
 

@@ -28,6 +28,7 @@
 #include "utils/path_info.h"
 #include "popup.h"
 #include "profile.h"
+#include "replay/replay.h"
 #include "utils/string_formatter.h"
 #include "string_input_popup.h"
 #include "utils/string_utils.h"
@@ -1453,6 +1454,20 @@ input_event input_context::get_raw_input()
 int input_manager::get_previously_pressed_key() const
 {
     return previously_pressed_key;
+}
+
+auto input_manager::get_input_event() -> input_event
+{
+    const auto event = replay::input( [this] { return read_input_event(); } );
+    previously_pressed_key = 0;
+    if( event.type == input_event_t::keyboard ) {
+        // Store the code point of the key. ncurses puts only the first byte of a multi-byte key in
+        // the sequence, so read the code point from the text.
+        const auto code_point = event.text.empty() ? UNKNOWN_UNICODE : UTF8_getch( event.text );
+        previously_pressed_key = code_point != UNKNOWN_UNICODE ? static_cast<int>( code_point ) :
+                                 event.get_first_input();
+    }
+    return event;
 }
 
 void input_manager::wait_for_any_key()

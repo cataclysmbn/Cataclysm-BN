@@ -1211,8 +1211,8 @@ void Character::suffer_from_other_mutations()
             }
         }
     }
-    //Web Weavers...weave web
-    if( has_active_mutation( trait_WEB_WEAVER ) && !in_vehicle ) {
+    // Skip webs in a moving vehicle, because the web stays on the map tile.
+    if( has_active_mutation( trait_WEB_WEAVER ) && !in_moving_vehicle() ) {
         // this adds intensity to if its not already there.
         here.add_field( bub_pos(), fd_web, 1 );
 
@@ -1237,7 +1237,7 @@ void Character::suffer_from_other_mutations()
         }
     }
 
-    if( has_trait( trait_WEB_SPINNER ) && !in_vehicle && one_in( 3 ) ) {
+    if( has_trait( trait_WEB_SPINNER ) && !in_moving_vehicle() && one_in( 3 ) ) {
         // this adds intensity to if its not already there.
         here.add_field( bub_pos(), fd_web, 1 );
     }

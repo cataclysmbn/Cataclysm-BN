@@ -1,3 +1,4 @@
+#include "math/rng_scope.h"
 #include "rng.h"
 #include "weighted_list.h"
 
@@ -45,8 +46,9 @@ double normal_roll( double mean, double stddev )
     if( stddev <= 0.0 ) {
         return mean;
     }
-    static std::normal_distribution<double> rng_normal_dist;
-    return rng_normal_dist( rng_get_engine(), std::normal_distribution<>::param_type( mean, stddev ) );
+    // Make a new distribution for each roll. A std::normal_distribution makes two values at a time
+    // and keeps the second for its next roll, which can be on another engine or thread.
+    return std::normal_distribution<double>( mean, stddev )( rng_get_engine() );
 }
 
 double exponential_roll( double lambda )
@@ -143,18 +145,26 @@ static cata_default_random_engine &main_rng_engine()
     return eng;
 }
 
-// Per-worker-thread engine.  Inactive (flag=false) on the main thread.
-// NOLINTNEXTLINE(cata-determinism)
-static thread_local bool tl_is_worker = false;
+auto rng_gfx_engine() -> cata_default_random_engine & // *NOPAD*
+{
+    // NOLINTNEXTLINE(cata-determinism)
+    static thread_local auto eng = cata_default_random_engine(
+                                       std::chrono::high_resolution_clock::now().time_since_epoch().count() );
+    return eng;
+}
+
+// Per-worker-thread engine.
 // NOLINTNEXTLINE(cata-determinism)
 static thread_local cata_default_random_engine tl_worker_engine;
+namespace
+{
+/// This thread's engine when it is not the main engine: the worker engine or an rng_scope's.
+thread_local auto *tl_engine = static_cast<cata_default_random_engine *>( nullptr );
+} // namespace
 
 cata_default_random_engine &rng_get_engine()
 {
-    if( tl_is_worker ) {
-        return tl_worker_engine;
-    }
-    return main_rng_engine();
+    return tl_engine != nullptr ? *tl_engine : main_rng_engine();
 }
 
 void rng_set_engine_seed( unsigned int seed )
@@ -166,9 +176,30 @@ void rng_set_engine_seed( unsigned int seed )
 
 void rng_set_worker_seed( unsigned int seed )
 {
-    tl_is_worker = true;
     tl_worker_engine.seed( seed );
+    tl_engine = &tl_worker_engine;
 }
+
+auto rng_peek() -> unsigned int
+{
+    // NOLINTNEXTLINE(cata-determinism)
+    auto engine = main_rng_engine();
+    return engine();
+}
+
+// NOLINTNEXTLINE(cata-determinism)
+rng_scope::rng_scope( unsigned int seed ) : previous( tl_engine ), engine( seed )
+{
+    tl_engine = &engine;
+}
+
+// NOLINTNEXTLINE(cata-determinism,bugprone-random-generator-seed)
+rng_scope::rng_scope( cata_default_random_engine &source ) : previous( tl_engine )
+{
+    tl_engine = &source;
+}
+
+rng_scope::~rng_scope() { tl_engine = previous; }
 
 namespace weighted_list_detail
 {

@@ -64,6 +64,10 @@ struct lua_harvest_options {
 auto run_lua_harvest( const lua_harvest_options &opts ) -> void;
 auto run_lua_addiction_withdrawal( const std::string &callback_id, Character &who,
                                    const addiction &add ) -> void;
+/// Runs the `on_construction_complete` hooks, then `on_complete` from
+/// `game.construction_functions[id]` if it is set for this construction.
+auto run_lua_construction_complete( const construction_id &built, Character &who,
+                                    const tripoint_abs_ms &pos ) -> void;
 auto get_lua_activity_on_finish( const player_activity &act ) -> std::string;
 auto get_lua_activity_on_turn( const player_activity &act ) -> std::string;
 auto run_lua_activity_callback( const std::string &callback_id, player &who,
@@ -78,6 +82,8 @@ void run_on_mapgen_postprocess_hooks( lua_state &state, mapgen_constructor &m,
 struct mapgen_hook_batch_item {
     tripoint_abs_omt omt_pos;
     time_point when;
+    /// The hooks of this tile draw from an engine with this seed.
+    unsigned int seed;
 };
 
 /**

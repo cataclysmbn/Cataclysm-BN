@@ -1,5 +1,6 @@
 #pragma once
 
+#include "catalua_type_operators.h"
 #include "translations.h"
 #include "type_id.h"
 
@@ -17,6 +18,8 @@ struct construction_group {
     auto name() const -> std::string;
 
     static auto count() -> size_t;
+
+    LUA_TYPE_OPS(construction_group, id);
 
 private:
     translation _name;

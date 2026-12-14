@@ -24,7 +24,9 @@
 #include "map_iterator.h"
 #include "map_mutation_hooks.h"
 #include "mapdata.h"
+#include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_constructor.h"
+#include "math/rng_scope.h"
 #include "messages.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -1128,6 +1130,7 @@ void mapbuffer::clear() {
     std::lock_guard<std::mutex> pw_lk(pending_writes_mutex_);
     pending_writes_.clear();
     transaction_pending_writes_.clear();
+    missing_omts_.clear();
 }
 
 auto mapbuffer::add_submap(const tripoint_abs_sm& p, std::unique_ptr<submap>& sm) -> bool {
@@ -1309,6 +1312,8 @@ auto mapbuffer::lookup_submap(const tripoint_abs_sm& p) -> submap* {
         if (it != pending_writes_.end()) {
             pending_data = std::move(it->second);
             pending_writes_.erase(it);
+        } else if (missing_omts_.contains(omt_addr)) {
+            return nullptr;
         }
     }
 
@@ -1330,7 +1335,11 @@ auto mapbuffer::lookup_submap(const tripoint_abs_sm& p) -> submap* {
                     deserialize_into_vec(jsin, loaded, already_loaded);
                 });
         }
-        if (!found) { return nullptr; }
+        if (!found) {
+            const auto pw_lk = std::lock_guard<std::mutex>(pending_writes_mutex_);
+            missing_omts_.insert(omt_addr);
+            return nullptr;
+        }
     } catch (const std::exception& err) {
         debugmsg("Failed to load submap %s: %s", p.to_string(), err.what());
         return nullptr;
@@ -3265,6 +3274,9 @@ void mapbuffer::save(bool delete_after_save, bool notify_tracker, bool show_prog
                 });
         }
     });
+    // save() wrote OMTs to disk, so entries for them are stale.
+    const auto pw_lk = std::lock_guard<std::mutex>(pending_writes_mutex_);
+    missing_omts_.clear();
 }
 
 auto mapbuffer::finish_save_tx(bool committed) -> void {
@@ -3274,6 +3286,9 @@ auto mapbuffer::finish_save_tx(bool committed) -> void {
         pending_writes_.merge(transaction_pending_writes_);
     }
     transaction_pending_writes_.clear();
+    // Clear the set again. During the transaction, lookup_submap() reads through another
+    // connection, so it records the OMTs that this transaction wrote as missing.
+    missing_omts_.clear();
 }
 
 void mapbuffer::save_omt(
@@ -3454,6 +3469,12 @@ auto mapbuffer::generate_omt(
         && lookup_submap_in_memory(base + point_south)
         && lookup_submap_in_memory(base + point_south_east);
     if (all_loaded) { return {}; }
+    // The time and the thread of this work differ between runs and clients.
+    const auto scope = rng_scope(mapgen_rng_seed({
+        .dim = dimension_id_,
+        .omt = omt_addr,
+        .use = mapgen_rng_use::generate,
+    }));
 
     if (const auto uniform_terrain = uniform_terrain_for_omt(dimension_id_, omt_addr)) {
         ZoneScopedN("mapbuffer_generate_uniform_omt");
@@ -3474,8 +3495,11 @@ auto mapbuffer::generate_omt(
             {
                 .defer_postprocess_hooks = options.defer_postprocess_hooks,
                 .worker_safe = options.worker_safe,
-                .use_selected_mapgen = options.use_selected_mapgen,
-                .selected_mapgen = options.selected_mapgen,
+                .use_selected_mapgen = true,
+                .selected_mapgen =
+                    options.use_selected_mapgen
+                        ? options.selected_mapgen
+                        : pick_mapgen_func_at(dimension_id_, omt_addr),
             });
         if (generate_result.needs_main_thread()) { return generate_result; }
         if (!generate_result.is_generated()) { return generate_result; }

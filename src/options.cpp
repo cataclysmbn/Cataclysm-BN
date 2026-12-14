@@ -621,6 +621,7 @@ void options_manager::add_external( const std::string &sNameIn, const std::strin
             thisOpt.iMax = INT_MAX;
             thisOpt.iDefault = 0;
             thisOpt.iSet = 0;
+            thisOpt.format = "%i";
             break;
         case cOpt::CVT_FLOAT:
             thisOpt.fMin = -FLT_MAX;
@@ -1881,6 +1882,13 @@ void options_manager::add_options_interface()
          translate_marker( "If true, automatically follow the crosshair when firing/throwing." ),
          false
        );
+
+    add( "RETARGET_MODE", interface, translate_marker( "Initial aim target" ),
+    translate_marker( "Choose where to put the crosshair when you start aiming." ), {
+        { "CLOSEST", translate_marker( "Closest target" ) },
+        { "LAST", translate_marker( "Last target" ) },
+    },
+    "LAST" );
 
     add( "AIM_AFTER_FIRING", interface, translate_marker( "Reaim after firing" ),
          translate_marker( "If true, after firing automatically aim again if targets are available." ),

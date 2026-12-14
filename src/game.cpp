@@ -115,6 +115,7 @@
 #include "monattack.h"
 #include "monexamine.h"
 #include "game/monfaction.h"
+#include "game/monster_plans.h"
 #include "monster.h"
 #include "monster_action.h"
 #include "monster_evolution/monster_evolution.h"
@@ -147,6 +148,7 @@
 #include "recipe.h"
 #include "craft/recipe_dictionary.h"
 #include "ret_val.h"
+#include "replay/replay.h"
 #include "rng.h"
 #include "rot.h"
 #include "safemode_ui.h"
@@ -728,6 +730,7 @@ void game::setup( bool load_world_modfiles )
 
     next_npc_id = character_id( 1 );
     next_mission_id = 1;
+    map_rerolls_ = 0;
     new_game = true;
     next_activity_fixed_window_check_ = calendar::turn_zero;
     activity_fixed_window_force_normal_turn_ = false;
@@ -1095,9 +1098,13 @@ bool game::start_game()
                                       u.start_location.obj();
     tripoint_abs_omt omtstart = overmap::invalid_tripoint;
 
-    constexpr auto query_gen_failed = []() {
-        return query_yn(
-                   _( "Try again?\n\nIt may require several attempts until the game finds a valid starting location." ) );
+    // Overmap and map seeds include the reroll count. Count each retry, so that the retry generates
+    // another map. The game seed stays, because the weather and the forests of saved overmaps use it.
+    const auto query_gen_failed = [this]() -> bool {
+        const auto retry = query_yn(
+            _( "Try again?\n\nIt may require several attempts until the game finds a valid starting location." ) );
+        map_rerolls_ += retry ? 1 : 0;
+        return retry;
     };
 
     //Reset character safe mode/pickup rules
@@ -2625,7 +2632,7 @@ void game::process_voluntary_act_interrupt()
     int64_t difference = std::chrono::duration_cast<std::chrono::milliseconds>
                          ( now - last_poll ).count();
 
-    if( difference > 100 ) {
+    if( replay::value( difference > 100 ) ) {
         handle_key_blocking_activity();
         last_poll = now;
     }
@@ -3434,6 +3441,8 @@ unsigned int game::get_seed() const
     return seed;
 }
 
+auto game::get_map_rerolls() const -> int { return map_rerolls_; }
+
 void game::set_npcs_dirty()
 {
     npcs_dirty = true;
@@ -3617,7 +3626,15 @@ void game::validate_npc_followers()
             add_npc_follower( npc_->getID() );
         }
     }
-    // Make sure that serialized player followers sync up with game list
+    // Make sure that serialized player followers sync up with game list.
+    // Drop saved followers that are no longer allies.
+    const auto former_followers = u.follower_ids | std::views::filter( [&]( const auto & id ) {
+        const auto follower = get_overmapbuffer( current_dimension_id_ ).find_npc( id );
+        return follower && !follower->is_player_ally();
+    } ) | std::ranges::to<std::vector>();
+    for( const auto &id : former_followers ) {
+        remove_npc_follower( id );
+    }
     for( const auto &temp_id : u.follower_ids ) {
         add_npc_follower( temp_id );
     }
@@ -3707,13 +3724,24 @@ std::pair<tripoint_rel_ms, tripoint_rel_ms> game::mouse_edge_scrolling( input_co
     ( void ) speed;
     ( void ) iso;
 #if (defined TILES || defined _WIN32 || defined WINDOWS)
+    const auto event = ctxt.get_raw_input();
     auto now = std::chrono::steady_clock::now();
-    if( now < last_mouse_edge_scroll + std::chrono::milliseconds( rate ) ) {
+    const auto throttled = now < last_mouse_edge_scroll + std::chrono::milliseconds( rate );
+    // Only the mouse scrolls: a mouse event, or a timeout while the last mouse event still
+    // scrolls. Other events restart the throttle but record no value, so a session without mouse
+    // input plays in curses.
+    if( event.type != input_event_t::mouse &&
+        !( event.type == input_event_t::timeout && last != tripoint_rel_ms::zero() ) ) {
+        if( !throttled ) {
+            last_mouse_edge_scroll = now;
+        }
+        return ret;
+    }
+    if( replay::value( throttled ) ) {
         return ret;
     } else {
         last_mouse_edge_scroll = now;
     }
-    const input_event event = ctxt.get_raw_input();
     if( event.type == input_event_t::mouse ) {
         const point threshold( projected_window_width() / 100, projected_window_height() / 100 );
         if( event.mouse_pos.x <= threshold.x ) {
@@ -6268,13 +6296,6 @@ void game::world_tick()
     }
 }
 
-static auto turn_los_blocker_key( const tripoint_bub_ms &from,
-                                  const tripoint_bub_ms &to ) ->
-std::pair<tripoint_bub_ms, tripoint_bub_ms>
-{
-    return from < to ? std::make_pair( from, to ) : std::make_pair( to, from );
-}
-
 auto game::clear_turn_los_blocker_cache() -> void
 {
     auto lock = std::unique_lock<std::shared_mutex>( turn_los_blocker_cache_mutex_ );
@@ -6284,7 +6305,8 @@ auto game::clear_turn_los_blocker_cache() -> void
 auto game::terrain_los_blocks_sight_between( const tripoint_bub_ms &from,
         const tripoint_bub_ms &to ) -> bool
 {
-    const auto key = turn_los_blocker_key( from, to );
+    // Keep the query order in the key: the line back from `to` can cross other tiles.
+    const auto key = std::make_pair( from, to );
     {
         auto lock = std::shared_lock<std::shared_mutex>( turn_los_blocker_cache_mutex_ );
         const auto it = turn_los_blocker_cache_.find( key );
@@ -6352,7 +6374,7 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
     // shared writes are:
     //   - skew_vision_cache (protected by skew_vision_cache_mutex, P-6)
     //   - turn_los_blocker_cache_ (protected by turn_los_blocker_cache_mutex_)
-    //   - per-thread RNG (thread-local engine, P-5)
+    //   - the RNG engine of each plan (rng_scope in compute_monster_plans())
     // This makes the parallel phase data-race-free.
     //
     // The planning pass is intentionally after process_turn(); checking moves
@@ -6607,8 +6629,8 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
     // they are guaranteed to run on the following turn.
     // -----------------------------------------------------------------------
     // Build eligible list paired with pre-computed distances so each monster's
-    // distance is calculated exactly once.  The pair is (dist, monster*) so
-    // the default comparator orders by distance first.
+    // distance is calculated exactly once.  The pair is (dist, monster*).  Order
+    // by the distance only, because the address differs between runs.
     std::vector<std::pair<int, monster *>> eligible;
     if( activity_skip_ai && cache != nullptr ) {
         ZoneScopedN( "monmove_build_eligible" );
@@ -6623,7 +6645,7 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
                                                      critter->bub_pos(), player_pos ), critter );
                 }
             }
-            std::ranges::sort( eligible_order );
+            sort_by_distance( eligible_order );
             cache->eligible_order = std::move( eligible_order );
             cache->valid = true;
             use_activity_cache = true;
@@ -6667,15 +6689,11 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
         // this turn; next_turn is NOT advanced for them so they are highest-
         // priority next turn (no starvation).
         //
-        // nth_element is O(M) average — it partitions the N closest to the front
-        // without fully ordering them, which is all we need for the budget cut.
         // Only pay the ordering cost when the budget actually fires.
         if( effective_budget > 0 &&
             static_cast<int>( eligible.size() ) > effective_budget ) {
             ZoneScopedN( "monmove_apply_budget" );
-            std::nth_element( eligible.begin(),
-                              eligible.begin() + effective_budget,
-                              eligible.end() );
+            sort_by_distance( eligible );
             // Drain moves for budget-cut monsters to prevent accumulation.
             // Without this, a monster deferred for N turns accumulates N turns
             // of moves from process_turn(), then bursts through N actions when
@@ -6711,28 +6729,19 @@ void game::monmove( const monster_activity_ai_mode mode, activity_monmove_cache 
         }
     }
 
-    // parallel_for_chunked with a small chunk size gives the pool a queue of
-    // fine-grained tasks.  Workers that finish a cheap monster immediately pull
-    // the next chunk rather than sitting idle behind a costly monster.
     {
         ZoneScopedN( "monmove_collect_lure_tiles" );
         lure_tiles = food_lure::collect_lure_tiles( m, plannable );
     }
-    std::vector<monster_plan_t> precomputed( plannable.size() );
+    auto precomputed = std::vector<monster_plan_t> {};
     {
         ZoneScopedN( "monmove_compute_plans" );
-        if( parallel_enabled && parallel_monster_planning ) {
-            ZoneScopedN( "monmove_compute_plans_parallel" );
-            parallel_for_chunked( 0, static_cast<int>( plannable.size() ),
-            monster_plan_chunk_size, [&]( int i ) {
-                precomputed[i] = plannable[i]->compute_plan( plan_ctx );
-            } );
-        } else {
-            ZoneScopedN( "monmove_compute_plans_serial" );
-            for( const auto index : std::views::iota( size_t{ 0 }, plannable.size() ) ) {
-                precomputed[index] = plannable[index]->compute_plan( plan_ctx );
-            }
-        }
+        precomputed = compute_monster_plans( {
+            .monsters = plannable,
+            .context = plan_ctx,
+            .seed = rng_bits(),
+            .parallel = parallel_enabled && parallel_monster_planning,
+        } );
     }
 
     {
@@ -11337,7 +11346,10 @@ void game::list_items_monsters()
     }
 
     if( ret == game::vmenu_ret::FIRE ) {
-        avatar_action::fire_wielded_weapon( u );
+        // last_target holds the creature picked in list_monsters
+        const auto picked = u.last_target.lock();
+        avatar_action::fire_wielded_weapon( u, picked ? std::optional( picked->bub_pos() ) :
+                                            std::nullopt );
     }
     reenter_fullscreen();
 }
@@ -15131,6 +15143,11 @@ auto game::delete_dimension( const dimension_id &dim_id, const bool remove_zones
     }
     const auto was_kept = kept_pocket_dimension_id_ == dim_id;
 
+    // A reset or a new visit after a delete generates the dimension again. Overmap and map seeds
+    // include the reroll count, so that it generates with other results. Lazy map jobs read the
+    // count, so let them finish first. Count it before the save, so that the saved game has it.
+    submap_loader.drain_lazy_loads();
+    ++map_rerolls_;
     // Save while the destination metadata is still intact.  If data deletion fails or the process
     // stops during cleanup, the next load can still recover the dimension's generation settings.
     if( !save( false ) ) {
@@ -15298,6 +15315,8 @@ auto game::travel_to_dimension( const dimension_id &dim_id,
             here.unboard_vehicle( player.bub_pos() );
         }
 
+        // Lazy load workers can load overmaps and submaps while they are saved.
+        submap_loader.drain_lazy_loads();
         try {
             active_world->start_save_tx();
             get_overmapbuffer( current_dimension_id_ ).save( current_dimension_id_ );
@@ -16488,7 +16507,8 @@ void game::quickload()
 void game::autosave()
 {
     //Don't autosave if the min-autosave interval has not passed since the last autosave/quicksave.
-    if( time( nullptr ) < last_save_timestamp + 60 * get_option<int>( "AUTOSAVE_MINUTES" ) ) {
+    if( replay::value( time( nullptr ) < last_save_timestamp + 60 *
+                       get_option<int>( "AUTOSAVE_MINUTES" ) ) ) {
         return;
     }
     quicksave();    //Driving checks are handled by quicksave()
@@ -17394,7 +17414,7 @@ void game::tick_temporary_pocket_dimensions()
     // Visit all pocket dimension items in the player's possession.
     // If a pocket has expired (last_player_exit + lifetime < now), close it.
     u.visit_items( [&]( item * it ) {
-        if( !it->pocket_dim.has_value() || !it->pocket_dim->pocket_info.has_value() ) {
+        if( !it->pocket_dim || !it->pocket_dim->pocket_info.has_value() ) {
             return VisitResponse::NEXT;
         }
         auto &pd = *it->pocket_dim->pocket_info;
@@ -17404,7 +17424,7 @@ void game::tick_temporary_pocket_dimensions()
         if( *pd.last_player_exit + *pd.lifetime < calendar::turn ) {
             add_msg( m_bad, _( "The %s flickers and goes dark — the pocket dimension has collapsed." ),
                      it->tname() );
-            it->pocket_dim = std::nullopt;
+            it->pocket_dim.reset();
         }
         return VisitResponse::NEXT;
     } );

@@ -69,6 +69,31 @@ void refresh_mapgen_postprocess_hook_presence(cata::lua_state& state);
  */
 void run_deferred_mapgen_hooks();
 
+/// The kind of map work that a seed is for. mapgen_rng_seed() takes the first three for a tile.
+/// The shared arguments of a special use rng_seed() directly, with the place of the placement.
+enum class mapgen_rng_use : int {
+    /// The pick of the mapgen function of the tile.
+    pick = 1,
+    /// The rest of the map of the tile.
+    generate,
+    /// The Lua postprocess hooks of the tile, run at once or from the queue.
+    hooks,
+    /// The mapgen parameters of an overmap special, which all tiles of one placement share.
+    special_args,
+};
+
+/// Input of mapgen_rng_seed().
+struct mapgen_rng_seed_options {
+    dimension_id dim;
+    tripoint_abs_omt omt;
+    mapgen_rng_use use;
+};
+
+/// A seed for map work at one overmap tile, from the world seed, the map rerolls, the place of the
+/// tile and the kind of work. The map of a tile then does not depend on the thread, on the time of
+/// the work, or on the client: tiles makes the edge of the loaded area while it draws.
+auto mapgen_rng_seed(const mapgen_rng_seed_options& opts) -> unsigned int;
+
 /** Returns true if any on_mapgen_postprocess Lua hooks are registered.
  *  Safe to call from any thread (relaxed atomic load). */
 auto mapgen_hooks_registered() -> bool;

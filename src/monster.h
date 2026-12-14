@@ -269,10 +269,13 @@ class monster : public Creature, public location_visitable<monster>
          * If a pointer is null, compute_plan() falls back to the live collections
          * or faction map — safe only on the main thread.
          */
-        /// faction id → raw monster pointers; avoids weak_ptr_fast::lock() on workers.
-        using faction_snap_t = std::unordered_map<mfaction_id, std::vector<monster *>>;
-        /// faction id → list of faction ids that are hostile to it (pre-filtered per tick).
-        using hostile_fac_map_t = std::unordered_map<mfaction_id, std::vector<mfaction_id>>;
+        /// faction id → raw monster pointers; avoids weak_ptr_fast::lock() on workers. Ordered by id,
+        /// because monster plans walk it and `std::unordered_map` order differs between standard
+        /// libraries.
+        using faction_snap_t = std::map<mfaction_id, std::vector<monster *>>;
+        /// faction id → list of faction ids that are hostile to it (pre-filtered per tick). Ordered
+        /// by id for the same reason as @ref faction_snap_t.
+        using hostile_fac_map_t = std::map<mfaction_id, std::vector<mfaction_id>>;
         struct compute_plan_context {
             const std::vector<monster *> *monsters;
             const std::vector<npc *> *npcs;
@@ -294,9 +297,8 @@ class monster : public Creature, public location_visitable<monster>
 
         /**
          * Pure planning pass: reads game state and returns a fully-described
-         * plan without mutating *this.  Safe to call from a worker thread once
-         * P-5 (thread-local RNG), P-6 (vision cache mutex), and ctx snapshots
-         * are in place.
+         * plan without mutating *this.  Safe to call from a worker thread with
+         * ctx snapshots.  It draws from this thread's engine, see compute_monster_plans().
          */
         monster_plan_t compute_plan( const compute_plan_context &ctx = compute_plan_context{} ) const;
         /**
@@ -647,6 +649,10 @@ class monster : public Creature, public location_visitable<monster>
         // Whether the last plan aimed the monster at food.  Not persisted; a loaded monster finds
         // its food again on its next search turn.
         bool heading_to_food = false;
+        /// Number the creature tracker gave the monster when it added it. Not saved: a load
+        /// numbers monsters again in load order. Use it in place of the address to spread work
+        /// over turns.
+        int spawn_order = 0;
 
         // LOD-1 scheduling: game turn on which this monster next enters the
         // move loop.  Default 0 → eligible immediately on first turn after

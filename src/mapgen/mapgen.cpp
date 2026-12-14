@@ -49,6 +49,7 @@
 #include "mapgenformat.h"
 #include "math/line.h"
 #include "math/point.h"
+#include "math/rng_scope.h"
 #include "math/tileray.h"
 #include "memory_fast.h"
 #include "mod_manager.h"
@@ -260,6 +261,13 @@ auto mapgen_constructor::generate(
         if (is_pool_worker_thread() || draw_options.defer_postprocess_hooks) {
             push_deferred_mapgen_hook({get_bound_dimension(), omt_pos, when});
         } else {
+            // The same seed as a deferred run, so that the path that makes the tile does not
+            // matter.
+            const auto scope = rng_scope(mapgen_rng_seed({
+                .dim = get_bound_dimension(),
+                .omt = omt_pos,
+                .use = mapgen_rng_use::hooks,
+            }));
             cata::run_on_mapgen_postprocess_hooks(
                 *DynamicDataLoader::get_instance().lua, *this, omt_pos, when);
         }
@@ -6450,6 +6458,16 @@ auto run_mapgen_func(const std::string& mapgen_id, mapgendata& dat) -> bool {
 auto pick_mapgen_func(const std::string& mapgen_id) -> std::shared_ptr<mapgen_function> {
     ZoneScopedN("pick_mapgen_func");
     return oter_mapgen.pick(mapgen_id);
+}
+
+auto pick_mapgen_func_at(const dimension_id& dim, const tripoint_abs_omt& omt)
+    -> std::shared_ptr<mapgen_function> {
+    const auto scope = rng_scope(mapgen_rng_seed({
+        .dim = dim,
+        .omt = omt,
+        .use = mapgen_rng_use::pick,
+    }));
+    return pick_mapgen_func(get_overmapbuffer(dim).ter(omt)->get_mapgen_id());
 }
 
 auto mapgen_function_needs_main_thread(const std::shared_ptr<mapgen_function>& func) -> bool {

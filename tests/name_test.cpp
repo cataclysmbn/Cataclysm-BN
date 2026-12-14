@@ -19,9 +19,9 @@ public:
 };
 
 TEST_CASE("name_generation", "[name]") {
-    GIVEN("Names loaded from tests/data/name.json") {
+    GIVEN("Names loaded from tests/data/name.jsonc") {
         Name::clear();
-        Name::load_from_file("tests/data/name.json");
+        Name::load_from_file("tests/data/name.jsonc");
         WHEN("Getting a town name") {
             auto name = Name::get(nameIsTownName);
             CHECK(name == "City");

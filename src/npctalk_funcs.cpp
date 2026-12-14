@@ -559,23 +559,25 @@ static void generic_barber( const std::string &mut_type )
     int index = 0;
     hair_menu.addentry( index, true, 'q', _( "Actually…  I've changed my mind." ) );
     std::vector<trait_id> hair_muts = get_mutations_in_type( mut_type );
-    trait_id cur_hair;
     for( auto elem : hair_muts ) {
-        if( g->u.has_trait( elem ) ) {
-            cur_hair = elem;
-        }
         index += 1;
         hair_menu.addentry( index, true, MENU_AUTOASSIGN, elem.obj().name() );
     }
     hair_menu.query();
     int choice = hair_menu.ret;
     if( choice != 0 ) {
-        if( g->u.has_trait( cur_hair ) ) {
-            g->u.remove_mutation( cur_hair, true );
-        }
-        g->u.set_mutation( hair_muts[ choice - 1 ] );
+        talk_function::change_cosmetic_trait( g->u, hair_muts[ choice - 1 ] );
         add_msg( m_info, _( "You get a trendy new cut!" ) );
     }
+}
+
+auto talk_function::change_cosmetic_trait( Character &who, const trait_id &trait ) -> void
+{
+    // unset_mutation keeps a starting hairstyle off. remove_mutation would give it back.
+    for( const trait_id &other : get_mutations_in_types( trait->types ) ) {
+        who.unset_mutation( other );
+    }
+    who.set_mutation( trait );
 }
 
 void talk_function::barber_beard( npc &/*p*/ )

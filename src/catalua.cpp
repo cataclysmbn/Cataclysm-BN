@@ -18,6 +18,7 @@
 #include "monstergenerator.h"
 #include "craft/recipe_dictionary.h"
 #include "sol/sol.hpp"
+#include "math/rng_scope.h"
 #include "trap.h"
 #include "type_id.h"
 
@@ -34,6 +35,7 @@ constexpr int LUA_API_VERSION = 2;
 #include "catalua/catalua_readonly.h"
 #include "catalua_serde.h"
 #include "catalua_sol.h"
+#include "construction.h"
 #include "filesystem.h"
 #include "fstream_utils.h"
 #include "init.h"
@@ -352,6 +354,7 @@ void init_global_state_tables( lua_state &state, const std::vector<mod_id> &modl
     gt["activity_functions"] = lua.create_table();
 
     gt["recipe_functions"] = lua.create_table();
+    gt["construction_functions"] = lua.create_table();
 
     // dialogue callbacks, keyed by the id of the talk topic the selected response leads to
     gt["dialogue_functions"] = lua.create_table();
@@ -1311,6 +1314,42 @@ auto run_lua_addiction_withdrawal( const std::string &callback_id, Character &wh
     } );
 }
 
+auto run_lua_construction_complete( const construction_id &built, Character &who,
+                                    const tripoint_abs_ms &pos ) -> void
+{
+    const auto fill_params = [&]( sol::table & params ) -> void {
+        params["char"] = &who;
+        params["pos"] = cata::detail::lua_coords::to_lua( abs_to_bub( pos ) );
+        params["construction"] = built.id();
+    };
+    run_hooks( "on_construction_complete", fill_params );
+
+    const auto &id = built.id().str();
+    auto &lua = DynamicDataLoader::get_instance().lua->lua;
+    const sol::object entry = lua.globals()["game"]["construction_functions"][id];
+    if( entry == sol::lua_nil ) {
+        return;
+    }
+    try {
+        if( entry.get_type() != sol::type::table ) {
+            throw std::runtime_error( "construction_functions entry must be a table" );
+        }
+        const auto on_complete = entry.as<sol::table>().get<sol::object>( "on_complete" );
+        if( on_complete == sol::lua_nil ) {
+            return;
+        }
+        if( on_complete.get_type() != sol::type::function ) {
+            throw std::runtime_error( "on_complete must be a function" );
+        }
+        auto params = lua.create_table();
+        fill_params( params );
+        sol::protected_function_result res = on_complete.as<sol::protected_function>()( params );
+        check_func_result( res );
+    } catch( const std::runtime_error &e ) {
+        debugmsg( "Failed to run construction on_complete for '%s': %s", id, e.what() );
+    }
+}
+
 auto get_lua_activity_on_finish( const player_activity &act ) -> std::string
 {
     return get_lua_activity_prefixed_value( act, lua_activity_on_finish_prefix );
@@ -1410,6 +1449,7 @@ void run_on_mapgen_postprocess_hooks_batch( lua_state &state, mapgen_constructor
     params["map"] = &constructor;
 
     std::ranges::for_each( items, [&]( const mapgen_hook_batch_item & item ) {
+        const auto scope = rng_scope( item.seed );
         constructor.bind_omt_for_hook( item.omt_pos );
         params["prev"] = sol::lua_nil;
         params["omt"]  = cata::detail::lua_coords::to_lua( item.omt_pos );
