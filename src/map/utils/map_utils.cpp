@@ -36,7 +36,7 @@ auto stow_if_it_fits(item& container, detached_ptr<item>&& payload) -> detached_
         return payload && payload->charges > 0 ? std::move(payload) : detached_ptr<item>();
     }
 
-    if (payload->volume() > free_volume) { return std::move(payload); }
+    if (payload->volume_for_storage() > free_volume) { return std::move(payload); }
 
     container.put_in(std::move(payload));
     container.on_contents_changed();
