@@ -2124,9 +2124,9 @@ bool construct::done_mine_downstair( const tripoint_bub_ms &p )
 bool construct::done_mine_upstair( const tripoint_bub_ms &p )
 {
     map &here = get_map();
-    const auto below = p + tripoint_rel_ms::below();
+    const auto above = p + tripoint_rel_ms::above();
 
-    if( here.ter( below ) == t_lava ) {
+    if( here.ter( above ) == t_lava ) {
         here.ter_set( p, t_rock_floor ); // You dug a bit before discovering the problem
         add_msg( m_warning, _( "The rock overhead feels hot.  You decide *not* to mine magma." ) );
         unroll_digging( 12 );
@@ -2138,7 +2138,7 @@ bool construct::done_mine_upstair( const tripoint_bub_ms &p )
         }
     };
 
-    if( liquids.contains( here.ter( below ) ) ) {
+    if( liquids.contains( here.ter( above ) ) ) {
         here.ter_set( p, t_rock_floor ); // You dug a bit before discovering the problem
         add_msg( m_warning, _( "The rock above is rather damp.  You decide *not* to mine water." ) );
         unroll_digging( 12 );
@@ -2156,7 +2156,7 @@ bool construct::done_mine_upstair( const tripoint_bub_ms &p )
     here.ter_set( p, t_stairs_up ); // There's the bottom half
     // We need to write to submap-local coordinates.
     // TODO: Add roof above
-    here.ter_set( below, t_stairs_down ); // and there's the top half.
+    here.ter_set( above, t_stairs_down ); // and there's the top half.
     return true;
 }
 
