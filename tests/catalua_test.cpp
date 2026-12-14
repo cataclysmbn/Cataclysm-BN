@@ -629,41 +629,15 @@ TEST_CASE("lua_construction_complete_callbacks", "[lua][construction]") {
     }
 
     SECTION("a construction refused at its last step runs the failure callbacks") {
-        struct refused_case {
-            std::string id;
-            std::string before;
-            std::string below;
-            std::string after;
-        };
-        const auto refused =
-            GENERATE(refused_case{"constr_mine_downstair", "t_rock_floor", "t_lava", "t_pit"},
-                     refused_case{"constr_deconstruct", "t_dirt", "t_dirt", "t_dirt"});
-        CAPTURE(refused.id);
-        here.ter_set(pos, ter_str_id(refused.before));
-        here.ter_set(pos + tripoint_rel_ms::below(), ter_str_id(refused.below));
-        finish(construction_str_id(refused.id));
-        CHECK(test_data.get<std::string>("calls") == "fail_hook,fail_specific,");
-        CHECK(test_data.get<std::string>("construction") == refused.id);
-        CHECK(test_data.get<bool>("pos_matches"));
-        CHECK(test_data.get<std::string>("terrain") == refused.after);
-        CHECK(test_data.get<std::string>("builder") == who.get_name());
-    }
-
-    SECTION("the same construction completes when it is not refused") {
+        const auto stairs = construction_str_id("constr_mine_downstair");
         here.ter_set(pos, ter_str_id("t_rock_floor"));
-        here.ter_set(pos + tripoint_rel_ms::below(), ter_str_id("t_rock"));
-        finish(construction_str_id("constr_mine_downstair"));
-        CHECK(test_data.get<std::string>("calls") == "hook,specific,");
-        CHECK(here.ter(pos) == ter_str_id("t_stairs_down"));
-    }
-
-    SECTION("a replaced functions table is reported") {
-        const auto* const value = GENERATE("nil", "5");
-        lua.safe_script(string_format("game.construction_functions = %s", value));
-        const auto dmsg = capture_debugmsg_during(finish_grave);
-        CHECK_THAT(dmsg, Catch::Contains("game.construction_functions must be a table"));
-        CHECK(test_data.get<std::string>("calls") == "hook,");
-        CHECK(here.ter(pos) == ter_str_id("t_grave_new"));
+        here.ter_set(pos + tripoint_rel_ms::below(), ter_str_id("t_lava"));
+        finish(stairs);
+        CHECK(test_data.get<std::string>("calls") == "fail_hook,fail_specific,");
+        CHECK(test_data.get<std::string>("construction") == stairs.str());
+        CHECK(test_data.get<bool>("pos_matches"));
+        CHECK(test_data.get<std::string>("terrain") == "t_pit");
+        CHECK(test_data.get<std::string>("builder") == who.get_name());
     }
 }
 

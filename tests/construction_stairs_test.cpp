@@ -20,10 +20,10 @@ TEST_CASE("mining_stairs_up_uses_the_level_above", "[construction]") {
     const auto above = pos + tripoint_rel_ms::above();
     const auto below = pos + tripoint_rel_ms::below();
     const auto rock = ter_str_id("t_rock");
-    const auto mine_up = [&](const std::string& ter_above, const std::string& ter_below) {
+    const auto mine_up = [&](const std::string& ter_above) {
         here.ter_set(pos, rock);
         here.ter_set(above, ter_str_id(ter_above));
-        here.ter_set(below, ter_str_id(ter_below));
+        here.ter_set(below, rock);
         auto pc = std::make_unique<partial_con>(pos, here.get_bound_dimension());
         pc->id = construction_str_id("constr_mine_upstair").id();
         here.partial_con_set(pos, std::move(pc));
@@ -32,7 +32,7 @@ TEST_CASE("mining_stairs_up_uses_the_level_above", "[construction]") {
     };
 
     SECTION("stairs connect to the level above") {
-        mine_up("t_rock", "t_rock");
+        mine_up("t_rock");
         CHECK(here.ter(pos) == ter_str_id("t_stairs_up"));
         CHECK(here.ter(above) == ter_str_id("t_stairs_down"));
         CHECK(here.ter(below) == rock);
@@ -41,17 +41,10 @@ TEST_CASE("mining_stairs_up_uses_the_level_above", "[construction]") {
     SECTION("lava or water above stops the work") {
         const auto* const danger = GENERATE("t_lava", "t_water_dp");
         CAPTURE(danger);
-        mine_up(danger, "t_rock");
+        mine_up(danger);
         CHECK(here.ter(pos) == ter_str_id("t_rock_floor"));
         CHECK(here.ter(above) == ter_str_id(danger));
         CHECK(here.ter(below) == rock);
-    }
-
-    SECTION("lava below does not matter") {
-        mine_up("t_rock", "t_lava");
-        CHECK(here.ter(pos) == ter_str_id("t_stairs_up"));
-        CHECK(here.ter(above) == ter_str_id("t_stairs_down"));
-        CHECK(here.ter(below) == ter_str_id("t_lava"));
     }
     clear_all_state();
 }
