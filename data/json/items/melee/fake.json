@@ -37,9 +37,14 @@
     "volume": "750 ml",
     "attacks": [
       {
-        "id": "STRIKE",
+        "id": "CUT",
         "to_hit": 3,
         "damage": { "values": [ { "damage_type": "cut", "amount": 36, "armor_penetration": 28 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 3,
+        "damage": { "values": [ { "damage_type": "stab", "amount": 36, "armor_penetration": 28 } ] }
       }
     ],
     "flags": [ "UNARMED_WEAPON", "NO_DROP", "NO_UNWIELD", "UNBREAKABLE_MELEE", "TRADER_AVOID" ],
