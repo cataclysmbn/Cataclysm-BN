@@ -623,6 +623,9 @@ doc_gen_func.impl = function()
 ---@field on_installed? fun(params: BionicCallbackParams)
 ---@field on_removed? fun(params: BionicCallbackParams)
 
+---@class ConstructionFunctionTable
+---@field on_complete? fun(params: OnConstructionCompleteParams)
+
 ---@alias MapgenFunction fun(...: any): any
 
 ---@class game
@@ -640,6 +643,7 @@ doc_gen_func.impl = function()
 ---@field iranged_functions table<string, table<string, function>>
 ---@field bionic_functions table<string, BionicFunctionTable>
 ---@field mutation_functions table<string, table<string, function>>
+---@field construction_functions table<string, ConstructionFunctionTable>
 ---@field horde_behaviours table<string, function>
 ---@field monster_ai_functions table<string, function>
 ---@field monster_attitude_functions table<string, function>
@@ -803,6 +807,12 @@ item_consume_params = {}
 ---@field hot_result boolean
 ---@field dehydrated_result boolean
 on_craft_result = {}
+
+---@class OnConstructionCompleteParams
+---@field char Character @the builder, which can be an NPC
+---@field pos TripointBubMs
+---@field construction ConstructionId
+on_construction_complete = {}
 
 ---@class OnCharacterResetStatsParams
 ---@field character Character

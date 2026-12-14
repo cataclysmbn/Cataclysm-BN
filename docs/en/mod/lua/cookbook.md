@@ -786,6 +786,35 @@ game.mutation_functions["TRAIT_QUICK"] = {
 }
 ```
 
+### Construction callbacks
+
+`game.construction_functions` is keyed by construction string id.
+
+| Callback      | params fields                 | When fired                      |
+| ------------- | ----------------------------- | ------------------------------- |
+| `on_complete` | `char`, `pos`, `construction` | After construction has finished |
+
+`char` is the builder, which can be an NPC. The new terrain or furniture is already in place.
+
+```lua
+game.construction_functions["constr_shallow_grave"] = {
+    on_complete = function(params)
+        local items = gapi.get_map():get_items_at(params.pos)
+        gdebug.log_info(params.char:get_name() .. " buried " .. #items .. " items")
+    end
+}
+```
+
+To react to every construction, use the `on_construction_complete` hook, which gets the same params.
+It runs before `on_complete`.
+
+```lua
+game.add_hook("on_construction_complete", function(params)
+    local group = params.construction:obj().group:obj()
+    gdebug.log_info(params.char:get_name() .. " finished: " .. group:name())
+end)
+```
+
 ## More Combat Hooks
 
 ### Reacting to dodge, block, and technique events

@@ -4,6 +4,7 @@
 #include "activity_actor_definitions.h"
 #include "avatar.h"
 #include "calendar.h"
+#include "catalua.h"
 #include "character.h"
 #include "character_functions.h"
 #include "color.h"
@@ -1675,6 +1676,8 @@ void complete_construction( Character &who, tripoint_abs_ms &where )
         return;
     }
     const construction &built = pc->id.obj();
+    // `where` can belong to the activity, which may be replaced below.
+    const auto finished_at = where;
     const auto award_xp = [&]( Character & c ) {
         for( const auto &pr : built.required_skills ) {
             const float built_time = to_moves<int>( built.time );
@@ -1763,6 +1766,7 @@ void complete_construction( Character &who, tripoint_abs_ms &where )
         who.backlog.clear();
         who.assign_activity( ACT_MULTIPLE_CONSTRUCTION );
     }
+    cata::run_lua_construction_complete( built.id.id(), who, finished_at );
 }
 
 bool construct::check_nothing( const tripoint_bub_ms & )
