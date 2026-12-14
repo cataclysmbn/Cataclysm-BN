@@ -1,0 +1,113 @@
+name: Portable packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/out/ccache
+      CCACHE_MAXSIZE: 2500M
+      CCACHE_COMPILERCHECK: content
+      CCACHE_NOHASHDIR: "1"
+      CCACHE_SLOPPINESS: include_file_ctime,include_file_mtime,time_macros,pch_defines
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/linux-deps
+      - uses: aminya/setup-cpp@15a6bd8cf39030f88b5da3d203a829ec4eea4955
+        with:
+          compiler: llvm-22
+          cmake: true
+          ninja: true
+          setup-cpp: false
+      - name: Check host tools
+        run: |
+          sudo apt-get install -y ccache 7zip ripgrep
+          if ! command -v 7z; then sudo ln -s "$(command -v 7zz)" /usr/local/bin/7z; fi
+          for cmd in llvm-install-name-tool llvm-otool llvm-readobj llvm-pdbutil llvm-dwarfdump llvm-strip dsymutil ld64.lld; do
+            if ! command -v "$cmd"; then sudo ln -s "$(command -v "$cmd-22")" "/usr/local/bin/$cmd"; fi
+          done
+          clang++ --version
+          df -h .
+      - uses: actions/cache/restore@v5
+        id: ccache
+        with:
+          path: out/ccache
+          key: portable-v2-${{ github.sha }}
+          restore-keys: portable-v2-
+      - uses: ./.github/actions/build-shadercross
+      - name: Generate shaders
+        id: shaders
+        run: bash build-scripts/generate-shaders.sh
+      - name: Build macOS arm64 with the Open SDK
+        run: |
+          bash build-scripts/portable/setup.sh macos
+          bash build-scripts/portable/desktop.sh macos
+      - name: Build Windows x64 with LLVM-MinGW
+        if: ${{ !cancelled() && steps.shaders.outcome == 'success' }}
+        run: |
+          bash build-scripts/portable/setup.sh windows
+          bash build-scripts/portable/desktop.sh windows
+      - name: Build Linux x64
+        if: ${{ !cancelled() && steps.shaders.outcome == 'success' }}
+        run: bash build-scripts/portable/linux.sh
+      - uses: actions/setup-java@v5
+        if: ${{ !cancelled() && steps.shaders.outcome == 'success' }}
+        with:
+          distribution: temurin
+          cache: gradle
+          java-version: "11"
+      - name: Build Android arm64 with the PR debug key
+        if: ${{ !cancelled() && steps.shaders.outcome == 'success' }}
+        working-directory: android
+        env:
+          NDK_CCACHE: ccache
+        run: |
+          mkdir -p ../lang/mo ../out/artifacts
+          printf '%s\n' storeFile=pr-debug.keystore storePassword=android keyAlias=cbn-pr-debug keyPassword=android > keystore.properties
+          export UPSTREAM_BUILD_NUMBER=$((2037 + GITHUB_RUN_NUMBER))
+          # GitHub runner IPs sometimes hit Maven Central's request limit.
+          cat > "$RUNNER_TEMP/mirrors.gradle" <<'EOF'
+          allprojects {
+              [buildscript.repositories, repositories].each { repos ->
+                  repos.google()
+                  repos.maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+              }
+          }
+          EOF
+          bash gradlew --init-script "$RUNNER_TEMP/mirrors.gradle" -Pj=4 -Pabi_arm_32=false -Plocalize=false assembleExperimentalRelease
+          apk=../out/artifacts/android-arm64.apk
+          cp app/build/outputs/apk/experimental/release/*.apk "$apk"
+          bash ../build-scripts/portable/symbols.sh android "$apk" ../out/symbols/android \
+            app/build/outputs/native-debug-symbols/experimentalRelease/native-debug-symbols.zip
+      - uses: actions/cache/save@v5
+        if: ${{ !cancelled() && steps.ccache.outputs.cache-hit != 'true' && steps.shaders.outcome == 'success' }}
+        with:
+          path: out/ccache
+          key: ${{ steps.ccache.outputs.cache-primary-key }}
+      - name: Record package checksums
+        run: |
+          ccache -s
+          cd out/artifacts
+          sha256sum linux-x64.tar.gz windows-x64.zip macos-arm64.zip android-arm64.apk > SHA256SUMS
+          cp SHA256SUMS ../symbols/
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: portable-${{ github.sha }}
+          path: out/artifacts/
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: symbols-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/symbols/
+          if-no-files-found: error
