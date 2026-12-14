@@ -10,6 +10,7 @@
 #include <vector>
 
 class Character;
+class character_id;
 class JsonIn;
 class JsonOut;
 class world;
@@ -86,9 +87,13 @@ auto contains(const std::string& id, const position& where) -> std::optional<boo
 
 /// Runs the exit and enter callbacks for the zones that @p who left or entered since the last call.
 /// Callbacks can move or kill characters, so do not call this in the middle of a movement.
+/// Skips characters outside of the current dimension, as the Lua functions only work in that one.
 auto update_character(Character& who) -> void;
 /// Calls @ref update_character for the avatar and all NPCs on simulated submaps.
 auto update_all_characters() -> void;
+
+/// Forgets in which zones a character was, for when it dies.
+auto forget_character(const character_id& who) -> void;
 
 /// Forgets the zones added from Lua and who is in which zone.
 auto reset() -> void;

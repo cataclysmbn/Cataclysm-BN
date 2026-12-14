@@ -1686,6 +1686,9 @@ bool game::cleanup_at_end()
         // Save the factions', missions and set the NPC's overmap coordinates
         // Npcs are saved in the overmap.
         save_factions_missions_npcs(); //missions need to be saved as they are global for all saves.
+        // Other characters of this world use the same zones.
+        trigger_zones::forget_character( u.getID() );
+        trigger_zones::save( *get_active_world() );
         // save artifacts.
         save_artifacts();
 
@@ -3084,6 +3087,11 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
         }
         explosion_handler::get_explosion_queue().execute();
         cleanup_dead();
+        const auto count_before_zones = critter_tracker->size();
+        trigger_zones::update_all_characters();
+        if( npcs_dirty || critter_tracker->size() != count_before_zones ) {
+            end_window( "NPC or monster added, cannot skip time" );
+        }
 
         update_weather_and_body( false );
         u.volume = 0;
@@ -4264,6 +4272,8 @@ void game::load_master()
     using namespace std::placeholders;
     get_active_world()->read_from_file( SAVE_MASTER, std::bind( &game::unserialize_master, this, _1 ),
                                         true );
+    // Early, because hooks that run while the map and NPCs load can already add zones.
+    trigger_zones::load( *get_active_world() );
 }
 
 bool game::load_dimension_data()
@@ -4473,8 +4483,6 @@ bool game::load( const save_t &name )
     //needs all npcs and stats loaded
     u.activity->init_all_moves( u );
 
-    // Before the Lua state, so that `on_game_load` hooks see the zones.
-    trigger_zones::load( *get_active_world() );
     cata::load_world_lua_state( get_active_world(), "lua_state.json" );
 
     // Build caches once so any immediate post-load draws don't use uninitialized lighting/visibility,
@@ -6062,6 +6070,7 @@ void game::cleanup_dead()
                     remove_npc_follower( ( *it )->getID() );
                     get_overmapbuffer( ( *it )->get_dimension() ).remove_npc( ( *it )->getID() );
                 }
+                trigger_zones::forget_character( ( *it )->getID() );
                 ( *it )->get_mapbuffer().remove_active_npc( **it );
                 it = active_npc.erase( it );
             } else {

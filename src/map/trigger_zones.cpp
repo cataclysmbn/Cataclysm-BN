@@ -8,6 +8,7 @@
 #include "game.h"
 #include "game_constants.h"
 #include "json.h"
+#include "map.h"
 #include "mapbuffer.h"
 #include "mapbuffer_registry.h"
 #include "npc.h"
@@ -49,10 +50,6 @@ auto difference(const std::vector<std::string>& from, const std::vector<std::str
     auto result = std::vector<std::string>{};
     std::ranges::set_difference(from, other, std::back_inserter(result));
     return result;
-}
-
-auto exists_character(const character_id& id) -> bool {
-    return id == get_avatar().getID() || g->find_npc(id) != nullptr;
 }
 
 } // namespace
@@ -211,10 +208,7 @@ auto update_character(Character& who) -> void {
     ZoneScopedN("trigger_zones_update_character");
     const auto who_id = who.getID();
     if (!who_id.is_valid() || who.is_fake() || who.is_hallucination()) { return; }
-    if (who.is_dead_state()) {
-        occupied.erase(who_id);
-        return;
-    }
+    if (who.is_dead_state() || who.get_dimension() != get_map().get_bound_dimension()) { return; }
     auto now = ids_at({.dimension = who.get_dimension(), .pos = who.abs_pos()});
     if (!now) { return; }
 
@@ -235,11 +229,13 @@ auto update_character(Character& who) -> void {
     const auto can_continue = [&]() { return who.getID() == who_id && !who.is_dead_state(); };
     for (const auto& id : exited) {
         if (!can_continue()) { return; }
+        // An earlier callback can have removed the zone.
+        if (!exists(id)) { continue; }
         cata::run_lua_trigger_zone_event(cata::trigger_zone_event::exit, id, who);
     }
     for (const auto& id : entered) {
         if (!can_continue()) { return; }
-        // An earlier callback can have removed the zone.
+        // The same for the zones that it entered.
         const auto current = occupied.find(who_id);
         if (current == occupied.end() || !std::ranges::contains(current->second, id)) { continue; }
         cata::run_lua_trigger_zone_event(cata::trigger_zone_event::enter, id, who);
@@ -256,6 +252,8 @@ auto update_all_characters() -> void {
     }
 }
 
+auto forget_character(const character_id& who) -> void { occupied.erase(who); }
+
 auto reset() -> void {
     lua_zones.clear();
     occupied.clear();
@@ -267,8 +265,6 @@ auto serialize(JsonOut& jsout) -> void {
     jsout.member("occupied");
     jsout.start_array();
     for (const auto& [who, ids] : occupied) {
-        // NPCs that died in a zone.
-        if (!exists_character(who)) { continue; }
         jsout.start_object();
         jsout.member("character", who);
         jsout.member("zones", ids);

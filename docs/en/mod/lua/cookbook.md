@@ -841,7 +841,7 @@ To react to every zone, use the `on_character_enter_trigger_zone` and
 `on_character_exit_trigger_zone` hooks. They get the same params and run before the callbacks.
 
 The game checks for zones after each action of a character and at the end of the turn. A fast vehicle
-can pass a small zone without entering it.
+can pass a small zone without entering it. NPCs outside of the current dimension are not checked.
 
 ### Adding zones from Lua
 
