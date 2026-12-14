@@ -16,7 +16,11 @@
 #include "character_id.h"
 #include "clzones.h"
 #include "color.h"
+#include "construction.h"
+#include "construction_partial.h"
 #include "coordinates.h"
+#include "craft/construction_category.h"
+#include "craft/construction_group.h"
 #include "data_vars.h"
 #include "debug.h"
 #include "debug_log_capture.h"
@@ -479,6 +483,58 @@ TEST_CASE("lua_scenario_binding", "[lua]") {
     CHECK(res.get_type() == sol::type::lua_nil);
 }
 
+/// Lua scripts need to identify constructions and read their data, so this reads a real
+/// construction, its group and its category through the bindings and compares the values with
+/// the loaded JSON. It also tries to write to them from Lua and checks that nothing changed.
+TEST_CASE("lua_construction_bindings", "[lua][construction]") {
+    const auto grave_id = construction_str_id("constr_shallow_grave");
+    REQUIRE(grave_id.is_valid());
+    const auto& grave = grave_id.obj();
+
+    sol::state lua = make_lua_state();
+    sol::table test_data = lua.create_table();
+    lua.globals()["test_data"] = test_data;
+    run_lua_test_script(lua, "construction_bindings_test.lua");
+
+    CHECK(test_data.get<bool>("id_matches"));
+    CHECK(test_data.get<bool>("id_valid"));
+    CHECK(test_data.get<bool>("int_id_round_trip"));
+    CHECK_FALSE(test_data.get<bool>("bad_id_valid"));
+    CHECK(test_data.get<bool>("group_matches"));
+    CHECK(test_data.get<bool>("category_matches"));
+
+    CHECK(test_data.get<std::string>("group_id") == "dig_shallow_grave");
+    CHECK(test_data.get<std::string>("group_name") == grave.group->name());
+    CHECK(test_data.get<std::string>("category_id") == "DIG");
+    CHECK(test_data.get<std::string>("category_name") == grave.category->name());
+
+    CHECK(test_data.get<std::string>("post_terrain") == "t_grave_new");
+    CHECK_FALSE(test_data.get<bool>("pre_terrain_valid"));
+    CHECK_FALSE(test_data.get<bool>("post_furniture_valid"));
+    CHECK(test_data.get<std::string>("byproduct_item_group").empty());
+    CHECK(test_data.get<std::string>("pre_note").empty());
+    CHECK(test_data.get<int>("minutes") == to_minutes<int>(grave.time));
+    CHECK(test_data.get<bool>("on_display"));
+    CHECK_FALSE(test_data.get<bool>("dark_craftable"));
+    CHECK_FALSE(test_data.get<bool>("needs_diggable"));
+    CHECK_FALSE(test_data.get<bool>("vehicle_start"));
+    CHECK_FALSE(test_data.get<bool>("blacklisted"));
+    CHECK(test_data.get<bool>("has_requirements"));
+
+    CHECK(test_data.get<std::string>("pre_flags") == "PIT_SHALLOW");
+    CHECK(test_data.get<std::string>("post_flags") == "keep_items");
+    CHECK(test_data.get<std::string>("deny_flags").empty());
+    CHECK(test_data.get<int>("skill_count") == 1);
+    CHECK(test_data.get<std::string>("skill") == "fabrication");
+    CHECK(test_data.get<int>("skill_level") == 0);
+
+    CHECK_FALSE(test_data.get<bool>("member_write_ok"));
+    CHECK_FALSE(test_data.get<bool>("prop_write_ok"));
+    CHECK(grave.on_display);
+    CHECK(grave.post_flags.contains("keep_items"));
+    CHECK(grave.required_skills.size() == 1);
+}
+
 TEST_CASE("lua_weather_override_can_expire", "[lua][weather]") {
     clear_all_state();
     sol::state lua = make_lua_state();
@@ -508,6 +564,65 @@ test_data["weather_after"] = tostring(gapi.get_omt_weather_override(test_data["c
     CHECK_FALSE(test_data.get<bool>("has_after"));
     CHECK(test_data.get<std::string>("weather_after") == "nil");
     CHECK_FALSE(get_weather().has_omt_weather_override(center));
+}
+
+/// Finishes a real shallow grave with an item in the pit. The global hook must run first and the
+/// callback for this construction id second, both after the grave is in place, and a callback for
+/// another id must not run. Invalid entries must be reported without stopping the construction.
+TEST_CASE("lua_construction_complete_callbacks", "[lua][construction]") {
+    clear_all_state();
+    auto& lua = DynamicDataLoader::get_instance().lua->lua;
+    auto hooks = lua["game"]["hooks"].get<sol::table>();
+    const auto previous_hooks = hooks["on_construction_complete"].get<sol::object>();
+    const auto previous_functions = lua["game"]["construction_functions"].get<sol::object>();
+    const auto cleanup = on_out_of_scope([&]() {
+        hooks["on_construction_complete"] = previous_hooks;
+        lua["game"]["construction_functions"] = previous_functions;
+        lua["test_data"] = sol::lua_nil;
+        clear_all_state();
+    });
+    hooks["on_construction_complete"] = lua.create_table();
+    lua["game"]["construction_functions"] = lua.create_table();
+    auto test_data = lua.create_table();
+    lua["test_data"] = test_data;
+    run_lua_test_script(lua, "construction_complete_test.lua");
+
+    auto& here = get_map();
+    auto& who = get_avatar();
+    const auto pos = who.bub_pos() + point_east;
+    const auto grave = construction_str_id("constr_shallow_grave");
+    test_data["expected_pos"] = pos;
+    here.i_clear(pos);
+    here.ter_set(pos, ter_str_id("t_pit_shallow"));
+    here.add_item(pos, item::spawn(itype_id("rock")));
+
+    const auto finish_grave = [&]() {
+        auto pc = std::make_unique<partial_con>(pos, here.get_bound_dimension());
+        pc->id = grave.id();
+        here.partial_con_set(pos, std::move(pc));
+        auto target = bub_to_abs(pos);
+        complete_construction(who, target);
+    };
+
+    SECTION("callbacks run in order with the finished tile") {
+        finish_grave();
+        CHECK(test_data.get<std::string>("calls") == "hook,specific,");
+        CHECK(test_data.get<std::string>("construction") == grave.str());
+        CHECK(test_data.get<bool>("pos_matches"));
+        CHECK(test_data.get<std::string>("terrain") == "t_grave_new");
+        CHECK(test_data.get<int>("item_count") == 1);
+        CHECK(test_data.get<std::string>("builder") == who.get_name());
+    }
+
+    SECTION("invalid entries are reported") {
+        const auto* const entry = GENERATE("5", "{ on_complete = 5 }", "{ on_complete = error }");
+        lua.safe_script(
+            string_format("game.construction_functions['%s'] = %s", grave.str(), entry));
+        const auto dmsg = capture_debugmsg_during(finish_grave);
+        CHECK_THAT(dmsg, Catch::Contains("Failed to run construction on_complete"));
+        CHECK(test_data.get<std::string>("calls") == "hook,");
+        CHECK(here.ter(pos) == ter_str_id("t_grave_new"));
+    }
 }
 
 /// Checks `gapi.get_weather()`. The returned `WeatherState` must match the weather manager at the

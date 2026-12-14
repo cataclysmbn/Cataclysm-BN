@@ -24,6 +24,7 @@ constexpr auto hook_names = std::array
     "on_character_wield",
     "on_character_unwield",
     "on_character_wake_up",
+    "on_construction_complete",
     "on_control_npc",
     "on_craft_result",
     "on_creature_attacked_by_character",

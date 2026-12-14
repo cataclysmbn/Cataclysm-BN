@@ -920,6 +920,15 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     DOC_PARAMS( "params" );
     luna::set_fx( lib, "on_craft_result", []( const sol::table & ) {} );
 
+    DOC( "Called after a construction is finished and its terrain, furniture and items are in place.  " );
+    DOC( "To react to one construction only, set `on_complete` in `game.construction_functions` instead. It gets a table with the same keys and runs after this hook.  " );
+    DOC( "The hook receives a table with keys:  " );
+    DOC( "* `char` (Character): The builder, which can be an NPC  " );
+    DOC( "* `pos` (TripointBubMs)  " );
+    DOC( "* `construction` (ConstructionId)  " );
+    DOC_PARAMS( "params" );
+    luna::set_fx( lib, "on_construction_complete", []( const sol::table & ) {} );
+
     DOC( "Called when the player tries to cast a spell, before the casting activity starts.  " );
     DOC( "Return false to block casting.  " );
     DOC( "The hook receives a table with keys:  " );
@@ -1265,6 +1274,7 @@ void cata::reg_all_bindings( sol::state &lua )
     reg_mission( lua );
     reg_mission_type( lua );
     reg_recipe( lua );
+    reg_construction( lua );
     reg_coords_library( lua );
     reg_monster_type_ids( lua );
     reg_monster_groups( lua );
