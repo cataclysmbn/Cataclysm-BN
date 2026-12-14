@@ -30,7 +30,7 @@ function(cata_download_file url output)
 endfunction()
 
 function(cata_find_latest_mesa_dist_win_asset out_name out_url)
-    set(RELEASE_JSON_PATH "${CMAKE_SOURCE_DIR}/build-data/mesa-dist-win-latest.json")
+    set(RELEASE_JSON_PATH "${CMAKE_BINARY_DIR}/build-data/mesa-dist-win-latest.json")
     cata_download_file(
         "https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest"
         "${RELEASE_JSON_PATH}")
@@ -96,8 +96,9 @@ function(cata_setup_windows_lavapipe_runtime)
         return()
     endif()
 
+    # Linux software rendering also searches the source tree for an ICD. Keep Windows DLLs in this build.
     set(CATA_WINDOWS_LAVAPIPE_RUNTIME_DIR
-        "${CMAKE_SOURCE_DIR}/build-data/mesa/x64"
+        "${CMAKE_BINARY_DIR}/build-data/mesa/x64"
         CACHE INTERNAL "Windows Mesa Lavapipe runtime directory")
 
     set(LVP_ICD "${CATA_WINDOWS_LAVAPIPE_RUNTIME_DIR}/lvp_icd.x86_64.json")
@@ -108,7 +109,7 @@ function(cata_setup_windows_lavapipe_runtime)
         return()
     endif()
 
-    file(MAKE_DIRECTORY "${CMAKE_SOURCE_DIR}/build-data")
+    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/build-data")
     if(CATA_WINDOWS_LAVAPIPE_RELEASE STREQUAL "latest")
         cata_find_latest_mesa_dist_win_asset(MESA_ASSET_NAME MESA_ASSET_URL)
     else()
@@ -117,8 +118,8 @@ function(cata_setup_windows_lavapipe_runtime)
             "https://github.com/pal1000/mesa-dist-win/releases/download/${CATA_WINDOWS_LAVAPIPE_RELEASE}/${MESA_ASSET_NAME}")
     endif()
 
-    set(MESA_ARCHIVE "${CMAKE_SOURCE_DIR}/build-data/${MESA_ASSET_NAME}")
-    set(MESA_EXTRACT_DIR "${CMAKE_SOURCE_DIR}/build-data/mesa-dist-win")
+    set(MESA_ARCHIVE "${CMAKE_BINARY_DIR}/build-data/${MESA_ASSET_NAME}")
+    set(MESA_EXTRACT_DIR "${CMAKE_BINARY_DIR}/build-data/mesa-dist-win")
 
     message(STATUS "Downloading Windows Lavapipe runtime: ${MESA_ASSET_NAME}")
     cata_download_file("${MESA_ASSET_URL}" "${MESA_ARCHIVE}")
