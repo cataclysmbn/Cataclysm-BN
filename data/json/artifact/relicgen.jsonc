@@ -10,24 +10,24 @@
         "min_count": 1,
         "max_count": 3,
         "effects": [
-          { "weight": 1, "cost": 3, "enchantments": [ { "id": "AEP_STR_UP" } ] },
-          { "weight": 1, "cost": 3, "enchantments": [ { "id": "AEP_DEX_UP" } ] },
-          { "weight": 1, "cost": 3, "enchantments": [ { "id": "AEP_INT_UP" } ] },
-          { "weight": 1, "cost": 3, "enchantments": [ { "id": "AEP_PER_UP" } ] },
-          { "weight": 1, "cost": 5, "enchantments": [ { "id": "AEP_ALL_UP" } ] },
-          { "weight": 1, "cost": 4, "enchantments": [ { "id": "AEP_SPEED_UP" } ] },
-          { "weight": 1, "cost": 2, "enchantments": [ { "id": "AEP_PBLUE" } ] },
-          { "weight": 1, "cost": 7, "enchantments": [ { "id": "AEP_INVISIBLE" } ] },
-          { "weight": 1, "cost": 5, "enchantments": [ { "id": "AEP_CLAIRVOYANCE" } ] },
-          { "weight": 1, "cost": 7, "enchantments": [ { "id": "AEP_CLAIRVOYANCE_PLUS" } ] },
-          { "weight": 1, "cost": 2, "enchantments": [ { "id": "AEP_STEALTH" } ] },
-          { "weight": 1, "cost": 1, "enchantments": [ { "id": "AEP_GLOW" } ] },
-          { "weight": 1, "cost": 1, "enchantments": [ { "id": "AEP_PSYSHIELD" } ] },
-          { "weight": 1, "cost": 3, "enchantments": [ { "id": "AEP_RESIST_ELECTRICITY" } ] },
-          { "weight": 1, "cost": 3, "enchantments": [ { "id": "AEP_CARRY_MORE" } ] },
-          { "weight": 1, "cost": 5, "enchantments": [ { "id": "AEP_SAP_LIFE" } ] },
-          { "weight": 1, "cost": 1, "enchantments": [ { "id": "AEP_FUN" } ] }
-        ]
+          { "weight": 1, "cost": 3, "enchantments": [{ "id": "AEP_STR_UP" }] },
+          { "weight": 1, "cost": 3, "enchantments": [{ "id": "AEP_DEX_UP" }] },
+          { "weight": 1, "cost": 3, "enchantments": [{ "id": "AEP_INT_UP" }] },
+          { "weight": 1, "cost": 3, "enchantments": [{ "id": "AEP_PER_UP" }] },
+          { "weight": 1, "cost": 5, "enchantments": [{ "id": "AEP_ALL_UP" }] },
+          { "weight": 1, "cost": 4, "enchantments": [{ "id": "AEP_SPEED_UP" }] },
+          { "weight": 1, "cost": 2, "enchantments": [{ "id": "AEP_PBLUE" }] },
+          { "weight": 1, "cost": 7, "enchantments": [{ "id": "AEP_INVISIBLE" }] },
+          { "weight": 1, "cost": 5, "enchantments": [{ "id": "AEP_CLAIRVOYANCE" }] },
+          { "weight": 1, "cost": 7, "enchantments": [{ "id": "AEP_CLAIRVOYANCE_PLUS" }] },
+          { "weight": 1, "cost": 2, "enchantments": [{ "id": "AEP_STEALTH" }] },
+          { "weight": 1, "cost": 1, "enchantments": [{ "id": "AEP_GLOW" }] },
+          { "weight": 1, "cost": 1, "enchantments": [{ "id": "AEP_PSYSHIELD" }] },
+          { "weight": 1, "cost": 3, "enchantments": [{ "id": "AEP_RESIST_ELECTRICITY" }] },
+          { "weight": 1, "cost": 3, "enchantments": [{ "id": "AEP_CARRY_MORE" }] },
+          { "weight": 1, "cost": 5, "enchantments": [{ "id": "AEP_SAP_LIFE" }] },
+          { "weight": 1, "cost": 1, "enchantments": [{ "id": "AEP_FUN" }] },
+        ],
       },
       {
         // Good Active Effects
@@ -36,68 +36,68 @@
         // Remaining Unported:
         //   GROWTH
         "effects": [
-          { "weight": 1, "cost": 2, "active_effects": [ { "id": "AEA_STORM" } ] },
-          { "weight": 1, "cost": 4, "active_effects": [ { "id": "AEA_FIREBALL" } ] },
-          { "weight": 1, "cost": 5, "active_effects": [ { "id": "AEA_ADRENALINE" } ] },
-          { "weight": 1, "cost": 4, "active_effects": [ { "id": "AEA_MAP" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_BLOOD" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_FATIGUE" } ] },
-          { "weight": 1, "cost": 4, "active_effects": [ { "id": "AEA_ACIDBALL" } ] },
-          { "weight": 1, "cost": 5, "active_effects": [ { "id": "AEA_PULSE" } ] },
-          { "weight": 1, "cost": 4, "active_effects": [ { "id": "AEA_HEAL" } ] },
-          { "weight": 1, "cost": 3, "active_effects": [ { "id": "AEA_CONFUSED" } ] },
-          { "weight": 1, "cost": 3, "active_effects": [ { "id": "AEA_ENTRANCE" } ] },
-          { "weight": 1, "cost": 3, "active_effects": [ { "id": "AEA_BUGS" } ] },
-          { "weight": 1, "cost": 5, "active_effects": [ { "id": "AEA_TELEPORT" } ] },
-          { "weight": 1, "cost": 1, "active_effects": [ { "id": "AEA_LIGHT" } ] },
-          { "weight": 1, "cost": 6, "active_effects": [ { "id": "AEA_HURTALL" } ] },
-          { "weight": 1, "cost": 2, "active_effects": [ { "id": "AEA_FUN" } ] }
-        ]
+          { "weight": 1, "cost": 2, "active_effects": [{ "id": "AEA_STORM" }] },
+          { "weight": 1, "cost": 4, "active_effects": [{ "id": "AEA_FIREBALL" }] },
+          { "weight": 1, "cost": 5, "active_effects": [{ "id": "AEA_ADRENALINE" }] },
+          { "weight": 1, "cost": 4, "active_effects": [{ "id": "AEA_MAP" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_BLOOD" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_FATIGUE" }] },
+          { "weight": 1, "cost": 4, "active_effects": [{ "id": "AEA_ACIDBALL" }] },
+          { "weight": 1, "cost": 5, "active_effects": [{ "id": "AEA_PULSE" }] },
+          { "weight": 1, "cost": 4, "active_effects": [{ "id": "AEA_HEAL" }] },
+          { "weight": 1, "cost": 3, "active_effects": [{ "id": "AEA_CONFUSED" }] },
+          { "weight": 1, "cost": 3, "active_effects": [{ "id": "AEA_ENTRANCE" }] },
+          { "weight": 1, "cost": 3, "active_effects": [{ "id": "AEA_BUGS" }] },
+          { "weight": 1, "cost": 5, "active_effects": [{ "id": "AEA_TELEPORT" }] },
+          { "weight": 1, "cost": 1, "active_effects": [{ "id": "AEA_LIGHT" }] },
+          { "weight": 1, "cost": 6, "active_effects": [{ "id": "AEA_HURTALL" }] },
+          { "weight": 1, "cost": 2, "active_effects": [{ "id": "AEA_FUN" }] },
+        ],
       },
       {
         // Bad Passive Effects
         "min_count": 1,
         "max_count": 3,
         "effects": [
-          { "weight": 1, "cost": -2, "enchantments": [ { "id": "AEP_HUNGER" } ] },
-          { "weight": 1, "cost": -2, "enchantments": [ { "id": "AEP_THIRST" } ] },
-          { "weight": 1, "cost": -1, "enchantments": [ { "id": "AEP_SMOKE" } ] },
-          { "weight": 1, "cost": -5, "enchantments": [ { "id": "AEP_EVIL" } ] },
-          { "weight": 1, "cost": -3, "enchantments": [ { "id": "AEP_SCHIZO" } ] },
-          { "weight": 1, "cost": -5, "enchantments": [ { "id": "AEP_RADIOACTIVE" } ] },
-          { "weight": 1, "cost": -3, "enchantments": [ { "id": "AEP_MUTAGENIC" } ] },
-          { "weight": 1, "cost": -5, "enchantments": [ { "id": "AEP_ATTENTION" } ] },
-          { "weight": 1, "cost": -2, "enchantments": [ { "id": "AEP_STR_DOWN" } ] },
-          { "weight": 1, "cost": -2, "enchantments": [ { "id": "AEP_DEX_DOWN" } ] },
-          { "weight": 1, "cost": -2, "enchantments": [ { "id": "AEP_INT_DOWN" } ] },
-          { "weight": 1, "cost": -2, "enchantments": [ { "id": "AEP_PER_DOWN" } ] },
-          { "weight": 1, "cost": -5, "enchantments": [ { "id": "AEP_ALL_DOWN" } ] },
-          { "weight": 1, "cost": -4, "enchantments": [ { "id": "AEP_SPEED_DOWN" } ] },
-          { "weight": 1, "cost": -3, "enchantments": [ { "id": "AEP_FORCE_TELEPORT" } ] },
-          { "weight": 1, "cost": -2, "enchantments": [ { "id": "AEP_MOVEMENT_NOISE" } ] },
-          { "weight": 1, "cost": -1, "enchantments": [ { "id": "AEP_SICK" } ] }
-        ]
+          { "weight": 1, "cost": -2, "enchantments": [{ "id": "AEP_HUNGER" }] },
+          { "weight": 1, "cost": -2, "enchantments": [{ "id": "AEP_THIRST" }] },
+          { "weight": 1, "cost": -1, "enchantments": [{ "id": "AEP_SMOKE" }] },
+          { "weight": 1, "cost": -5, "enchantments": [{ "id": "AEP_EVIL" }] },
+          { "weight": 1, "cost": -3, "enchantments": [{ "id": "AEP_SCHIZO" }] },
+          { "weight": 1, "cost": -5, "enchantments": [{ "id": "AEP_RADIOACTIVE" }] },
+          { "weight": 1, "cost": -3, "enchantments": [{ "id": "AEP_MUTAGENIC" }] },
+          { "weight": 1, "cost": -5, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": -2, "enchantments": [{ "id": "AEP_STR_DOWN" }] },
+          { "weight": 1, "cost": -2, "enchantments": [{ "id": "AEP_DEX_DOWN" }] },
+          { "weight": 1, "cost": -2, "enchantments": [{ "id": "AEP_INT_DOWN" }] },
+          { "weight": 1, "cost": -2, "enchantments": [{ "id": "AEP_PER_DOWN" }] },
+          { "weight": 1, "cost": -5, "enchantments": [{ "id": "AEP_ALL_DOWN" }] },
+          { "weight": 1, "cost": -4, "enchantments": [{ "id": "AEP_SPEED_DOWN" }] },
+          { "weight": 1, "cost": -3, "enchantments": [{ "id": "AEP_FORCE_TELEPORT" }] },
+          { "weight": 1, "cost": -2, "enchantments": [{ "id": "AEP_MOVEMENT_NOISE" }] },
+          { "weight": 1, "cost": -1, "enchantments": [{ "id": "AEP_SICK" }] },
+        ],
       },
       {
         // Bad Active effects
         "min_count": 0,
         "max_count": 2,
         "effects": [
-          { "weight": 1, "cost": -3, "active_effects": [ { "id": "AEA_RADIATION" } ] },
-          { "weight": 1, "cost": -2, "active_effects": [ { "id": "AEA_PAIN" } ] },
-          { "weight": 1, "cost": -3, "active_effects": [ { "id": "AEA_MUTATE" } ] },
-          { "weight": 1, "cost": -2, "active_effects": [ { "id": "AEA_PARALYZE" } ] },
-          { "weight": 1, "cost": -3, "active_effects": [ { "id": "AEA_FIRESTORM" } ] },
-          { "weight": 1, "cost": -6, "active_effects": [ { "id": "AEA_TELEGLOW" } ] },
-          { "weight": 1, "cost": -4, "active_effects": [ { "id": "AEA_NOISE" } ] },
-          { "weight": 1, "cost": -2, "active_effects": [ { "id": "AEA_SCREAM" } ] },
-          { "weight": 1, "cost": -2, "active_effects": [ { "id": "AEA_DIM" } ] },
-          { "weight": 1, "cost": -3, "active_effects": [ { "id": "AEA_FLASH" } ] },
-          { "weight": 1, "cost": -4, "active_effects": [ { "id": "AEA_VOMIT" } ] },
-          { "weight": 1, "cost": -5, "active_effects": [ { "id": "AEA_SHADOWS" } ] },
-          { "weight": 1, "cost": -2, "active_effects": [ { "id": "AEA_STAMINA_EMPTY" } ] }
-        ]
-      }
+          { "weight": 1, "cost": -3, "active_effects": [{ "id": "AEA_RADIATION" }] },
+          { "weight": 1, "cost": -2, "active_effects": [{ "id": "AEA_PAIN" }] },
+          { "weight": 1, "cost": -3, "active_effects": [{ "id": "AEA_MUTATE" }] },
+          { "weight": 1, "cost": -2, "active_effects": [{ "id": "AEA_PARALYZE" }] },
+          { "weight": 1, "cost": -3, "active_effects": [{ "id": "AEA_FIRESTORM" }] },
+          { "weight": 1, "cost": -6, "active_effects": [{ "id": "AEA_TELEGLOW" }] },
+          { "weight": 1, "cost": -4, "active_effects": [{ "id": "AEA_NOISE" }] },
+          { "weight": 1, "cost": -2, "active_effects": [{ "id": "AEA_SCREAM" }] },
+          { "weight": 1, "cost": -2, "active_effects": [{ "id": "AEA_DIM" }] },
+          { "weight": 1, "cost": -3, "active_effects": [{ "id": "AEA_FLASH" }] },
+          { "weight": 1, "cost": -4, "active_effects": [{ "id": "AEA_VOMIT" }] },
+          { "weight": 1, "cost": -5, "active_effects": [{ "id": "AEA_SHADOWS" }] },
+          { "weight": 1, "cost": -2, "active_effects": [{ "id": "AEA_STAMINA_EMPTY" }] },
+        ],
+      },
     ],
     "itypes": [
       { "itype": "relic_baseline_flesh_glob", "weight": 100 },
@@ -112,7 +112,7 @@
       { "itype": "relic_baseline_stone_beads", "weight": 100 },
       { "itype": "relic_baseline_serpentine_ring", "weight": 100 },
       { "itype": "relic_baseline_wavering_scarf", "weight": 100 },
-      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 }
+      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 },
     ],
     "name_prefix": [
       { "prefix": "forbidden", "weight": 1 },
@@ -134,7 +134,7 @@
       { "prefix": "frigid", "weight": 1 },
       { "prefix": "shattered", "weight": 1 },
       { "prefix": "sleeping", "weight": 1 },
-      { "prefix": "repellent", "weight": 1 }
+      { "prefix": "repellent", "weight": 1 },
     ],
     "name_postfix": [
       { "postfix": "of technique", "weight": 1 },
@@ -156,8 +156,8 @@
       { "postfix": "of horrors", "weight": 1 },
       { "postfix": "of suffering", "weight": 1 },
       { "postfix": "of death", "weight": 1 },
-      { "postfix": "of horror", "weight": 1 }
-    ]
+      { "postfix": "of horror", "weight": 1 },
+    ],
   },
   {
     "type": "relicgen",
@@ -171,48 +171,48 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SPEED_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SNAKES" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_FUN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SPEED_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SNAKES" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_FUN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_DEX_DOWN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_FORCE_TELEPORT" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SICK" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_DEX_DOWN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_FORCE_TELEPORT" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SICK" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_TELEPORT" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ADRENALINE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_FUN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_TELEPORT" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ADRENALINE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_FUN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_MUTATE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ATTENTION" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_VOMIT" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_MUTATE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_VOMIT" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "wriggling", "weight": 1 } ],
-    "itypes": [ { "itype": "relic_baseline_flesh_glob", "weight": 100 } ]
+    "name_prefix": [{ "prefix": "wriggling", "weight": 1 }],
+    "itypes": [{ "itype": "relic_baseline_flesh_glob", "weight": 100 }],
   },
   {
     "type": "relicgen",
@@ -226,54 +226,54 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_INT_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_GLOW" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_CLAIRVOYANCE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_INT_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_GLOW" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_CLAIRVOYANCE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_RADIOACTIVE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_MUTAGENIC" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_ATTENTION" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_RADIOACTIVE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_MUTAGENIC" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_LIGHT" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_LIGHT" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_LIGHT" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_LIGHT" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_LIGHT" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_LIGHT" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ATTENTION" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_TELEGLOW" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_FLASH" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_SHADOWS" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_TELEGLOW" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_FLASH" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_SHADOWS" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "glowing", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "glowing", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_bronze_disc", "weight": 100 },
       { "itype": "relic_baseline_strange_quartz", "weight": 100 },
       { "itype": "relic_baseline_crystal_ball", "weight": 100 },
       { "itype": "relic_baseline_tungsten_cube", "weight": 100 },
-      { "itype": "relic_baseline_death_lamp", "weight": 100 }
-    ]
+      { "itype": "relic_baseline_death_lamp", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -287,52 +287,52 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_ALL_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_PSYSHIELD" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_FUN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ALL_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_PSYSHIELD" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_FUN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SCHIZO" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_PER_DOWN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_INT_DOWN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SCHIZO" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_PER_DOWN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_INT_DOWN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_PULSE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ENTRANCE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_FUN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_PULSE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ENTRANCE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_FUN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_NOISE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_NOISE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_SCREAM" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_STAMINA_EMPTY" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_NOISE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_NOISE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_SCREAM" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_STAMINA_EMPTY" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "humming", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "humming", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_flesh_glob", "weight": 100 },
       { "itype": "relic_baseline_strange_quartz", "weight": 100 },
-      { "itype": "relic_baseline_crystal_ball", "weight": 100 }
-    ]
+      { "itype": "relic_baseline_crystal_ball", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -346,48 +346,48 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_STR_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_DEX_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SPEED_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_STR_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_DEX_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SPEED_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_HUNGER" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_PER_DOWN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_FORCE_TELEPORT" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_HUNGER" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_PER_DOWN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_FORCE_TELEPORT" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_TELEPORT" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_TELEPORT" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_MAP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_TELEPORT" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_TELEPORT" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_MAP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_PARALYZE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_VOMIT" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_VOMIT" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_PARALYZE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_VOMIT" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_VOMIT" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "moving", "weight": 1 } ],
-    "itypes": [ { "itype": "relic_baseline_flesh_glob", "weight": 100 } ]
+    "name_prefix": [{ "prefix": "moving", "weight": 1 }],
+    "itypes": [{ "itype": "relic_baseline_flesh_glob", "weight": 100 }],
   },
   {
     "type": "relicgen",
@@ -401,54 +401,54 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_CLAIRVOYANCE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_STEALTH" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_INVISIBLE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_CLAIRVOYANCE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_STEALTH" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_INVISIBLE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_EVIL" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SCHIZO" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_ATTENTION" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_EVIL" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SCHIZO" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_FATIGUE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ENTRANCE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ENTRANCE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_FATIGUE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ENTRANCE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ENTRANCE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ATTENTION" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_SCREAM" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_SCREAM" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_SHADOWS" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_SCREAM" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_SCREAM" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_SHADOWS" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "whispering", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "whispering", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_flesh_glob", "weight": 100 },
       { "itype": "relic_baseline_death_lamp", "weight": 100 },
       { "itype": "relic_baseline_serpentine_ring", "weight": 100 },
       { "itype": "relic_baseline_wavering_scarf", "weight": 100 },
-      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 }
-    ]
+      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -462,20 +462,20 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SAP_LIFE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_CLAIRVOYANCE" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SAP_LIFE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_CLAIRVOYANCE" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_HUNGER" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_EVIL" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_ALL_DOWN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SICK" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_HUNGER" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_EVIL" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ALL_DOWN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SICK" }] },
+        ],
       },
       {
         // Active Good
@@ -483,26 +483,29 @@
         "max_count": 1,
         "//2": "Should theoretically have AEA_GROWTH",
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ADRENALINE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_HEAL" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ENTRANCE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ADRENALINE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_HEAL" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ENTRANCE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_MUTATE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ATTENTION" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_SHADOWS" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_STAMINA_EMPTY" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_MUTATE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_SHADOWS" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_STAMINA_EMPTY" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "breathing", "weight": 1 } ],
-    "itypes": [ { "itype": "relic_baseline_flesh_glob", "weight": 100 }, { "itype": "relic_baseline_death_lamp", "weight": 100 } ]
+    "name_prefix": [{ "prefix": "breathing", "weight": 1 }],
+    "itypes": [
+      { "itype": "relic_baseline_flesh_glob", "weight": 100 },
+      { "itype": "relic_baseline_death_lamp", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -516,50 +519,50 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_INVISIBLE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_CLAIRVOYANCE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SAP_LIFE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_INVISIBLE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_CLAIRVOYANCE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SAP_LIFE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_HUNGER" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_EVIL" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_ALL_DOWN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SICK" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_HUNGER" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_EVIL" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ALL_DOWN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SICK" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_BLOOD" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_HURTALL" } ] },
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_BLOOD" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_HURTALL" }] },
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_PAIN" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_SHADOWS" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_DIM" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_VOMIT" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_PAIN" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_SHADOWS" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_DIM" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_VOMIT" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "dead", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "dead", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_flesh_glob", "weight": 100 },
-      { "itype": "relic_baseline_serpentine_ring", "weight": 100 }
-    ]
+      { "itype": "relic_baseline_serpentine_ring", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -573,51 +576,51 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_DEX_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SPEED_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_PSYSHIELD" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_FUN" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_DEX_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SPEED_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_PSYSHIELD" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_FUN" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_RADIOACTIVE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_MUTAGENIC" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SICK" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_RADIOACTIVE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_MUTAGENIC" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SICK" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ADRENALINE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_BLOOD" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_HEAL" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_BUGS" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ADRENALINE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_BLOOD" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_HEAL" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_BUGS" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_RADIATION" } ] },
-          { "weight": 2, "cost": 0, "active_effects": [ { "id": "AEA_PAIN" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_VOMIT" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_RADIATION" }] },
+          { "weight": 2, "cost": 0, "active_effects": [{ "id": "AEA_PAIN" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_VOMIT" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "itchy", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "itchy", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_gordian_knot", "weight": 100 },
       { "itype": "relic_baseline_wavering_scarf", "weight": 100 },
-      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 }
-    ]
+      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -631,48 +634,48 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_INT_UP" } ] },
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_GLOW" } ] }
-        ]
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_INT_UP" }] },
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_GLOW" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SMOKE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_ATTENTION" } ] },
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SMOKE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_MAP" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_LIGHT" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_CONFUSED" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ENTRANCE" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_MAP" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_LIGHT" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_CONFUSED" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ENTRANCE" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_RADIATION" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_MUTATE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ATTENTION" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_FLASH" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_RADIATION" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_MUTATE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_FLASH" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "glittering", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "glittering", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_strange_quartz", "weight": 100 },
-      { "itype": "relic_baseline_crystal_ball", "weight": 100 }
-    ]
+      { "itype": "relic_baseline_crystal_ball", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -686,51 +689,51 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_RESIST_ELECTRICITY" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_DEX_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SPEED_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_PSYSHIELD" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_RESIST_ELECTRICITY" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_DEX_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SPEED_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_PSYSHIELD" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_THIRST" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SMOKE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_STR_DOWN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_THIRST" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SMOKE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_STR_DOWN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_STORM" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ADRENLINE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_LIGHT" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_FUN" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_STORM" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ADRENLINE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_LIGHT" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_FUN" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_PAIN" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_PARALYZE" } ] },
-          { "weight": 2, "cost": 0, "active_effects": [ { "id": "AEA_FLASH" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_PAIN" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_PARALYZE" }] },
+          { "weight": 2, "cost": 0, "active_effects": [{ "id": "AEA_FLASH" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "electric", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "electric", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_strange_quartz", "weight": 100 },
       { "itype": "relic_baseline_crystal_ball", "weight": 100 },
-      { "itype": "relic_baseline_tungsten_cube", "weight": 100 }
-    ]
+      { "itype": "relic_baseline_tungsten_cube", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -744,43 +747,43 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SNAKES" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_STEALTH" } ] },
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_SAP_LIFE" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SNAKES" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_STEALTH" }] },
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_SAP_LIFE" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_THIRST" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_DEX_DOWN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SPEED_DOWN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SICK" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_THIRST" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_DEX_DOWN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SPEED_DOWN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SICK" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 2, "cost": 0, "active_effects": [ { "id": "AEA_BLOOD" } ] },
-          { "weight": 2, "cost": 0, "active_effects": [ { "id": "AEA_ACIDBALL" } ] }
-        ]
+          { "weight": 2, "cost": 0, "active_effects": [{ "id": "AEA_BLOOD" }] },
+          { "weight": 2, "cost": 0, "active_effects": [{ "id": "AEA_ACIDBALL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 2, "cost": 0, "active_effects": [ { "id": "AEA_MUTATE" } ] },
-          { "weight": 2, "cost": 0, "active_effects": [ { "id": "AEA_VOMIT" } ] }
-        ]
-      }
+          { "weight": 2, "cost": 0, "active_effects": [{ "id": "AEA_MUTATE" }] },
+          { "weight": 2, "cost": 0, "active_effects": [{ "id": "AEA_VOMIT" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "slimy", "weight": 1 } ],
-    "itypes": [ { "itype": "relic_baseline_flesh_glob", "weight": 100 } ]
+    "name_prefix": [{ "prefix": "slimy", "weight": 1 }],
+    "itypes": [{ "itype": "relic_baseline_flesh_glob", "weight": 100 }],
   },
   {
     "type": "relicgen",
@@ -794,44 +797,44 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_CLAIRVOYANCE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_INVISIBLE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_PSYSHIELD" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SAP_LIFE" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_CLAIRVOYANCE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_INVISIBLE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_PSYSHIELD" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SAP_LIFE" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_EVIL" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_ATTENTION" } ] },
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_EVIL" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 2, "cost": 0, "active_effects": [ { "id": "AEA_FATIGUE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_TELEPORT" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_HEAL" } ] }
-        ]
+          { "weight": 2, "cost": 0, "active_effects": [{ "id": "AEA_FATIGUE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_TELEPORT" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_HEAL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 2, "cost": 0, "active_effects": [ { "id": "AEA_ATTENTION" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_TELEGLOW" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_DIM" } ] }
-        ]
-      }
+          { "weight": 2, "cost": 0, "active_effects": [{ "id": "AEA_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_TELEGLOW" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_DIM" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "engraved", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "engraved", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_bronze_disc", "weight": 100 },
       { "itype": "relic_baseline_strange_quartz", "weight": 100 },
@@ -840,8 +843,8 @@
       { "itype": "relic_baseline_spiral_rod", "weight": 100 },
       { "itype": "relic_baseline_golden_needle", "weight": 100 },
       { "itype": "relic_baseline_stone_beads", "weight": 100 },
-      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 }
-    ]
+      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -855,50 +858,50 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_RESIST_ELECTRICITY" } ] },
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_RESIST_ELECTRICITY" }] },
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SMOKE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_RADIOACTIVE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_MOVEMENT_NOISE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SMOKE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_RADIOACTIVE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_MOVEMENT_NOISE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_STORM" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_FIREBALL" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_PULSE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_STORM" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_FIREBALL" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_PULSE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_PAIN" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_PARALYZE" } ] },
-          { "weight": 2, "cost": 0, "active_effects": [ { "id": "AEA_NOISE" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_PAIN" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_PARALYZE" }] },
+          { "weight": 2, "cost": 0, "active_effects": [{ "id": "AEA_NOISE" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "crackling", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "crackling", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_bronze_disc", "weight": 100 },
       { "itype": "relic_baseline_strange_quartz", "weight": 100 },
       { "itype": "relic_baseline_crystal_ball", "weight": 100 },
-      { "itype": "relic_baseline_tungsten_cube", "weight": 100 }
-    ]
+      { "itype": "relic_baseline_tungsten_cube", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -912,51 +915,51 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_STR_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_GLOW" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_FUN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_STR_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_GLOW" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_FUN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SMOKE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_RADIOACTIVE" } ] },
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SMOKE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_RADIOACTIVE" }] },
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 3, "cost": 0, "active_effects": [ { "id": "AEA_FIREBALL" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_LIGHT" } ] }
-        ]
+          { "weight": 3, "cost": 0, "active_effects": [{ "id": "AEA_FIREBALL" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_LIGHT" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 2, "cost": 0, "active_effects": [ { "id": "AEA_FIRESTORM" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_TELEGLOW" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
-      }
+          { "weight": 2, "cost": 0, "active_effects": [{ "id": "AEA_FIRESTORM" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_TELEGLOW" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "warm", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "warm", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_bronze_disc", "weight": 100 },
       { "itype": "relic_baseline_strange_quartz", "weight": 100 },
       { "itype": "relic_baseline_crystal_ball", "weight": 100 },
       { "itype": "relic_baseline_tungsten_cube", "weight": 100 },
       { "itype": "relic_baseline_death_lamp", "weight": 100 },
-      { "itype": "relic_baseline_stone_beads", "weight": 100 }
-    ]
+      { "itype": "relic_baseline_stone_beads", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -970,53 +973,53 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_DEX_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SPEED_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SNAKES" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_CARRY_MORE" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_DEX_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SPEED_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SNAKES" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_CARRY_MORE" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_ATTENTION" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_INT_DOWN" } ] },
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_MOVEMENT_NOISE" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_INT_DOWN" }] },
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_MOVEMENT_NOISE" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_BLOOD" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_PULSE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_BUGS" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_BLOOD" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_PULSE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_BUGS" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_PAIN" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ATTENTION" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_NOISE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_PAIN" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_NOISE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "rattling", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "rattling", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_flesh_glob", "weight": 100 },
       { "itype": "relic_baseline_bronze_disc", "weight": 100 },
       { "itype": "relic_baseline_tungsten_cube", "weight": 100 },
       { "itype": "relic_baseline_serpentine_ring", "weight": 100 },
-      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 }
-    ]
+      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 },
+    ],
   },
   {
     "type": "relicgen",
@@ -1030,45 +1033,45 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 3, "cost": 0, "enchantments": [ { "id": "AEP_SNAKES" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_STEALTH" } ] }
-        ]
+          { "weight": 3, "cost": 0, "enchantments": [{ "id": "AEP_SNAKES" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_STEALTH" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_THIRST" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_MUTAGENIC" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SPEED_DOWN" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_THIRST" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_MUTAGENIC" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SPEED_DOWN" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_ADRENALINE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_BUGS" } ] },
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_ADRENALINE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_BUGS" }] },
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_MUTATE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_SCREAM" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_DIM" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_MUTATE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_SCREAM" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_DIM" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "scaled", "weight": 1 } ],
-    "itypes": [ { "itype": "relic_baseline_serpentine_ring", "weight": 100 } ]
+    "name_prefix": [{ "prefix": "scaled", "weight": 1 }],
+    "itypes": [{ "itype": "relic_baseline_serpentine_ring", "weight": 100 }],
   },
   {
     "type": "relicgen",
@@ -1082,50 +1085,50 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 2, "cost": 0, "enchantments": [ { "id": "AEP_ALL_UP" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_CLAIRVOYANCE" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_PSYSHIELD" } ] }
-        ]
+          { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_ALL_UP" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_CLAIRVOYANCE" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_PSYSHIELD" }] },
+        ],
       },
       {
         // Passive Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_SCHIZO" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_ATTENTION" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_FORCE_TELEPORT" } ] },
-          { "weight": 1, "cost": 0, "enchantments": [ { "id": "AEP_NULL" } ] }
-        ]
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SCHIZO" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_FORCE_TELEPORT" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
+        ],
       },
       {
         // Active Good
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_STORM" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_FATIGUE" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_TELEPORT" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_FUN" } ] }
-        ]
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_STORM" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_FATIGUE" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_TELEPORT" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_FUN" }] },
+        ],
       },
       {
         // Active Bad
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_RADIATION" } ] },
-          { "weight": 1, "cost": 0, "active_effects": [ { "id": "AEA_MUTATE" } ] },
-          { "weight": 2, "cost": 0, "active_effects": [ { "id": "AEA_TELEGLOW" } ] }
-        ]
-      }
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_RADIATION" }] },
+          { "weight": 1, "cost": 0, "active_effects": [{ "id": "AEA_MUTATE" }] },
+          { "weight": 2, "cost": 0, "active_effects": [{ "id": "AEA_TELEGLOW" }] },
+        ],
+      },
     ],
-    "name_prefix": [ { "prefix": "fractal", "weight": 1 } ],
+    "name_prefix": [{ "prefix": "fractal", "weight": 1 }],
     "itypes": [
       { "itype": "relic_baseline_strange_quartz", "weight": 100 },
       { "itype": "relic_baseline_gordian_knot", "weight": 100 },
       { "itype": "relic_baseline_crystal_ball", "weight": 100 },
-      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 }
-    ]
-  }
+      { "itype": "relic_baseline_chiral_vambrace", "weight": 100 },
+    ],
+  },
 ]
