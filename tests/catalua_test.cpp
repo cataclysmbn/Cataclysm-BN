@@ -574,14 +574,17 @@ TEST_CASE("lua_construction_complete_callbacks", "[lua][construction]") {
     auto& lua = DynamicDataLoader::get_instance().lua->lua;
     auto hooks = lua["game"]["hooks"].get<sol::table>();
     const auto previous_hooks = hooks["on_construction_complete"].get<sol::object>();
+    const auto previous_fail_hooks = hooks["on_construction_fail"].get<sol::object>();
     const auto previous_functions = lua["game"]["construction_functions"].get<sol::object>();
     const auto cleanup = on_out_of_scope([&]() {
         hooks["on_construction_complete"] = previous_hooks;
+        hooks["on_construction_fail"] = previous_fail_hooks;
         lua["game"]["construction_functions"] = previous_functions;
         lua["test_data"] = sol::lua_nil;
         clear_all_state();
     });
     hooks["on_construction_complete"] = lua.create_table();
+    hooks["on_construction_fail"] = lua.create_table();
     lua["game"]["construction_functions"] = lua.create_table();
     auto test_data = lua.create_table();
     lua["test_data"] = test_data;
@@ -596,13 +599,14 @@ TEST_CASE("lua_construction_complete_callbacks", "[lua][construction]") {
     here.ter_set(pos, ter_str_id("t_pit_shallow"));
     here.add_item(pos, item::spawn(itype_id("rock")));
 
-    const auto finish_grave = [&]() {
+    const auto finish = [&](const construction_str_id& id) {
         auto pc = std::make_unique<partial_con>(pos, here.get_bound_dimension());
-        pc->id = grave.id();
+        pc->id = id.id();
         here.partial_con_set(pos, std::move(pc));
         auto target = bub_to_abs(pos);
         complete_construction(who, target);
     };
+    const auto finish_grave = [&]() { finish(grave); };
 
     SECTION("callbacks run in order with the finished tile") {
         finish_grave();
@@ -622,6 +626,18 @@ TEST_CASE("lua_construction_complete_callbacks", "[lua][construction]") {
         CHECK_THAT(dmsg, Catch::Contains("Failed to run construction on_complete"));
         CHECK(test_data.get<std::string>("calls") == "hook,");
         CHECK(here.ter(pos) == ter_str_id("t_grave_new"));
+    }
+
+    SECTION("a construction refused at its last step runs the failure callbacks") {
+        const auto stairs = construction_str_id("constr_mine_downstair");
+        here.ter_set(pos, ter_str_id("t_rock_floor"));
+        here.ter_set(pos + tripoint_rel_ms::below(), ter_str_id("t_lava"));
+        finish(stairs);
+        CHECK(test_data.get<std::string>("calls") == "fail_hook,fail_specific,");
+        CHECK(test_data.get<std::string>("construction") == stairs.str());
+        CHECK(test_data.get<bool>("pos_matches"));
+        CHECK(test_data.get<std::string>("terrain") == "t_pit");
+        CHECK(test_data.get<std::string>("builder") == who.get_name());
     }
 }
 

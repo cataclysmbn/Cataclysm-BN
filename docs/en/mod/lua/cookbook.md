@@ -790,11 +790,17 @@ game.mutation_functions["TRAIT_QUICK"] = {
 
 `game.construction_functions` is keyed by construction string id.
 
-| Callback      | params fields                 | When fired                      |
-| ------------- | ----------------------------- | ------------------------------- |
-| `on_complete` | `char`, `pos`, `construction` | After construction has finished |
+| Callback      | params fields                 | When fired                                      |
+| ------------- | ----------------------------- | ----------------------------------------------- |
+| `on_complete` | `char`, `pos`, `construction` | After construction has finished                 |
+| `on_fail`     | `char`, `pos`, `construction` | After construction was refused at its last step |
 
-`char` is the builder, which can be an NPC. The new terrain or furniture is already in place.
+`char` is the builder, which can be an NPC. In `on_complete`, the new terrain or furniture is already
+in place.
+
+`on_fail` runs when, for example, mined stairs would lead into lava. The unfinished construction is
+gone and the tile may have changed, so check it if you need to know the result. It does not run when
+the builder stops early, because the work can be resumed.
 
 ```lua
 game.construction_functions["constr_shallow_grave"] = {
@@ -805,8 +811,8 @@ game.construction_functions["constr_shallow_grave"] = {
 }
 ```
 
-To react to every construction, use the `on_construction_complete` hook, which gets the same params.
-It runs before `on_complete`.
+To react to every construction, use the `on_construction_complete` and `on_construction_fail` hooks,
+which get the same params. They run before `on_complete` and `on_fail`.
 
 ```lua
 game.add_hook("on_construction_complete", function(params)
