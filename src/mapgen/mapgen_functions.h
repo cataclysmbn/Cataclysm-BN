@@ -105,6 +105,9 @@ auto pick_mapgen_func(const std::string& mapgen_id) -> std::shared_ptr<mapgen_fu
 /// show another variant.
 auto pick_mapgen_func_at(const dimension_id& dim, const tripoint_abs_omt& omt)
     -> std::shared_ptr<mapgen_function>;
+/// Whether mapgen_constructor::generate() is making the tile on this thread. Until it is done, the
+/// tile is not in the mapbuffer, and trying to load it would generate it again without end.
+auto is_generating_omt(const dimension_id& dim, const tripoint_abs_omt& omt) -> bool;
 auto mapgen_function_needs_main_thread(const std::shared_ptr<mapgen_function>& func) -> bool;
 auto mapgen_has_any_direct_lua_generator() -> bool;
 auto mapgen_id_has_direct_lua_generator(const std::string& mapgen_id) -> bool;

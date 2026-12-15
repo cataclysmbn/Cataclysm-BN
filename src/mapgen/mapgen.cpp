@@ -130,6 +130,24 @@ static const trait_id trait_NPC_STATIC_NPC("NPC_STATIC_NPC");
 
 static constexpr int MON_RADIUS = 3;
 
+namespace {
+
+struct generating_omt {
+    dimension_id dimension;
+    tripoint_abs_omt pos;
+
+    auto operator==(const generating_omt&) const -> bool = default;
+};
+
+/// Tiles that this thread is making. Making one tile can make another one.
+thread_local auto generating_omts = std::vector<generating_omt>{};
+
+} // namespace
+
+auto is_generating_omt(const dimension_id& dim, const tripoint_abs_omt& omt) -> bool {
+    return std::ranges::contains(generating_omts, generating_omt{.dimension = dim, .pos = omt});
+}
+
 auto mapgen_constructor::generate(
     const tripoint_abs_omt& omt_pos, const time_point& when, const mapgen_generate_options& options)
     -> mapgen_result {
@@ -169,6 +187,9 @@ auto mapgen_constructor::generate(
         }
         draw_options.use_selected_mapgen = true;
     }
+
+    generating_omts.push_back({.dimension = get_bound_dimension(), .pos = omt_pos});
+    const auto end_generating = on_out_of_scope([]() { generating_omts.pop_back(); });
 
     if (!ensure_omt_submaps(when)) { return {}; }
 
@@ -3199,20 +3220,18 @@ template <> void jmapgen_objects::load_objects<jmapgen_loot>(JsonArray parray) {
     }
 }
 
-/// Unlike other pieces, a trigger zone can cross the edges between the overmap tiles of one mapgen.
-/// Each tile gets its part.
-template <> void jmapgen_objects::load_objects<jmapgen_trigger_zone>(JsonArray parray) {
-    for (const JsonObject jsi : parray) {
+auto jmapgen_objects::load_trigger_zones(const JsonObject& jo, const map_size& size) -> void {
+    for (const JsonObject jsi : jo.get_array("place_trigger_zones")) {
         const auto zone = std::make_shared<jmapgen_trigger_zone>(jsi);
-        const auto whole = half_open_rectangle<point_rel_ms>(point_rel_ms::zero(), total_size);
+        const auto whole = half_open_rectangle<point_rel_ms>(point_rel_ms::zero(), size.total);
         if (!whole.contains(zone->area.p_min) || !whole.contains(zone->area.p_max)) {
             jsi.throw_error("trigger zone is outside of the map");
         }
         const auto min = zone->area.p_min - m_offset;
         const auto max = zone->area.p_max - m_offset;
         auto where = jmapgen_place();
-        where.x = jmapgen_int(std::max(min.x(), 0), std::min(max.x(), mapgensize.x() - 1));
-        where.y = jmapgen_int(std::max(min.y(), 0), std::min(max.y(), mapgensize.y() - 1));
+        where.x = jmapgen_int(std::max(min.x(), 0), std::min(max.x(), size.tile.x() - 1));
+        where.y = jmapgen_int(std::max(min.y(), 0), std::min(max.y(), size.tile.y() - 1));
         if (where.x.val > where.x.valmax || where.y.val > where.y.valmax) { continue; }
         add(where, zone);
     }
@@ -3846,7 +3865,7 @@ auto mapgen_function_json_base::setup_common(const JsonObject& jo) -> bool {
     objects.load_objects<jmapgen_graffiti>(jo, "place_graffiti");
     objects.load_objects<jmapgen_translate>(jo, "translate_ter");
     objects.load_objects<jmapgen_zone>(jo, "place_zones");
-    objects.load_objects<jmapgen_trigger_zone>(jo, "place_trigger_zones");
+    objects.load_trigger_zones(jo, {.tile = mapgensize, .total = total_size});
     objects.load_objects<jmapgen_ter_furn_transform>(jo, "place_ter_furn_transforms");
     // Needs to be last as it affects other placed items
     objects.load_objects<jmapgen_faction>(jo, "faction_owner");

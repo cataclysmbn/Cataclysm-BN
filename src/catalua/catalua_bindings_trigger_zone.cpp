@@ -91,7 +91,8 @@ auto cata::detail::reg_game_api_trigger_zones(luna::userlib& lib) -> void {
     DOC("Places a trigger zone on the map of the current dimension. It is saved with the map. "
         "Characters that already stand in it enter it at the next check.  ");
     DOC("Loads or generates the map there if needed, which can take a moment.  ");
-    DOC("Throws an error if an option is not valid.  ");
+    DOC("Throws an error if an option is not valid, or if a Lua mapgen function adds a zone to the "
+        "tile that it is making. Use the `on_mapgen_postprocess` hook for that.  ");
     DOC("Options:  ");
     DOC("* `id` (string): Id of a `trigger_zone` from JSON  ");
     DOC("* `shape` (string): `\"rect\"` or `\"point\"`  ");

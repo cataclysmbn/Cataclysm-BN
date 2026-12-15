@@ -1372,7 +1372,11 @@ auto run_lua_trigger_zone_event( const trigger_zone_event event, const trigger_z
     };
     if( has_hooks( hook ) ) {
         run_hooks( hook, fill_params );
-        if( who.getID() != who_id || who.is_dead_state() ) {
+        if( who.getID() != who_id || !trigger_zones::is_present( who ) ) {
+            return;
+        }
+        // A hook can remove the zone.
+        if( entering && !std::ranges::contains( who.occupied_trigger_zones, zone ) ) {
             return;
         }
     }

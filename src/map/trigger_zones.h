@@ -77,6 +77,9 @@ auto ids_at(const position& where) -> std::optional<std::vector<trigger_zone_id>
 /// Whether a zone with this id covers a position. Empty optional if the map there is not loaded.
 auto contains(const trigger_zone_id& id, const position& where) -> std::optional<bool>;
 
+/// False for a character that died or that a script erased.
+auto is_present(const Character& who) -> bool;
+
 /// Runs the exit and enter callbacks for the zones that @p who left or entered since the last call.
 /// Callbacks can move or kill characters, so do not call this in the middle of a movement.
 /// Skips characters outside of the current dimension, as the Lua functions only work in that one.

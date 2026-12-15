@@ -10,6 +10,7 @@
 #include "map.h"
 #include "mapbuffer.h"
 #include "mapbuffer_registry.h"
+#include "mapgen/mapgen_functions.h"
 #include "npc.h"
 #include "overmap/overmapbuffer.h"
 #include "profile.h"
@@ -154,6 +155,13 @@ auto add(const placement& zone) -> std::expected<void, std::string> {
     const auto first_sm = project_to<coords::sm>(pos);
     const auto last_sm = project_to<coords::sm>(last);
     for (const auto& sm_pos : tripoint_range<tripoint_abs_sm>(first_sm, last_sm)) {
+        if (buffer.lookup_submap_in_memory(sm_pos) == nullptr
+            && is_generating_omt(dimension, project_to<coords::omt>(sm_pos))) {
+            return std::unexpected(string_format(
+                "trigger zone '%s' is on a map that is still being generated. Use "
+                "place_trigger_zones in JSON or the on_mapgen_postprocess hook",
+                zone.id));
+        }
         auto* const sm =
             buffer.get_submap(sm_pos, {.mode = mapbuffer_lookup_mode::load_or_generate});
         if (sm == nullptr) {
@@ -238,9 +246,15 @@ auto contains(const trigger_zone_id& id, const position& where) -> std::optional
     return ids_at(where).transform([&](const auto& ids) { return std::ranges::contains(ids, id); });
 }
 
+auto is_present(const Character& who) -> bool {
+    // An erased NPC keeps its hit points.
+    const auto* const guy = who.as_npc();
+    return guy != nullptr ? !guy->is_dead() : !who.is_dead_state();
+}
+
 auto update_character(Character& who) -> void {
     ZoneScopedN("trigger_zones_update_character");
-    if (who.is_fake() || who.is_hallucination() || who.is_dead_state()) { return; }
+    if (who.is_fake() || who.is_hallucination() || !is_present(who)) { return; }
     if (who.get_dimension() != get_map().get_bound_dimension()) { return; }
     auto now = ids_at({.dimension = who.get_dimension(), .pos = who.abs_pos()});
     if (!now || *now == who.occupied_trigger_zones) { return; }
@@ -252,7 +266,7 @@ auto update_character(Character& who) -> void {
 
     // A callback can kill the character or make the player control another one.
     const auto who_id = who.getID();
-    const auto can_continue = [&]() { return who.getID() == who_id && !who.is_dead_state(); };
+    const auto can_continue = [&]() { return who.getID() == who_id && is_present(who); };
     for (const auto& id : exited) {
         if (!can_continue()) { return; }
         cata::run_lua_trigger_zone_event(cata::trigger_zone_event::exit, id, who);

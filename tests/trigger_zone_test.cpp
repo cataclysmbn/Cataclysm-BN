@@ -3,6 +3,7 @@
 #include "cata_utility.h"
 #include "catalua/catalua_coord.h"
 #include "catalua/catalua_impl.h"
+#include "catalua/catalua_mapgen.h"
 #include "catalua_sol.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
@@ -26,9 +27,11 @@
 #include "player_helpers.h"
 #include "state_helpers.h"
 #include "type_id.h"
+#include "utils/json_source_location.h"
 #include "utils/string_formatter.h"
 
 #include <algorithm>
+#include <memory>
 #include <ranges>
 #include <sstream>
 #include <string>
@@ -261,6 +264,30 @@ TEST_CASE("trigger_zone_json_errors", "[trigger_zone][mapgen]") {
     CHECK_THROWS_WITH(add_mapgen_update_func(jo, defer), Catch::Contains(message));
 }
 
+/// A nested mapgen has its own size. A zone that reaches outside of it must be an error, as it
+/// would end up on other tiles after a rotation. A large nested mapgen can use all of its tiles.
+TEST_CASE("trigger_zone_uses_size_of_nested_mapgen", "[trigger_zone][mapgen]") {
+    class nested_mapgen: public mapgen_function_json_nested {
+    public:
+        nested_mapgen(): mapgen_function_json_nested(json_source_location{}) {}
+        auto load(const std::string& json) -> void {
+            auto stream = std::istringstream(json);
+            auto jsin = JsonIn(stream);
+            setup_common(jsin.get_object());
+        }
+    };
+    const auto load = [](const int size, const int x, const int width) {
+        nested_mapgen().load(string_format(
+            R"({ "mapgensize": [ %d, %d ], "place_trigger_zones": [
+{ "id": "test_a", "shape": "rect", "x": %d, "y": 1, "width": %d, "height": 1 } ] })",
+            size, size, x, width));
+    };
+    CHECK_NOTHROW(load(6, 4, 2));
+    CHECK_THROWS_WITH(load(6, 4, 3), Catch::Contains("outside"));
+    CHECK_NOTHROW(load(30, 20, 10));
+    CHECK_THROWS_WITH(load(30, 20, 11), Catch::Contains("outside"));
+}
+
 /// A callback without a name or the "lua:" prefix must be reported when the game checks its data.
 /// Otherwise the zone would silently do nothing.
 TEST_CASE("trigger_zone_type_checks", "[trigger_zone]") {
@@ -374,6 +401,14 @@ test_data.on_enter = function(params) gapi.remove_trigger_zone('test_b', params.
         test.move_to(you, 1);
         CHECK(test.calls() == "hook enter test_a,enter test_a,");
     }
+    SECTION("remove the zone in a hook, before its own callback") {
+        test.run(R"(test_data.add('test_a', 1, 1)
+game.add_hook("on_character_enter_trigger_zone", function(params)
+  gapi.remove_trigger_zone(params.zone.id, params.pos)
+end))");
+        test.move_to(you, 1);
+        CHECK(test.calls() == "hook enter test_a,");
+    }
     SECTION("remove the own zone") {
         test.run(R"(test_data.add('test_a', 1, 1)
 test_data.on_enter = function(params) gapi.remove_trigger_zone(params.zone.id, params.pos) end)");
@@ -382,6 +417,59 @@ test_data.on_enter = function(params) gapi.remove_trigger_zone(params.zone.id, p
         test.move_to(you, 0);
         CHECK(test.calls().empty());
     }
+}
+
+/// A script can erase an NPC, which does not change its hit points. No callback must get an erased
+/// NPC, whether the hook or the callback of an earlier zone erased it.
+TEST_CASE("trigger_zone_ignores_erased_npc", "[trigger_zone][lua]") {
+    auto test = lua_zone_fixture();
+    auto& guy = spawn_npc(abs_to_bub(test.origin + point_rel_ms(1, 0)), "test_talker");
+    // Keeps the NPC alive for the checks.
+    const auto keep = g->shared_from(guy);
+    test.run("test_data.add('test_a', 1, 1) test_data.add('test_b', 1, 1)");
+
+    SECTION("by a callback") {
+        test.run("test_data.on_enter = function(params) params.char:erase() end");
+        trigger_zones::update_character(guy);
+        CHECK(test.calls() == "hook enter test_a,enter test_a,");
+    }
+    SECTION("by a hook") {
+        test.run(R"(game.add_hook("on_character_enter_trigger_zone", function(params)
+  params.char:erase()
+end))");
+        trigger_zones::update_character(guy);
+        CHECK(test.calls() == "hook enter test_a,");
+    }
+    REQUIRE(guy.is_dead());
+    guy.occupied_trigger_zones.clear();
+    trigger_zones::update_character(guy);
+    CHECK(test.calls().empty());
+}
+
+/// A Lua mapgen function cannot add a zone to the tile it is making: the tile is not stored yet, so
+/// loading it would generate it again without end. It must get an error instead.
+TEST_CASE("trigger_zone_not_added_during_mapgen", "[trigger_zone][lua][mapgen]") {
+    auto test = lua_zone_fixture();
+    const auto restore_mapgen = restore_on_out_of_scope<bool>(disable_mapgen);
+    disable_mapgen = false;
+    const auto omt = tripoint_abs_omt(60, 48, 0);
+    ACTIVE_OVERMAP_BUFFER.ter_set(omt, oter_id("test_trigger_zone_north"));
+    test.test_data["pos"] = cata::detail::lua_coords::to_lua(project_to<coords::ms>(omt));
+    const auto cleanup = on_out_of_scope([&]() {
+        test.lua["game"]["mapgen_functions"]["test_trigger_zone"] = sol::lua_nil;
+    });
+    test.run(R"(game.mapgen_functions["test_trigger_zone"] = function()
+  local ok, err = pcall(gapi.add_trigger_zone, { id = "test_a", shape = "point", pos = test_data.pos })
+  test_data.ok, test_data.err = ok, tostring(err)
+end)");
+    MAPBUFFER_REGISTRY.primary().generate_omt(
+        omt,
+        {.use_selected_mapgen = true,
+         .selected_mapgen = std::make_shared<mapgen_function_lua>("test_trigger_zone")});
+    REQUIRE(test.test_data["ok"].valid());
+    CHECK_FALSE(test.test_data.get<bool>("ok"));
+    CHECK_THAT(test.test_data.get<std::string>("err"), Catch::Contains("still being generated"));
+    CHECK_FALSE(is_generating_omt(dimension_id(), omt));
 }
 
 /// Broken callbacks are reported and do not stop the game. A zone without callbacks is fine.
