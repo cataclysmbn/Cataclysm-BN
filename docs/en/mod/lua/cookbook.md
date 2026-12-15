@@ -847,12 +847,15 @@ end
 | params field | Description                |
 | ------------ | -------------------------- |
 | `char`       | The avatar or an NPC       |
-| `zone`       | The `TriggerZone`          |
+| `zone`       | The `TriggerZoneRaw`       |
 | `pos`        | Where the character is now |
 
 Then place the zone, either in mapgen JSON (see
 [`place_trigger_zones`](../json/map/mapgen.md#place-a-trigger-zone-for-lua-with-place_trigger_zones))
 or from Lua. Both are the same kind of zone and are saved with the map.
+
+`params.zone.id` is a `TriggerZoneId`. Compare it with another `TriggerZoneId`, or use `:str()` for
+the id string.
 
 To react to every zone, use the `on_character_enter_trigger_zone` and
 `on_character_exit_trigger_zone` hooks. They get the same params and run before the callbacks.
@@ -876,7 +879,7 @@ end
 ---@param pos TripointAbsMs
 local function add_ambush(pos)
     gapi.add_trigger_zone({
-        id = "mymod_ambush",
+        id = TriggerZoneId.new("mymod_ambush"),
         shape = "rect",
         pos = pos, -- north-west corner
         width = 5,
@@ -903,11 +906,11 @@ end
 `contains` works at any time, not only in a callback:
 
 ```lua
-local zone = gapi.get_trigger_zone("mymod_vault")
-if zone and zone:contains(gapi.get_avatar():abs_pos()) then gapi.add_msg("You are in the vault.") end
+local vault = TriggerZoneId.new("mymod_vault"):obj()
+if vault:contains(gapi.get_avatar():abs_pos()) then gapi.add_msg("You are in the vault.") end
 
 for _, found in ipairs(gapi.get_trigger_zones_at(gapi.get_avatar():abs_pos())) do
-    gdebug.log_info(found.id)
+    gdebug.log_info(found.id:str())
 end
 ```
 

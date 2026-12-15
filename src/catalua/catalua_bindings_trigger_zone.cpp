@@ -36,9 +36,11 @@ auto add_trigger_zone(const sol::table& opts) -> void {
     if (shape != "rect" && shape != "point") {
         throw std::runtime_error("trigger zone: 'shape' must be \"rect\" or \"point\"");
     }
+    const auto id = opts.get<sol::optional<trigger_zone_id>>("id");
+    if (!id) { throw std::runtime_error("trigger zone: 'id' must be a TriggerZoneId"); }
     const auto is_rect = shape == "rect";
     const auto added = trigger_zones::add({
-        .id = trigger_zone_id(opts.get_or<std::string>("id", "")),
+        .id = *id,
         .where = here(opts.get<sol::object>("pos")),
         .width = is_rect ? opts.get_or("width", 0) : 1,
         .height = is_rect ? opts.get_or("height", 0) : 1,
@@ -49,13 +51,14 @@ auto add_trigger_zone(const sol::table& opts) -> void {
 } // namespace
 
 auto cata::detail::reg_trigger_zone(sol::state& lua) -> void {
-#define UT_CLASS trigger_zones::handle
+#define UT_CLASS trigger_zone_type
     {
-        DOC("An area that runs Lua callbacks. Defined in JSON, placed by mapgen or by "
-            "`gapi.add_trigger_zone`. Stands for all places that have a zone with this id.");
+        DOC("An area that runs Lua callbacks, as defined in JSON. Read-only. Placed by mapgen or by "
+            "`gapi.add_trigger_zone`. Stands for all places that have a zone with this id. Get one "
+            "by calling `obj()` on its id.");
         auto ut = luna::new_usertype<UT_CLASS>(lua, luna::no_bases, luna::no_constructor);
 
-        luna::set_prop(ut, "id", [](const UT_CLASS& zone) -> std::string { return zone.id.str(); });
+        SET_MEMB_RO(id);
         DOC("Whether a zone with this id covers a position (TripointAbsMs or TripointBubMs) in "
             "the current dimension. Returns nil if the map at the position is not loaded.");
         luna::set_fx(
@@ -75,7 +78,7 @@ auto cata::detail::reg_game_api_trigger_zones(luna::userlib& lib) -> void {
         "yet. Use `place_trigger_zones` in JSON mapgen or the `on_mapgen_postprocess` hook for "
         "that.  ");
     DOC("Options:  ");
-    DOC("* `id` (string): Id of a `trigger_zone` from JSON  ");
+    DOC("* `id` (TriggerZoneId)  ");
     DOC("* `shape` (string): `\"rect\"` or `\"point\"`  ");
     DOC("* `pos` (TripointAbsMs or TripointBubMs): North-west corner  ");
     DOC("* `width`, `height` (int): Only for `\"rect\"`, at least 1  ");
@@ -88,19 +91,9 @@ auto cata::detail::reg_game_api_trigger_zones(luna::userlib& lib) -> void {
     DOC("Throws an error if there is no such zone.");
     DOC_PARAMS("id", "pos");
     luna::set_fx(
-        lib, "remove_trigger_zone", [](const std::string& id, const sol::object& pos) -> void {
-            const auto removed = trigger_zones::remove(trigger_zone_id(id), here(pos));
+        lib, "remove_trigger_zone", [](const trigger_zone_id& id, const sol::object& pos) -> void {
+            const auto removed = trigger_zones::remove(id, here(pos));
             if (!removed) { throw std::runtime_error(removed.error()); }
-        });
-
-    DOC("Returns the zone with this id, or nil if JSON does not define it. The zone does not need "
-        "to be on the map.");
-    DOC_PARAMS("id");
-    luna::set_fx(
-        lib, "get_trigger_zone", [](const std::string& id) -> sol::optional<trigger_zones::handle> {
-            const auto zone = trigger_zone_id(id);
-            if (!zone.is_valid()) { return sol::nullopt; }
-            return trigger_zones::handle{.id = zone};
         });
 
     DOC("Returns all zones that cover a position (TripointAbsMs or TripointBubMs) in the current "
@@ -108,11 +101,9 @@ auto cata::detail::reg_game_api_trigger_zones(luna::userlib& lib) -> void {
     DOC_PARAMS("pos");
     luna::set_fx(
         lib, "get_trigger_zones_at",
-        [](const sol::object& pos) -> std::vector<trigger_zones::handle> {
+        [](const sol::object& pos) -> std::vector<const trigger_zone_type*> {
             return trigger_zones::ids_at(here(pos)).value_or(std::vector<trigger_zone_id>{})
-                 | std::views::transform([](const auto& id) {
-                       return trigger_zones::handle{.id = id};
-                   })
+                 | std::views::transform([](const auto& id) { return &id.obj(); })
                  | std::ranges::to<std::vector>();
         });
 }

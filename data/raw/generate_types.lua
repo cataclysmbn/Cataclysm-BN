@@ -629,7 +629,7 @@ doc_gen_func.impl = function()
 ---@field on_fail? fun(params: OnConstructionFailParams)
 
 ---@class TriggerZoneOptions
----@field id string @id of a trigger_zone from JSON
+---@field id TriggerZoneId
 ---@field shape "rect"|"point"
 ---@field pos TripointAbsMs|TripointBubMs @north-west corner
 ---@field width? integer @rect only
@@ -832,7 +832,7 @@ on_construction_fail = {}
 
 ---@class TriggerZoneParams
 ---@field char Character @the avatar or an NPC
----@field zone TriggerZone
+---@field zone TriggerZoneRaw
 ---@field pos TripointBubMs @where the character is now
 
 ---@class OnCharacterEnterTriggerZoneParams : TriggerZoneParams

@@ -943,7 +943,7 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     DOC( "To react to one zone only, set `on_character_enter` in the JSON of the zone instead. That callback gets a table with the same keys and runs after this hook.  " );
     DOC( "The hook receives a table with keys:  " );
     DOC( "* `char` (Character): The avatar or an NPC  " );
-    DOC( "* `zone` (TriggerZone)  " );
+    DOC( "* `zone` (TriggerZoneRaw)  " );
     DOC( "* `pos` (TripointBubMs): Where the character is now  " );
     DOC_PARAMS( "params" );
     luna::set_fx( lib, "on_character_enter_trigger_zone", []( const sol::table & ) {} );
@@ -952,7 +952,7 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     DOC( "To react to one zone only, set `on_character_exit` in the JSON of the zone instead. That callback gets a table with the same keys and runs after this hook.  " );
     DOC( "The hook receives a table with keys:  " );
     DOC( "* `char` (Character): The avatar or an NPC  " );
-    DOC( "* `zone` (TriggerZone)  " );
+    DOC( "* `zone` (TriggerZoneRaw)  " );
     DOC( "* `pos` (TripointBubMs): Where the character is now  " );
     DOC_PARAMS( "params" );
     luna::set_fx( lib, "on_character_exit_trigger_zone", []( const sol::table & ) {} );

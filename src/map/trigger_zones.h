@@ -1,5 +1,6 @@
 #pragma once
 
+#include "catalua_type_operators.h"
 #include "coordinates.h"
 #include "cuboid_rectangle.h"
 #include "type_id.h"
@@ -26,6 +27,8 @@ public:
 
     auto load(const JsonObject& jo, const std::string& src) -> void;
     auto check() const -> void;
+
+    LUA_TYPE_OPS(trigger_zone_type, id);
 };
 
 /// The part of a trigger zone that lies on one submap.
@@ -43,11 +46,6 @@ struct trigger_zone_part {
 /// Areas that run Lua callbacks when a character enters or leaves them.
 /// Not related to the zones of @ref zone_manager, which manage items and NPC jobs.
 namespace trigger_zones {
-
-/// What Lua gets. Stands for all places that have a zone with this id.
-struct handle {
-    trigger_zone_id id;
-};
 
 struct position {
     dimension_id dimension;

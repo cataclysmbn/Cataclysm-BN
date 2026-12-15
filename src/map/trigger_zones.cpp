@@ -50,10 +50,15 @@ auto touches(const abs_area& a, const abs_area& b) -> bool {
     return std::max(gap_x, 0) + std::max(gap_y, 0) <= 1;
 }
 
-/// Takes the parts with this id that touch @p area from a submap. Returns their areas.
-auto take_parts(
-    mapbuffer& buffer, const tripoint_abs_sm& pos, const trigger_zone_id& id, const abs_area& area)
-    -> std::vector<abs_area> {
+struct part_search {
+    tripoint_abs_sm pos;
+    trigger_zone_id id;
+    abs_area area;
+};
+
+/// Takes the parts with the id that touch the area from a submap. Returns their areas.
+auto take_parts(mapbuffer& buffer, const part_search& search) -> std::vector<abs_area> {
+    const auto& [pos, id, area] = search;
     auto* const sm = buffer.get_submap(pos, {.mode = mapbuffer_lookup_mode::load_from_disk});
     auto taken = std::vector<abs_area>{};
     if (sm == nullptr) { return taken; }
@@ -169,14 +174,18 @@ auto remove(const trigger_zone_id& id, const position& where) -> std::expected<v
     }
 
     // Follows the zone from part to part. The list grows while this walks over it.
-    auto removed =
-        take_parts(buffer, split.quotient_tripoint, id, abs_area(where.pos.xy(), where.pos.xy()));
+    auto removed = take_parts(
+        buffer,
+        {.pos = split.quotient_tripoint,
+         .id = id,
+         .area = abs_area(where.pos.xy(), where.pos.xy())});
     for (auto i = std::size_t{0}; i < removed.size(); ++i) {
         const auto area = removed[i];
         const auto from = project_to<coords::sm>(area.p_min + point_rel_ms(-1, -1));
         const auto to = project_to<coords::sm>(area.p_max + point_rel_ms(1, 1));
         for (const auto& sm_pos : point_range<point_abs_sm>(from, to)) {
-            const auto found = take_parts(buffer, tripoint_abs_sm(sm_pos, where.pos.z()), id, area);
+            const auto found = take_parts(
+                buffer, {.pos = tripoint_abs_sm(sm_pos, where.pos.z()), .id = id, .area = area});
             removed.insert(removed.end(), found.begin(), found.end());
         }
     }

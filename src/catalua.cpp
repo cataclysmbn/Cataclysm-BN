@@ -1367,7 +1367,7 @@ auto run_lua_trigger_zone_event( const trigger_zone_event event, const trigger_z
     const auto who_id = who.getID();
     const auto fill_params = [&]( sol::table & params ) -> void {
         params["char"] = &who;
-        params["zone"] = trigger_zones::handle{ .id = zone };
+        params["zone"] = &zone.obj();
         params["pos"] = cata::detail::lua_coords::to_lua( who.bub_pos() );
     };
     if( has_hooks( hook ) ) {

@@ -264,6 +264,25 @@ TEST_CASE("trigger_zone_callbacks_can_remove_things", "[trigger_zone][lua]") {
     }
 }
 
+/// Lua must get and give zone ids as TriggerZoneId, like the ids of other JSON types.
+TEST_CASE("trigger_zone_lua_uses_typed_ids", "[trigger_zone][lua]") {
+    auto test = lua_zone_fixture();
+    test.lua.safe_script("test_data.add('test_a', 1, 1)");
+
+    const auto result = test.lua.safe_script(R"(
+        local id = TriggerZoneId.new("test_a")
+        local inside = test_data.origin + TripointRelMs.new(1, 0, 0)
+        local zones = gapi.get_trigger_zones_at(inside)
+        assert(#zones == 1 and zones[1].id == id)
+        assert(id:obj():contains(inside) == true)
+        assert(id:obj():contains(test_data.origin) == false)
+        local options = { id = "test_a", shape = "point", pos = inside }
+        return pcall(gapi.add_trigger_zone, options)
+    )");
+    CHECK_FALSE(result.get<bool>(0));
+    CHECK_THAT(result.get<std::string>(1), Catch::Contains("TriggerZoneId"));
+}
+
 /// Otherwise loading a game inside of a zone would run the callbacks again.
 TEST_CASE("trigger_zone_occupants_are_saved", "[trigger_zone][save]") {
     auto original = npc();
