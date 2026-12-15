@@ -2,17 +2,18 @@
 
 #include "action_time_scale.h"
 #include "active_tile_data_def.h"
-#include "ammo.h"
-#include "ascii_art.h"
+#include "item/ammo.h"
+#include "game/ascii_art.h"
 #include "avatar.h"
 #include "bionics.h"
-#include "bodypart.h"
-#include "cached_item_options.h"
+#include "game/bodypart.h"
+#include "utils/cached_item_options.h"
 #include "calendar.h"
 #include "catalua_hooks.h"
 #include "cata_utility.h"
 #include "catacharset.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
+#include "catalua/consume_callbacks.h"
 #include "character.h"
 #include "character_encumbrance.h"
 #include "character_functions.h"
@@ -20,22 +21,22 @@
 #include "character_martial_arts.h"
 #include "character_stat.h"
 #include "cloning_utils.h"
-#include "clothing_mod.h"
+#include "item/clothing_mod.h"
 #include "clzones.h"
 #include "color.h"
 #include "craft_command.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
-#include "digital_media.h"
-#include "digital_recipes.h"
+#include "item/digital_media.h"
+#include "item/digital_recipes.h"
 #include "dispersion.h"
-#include "drop_token.h"
+#include "item/drop_token.h"
 #include "effect.h" // for weed_msg
 #include "enchantments/enchantment.h"
 #include "enums.h"
 #include "explosion.h"
 #include "faction.h"
-#include "fault.h"
+#include "item/fault.h"
 #include "fire.h"
 #include "flag.h"
 #include "game.h"
@@ -44,22 +45,23 @@
 #include "iexamine.h"
 #include "int_id.h"
 #include "inventory.h"
+#include "item/sealed_charges.h"
 #include "item_category.h"
 #include "item_factory.h"
 #include "item_group.h"
-#include "iteminfo_format_utils.h"
-#include "iteminfo_query.h"
+#include "item/iteminfo_format_utils.h"
+#include "item/iteminfo_query.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "magic/magic.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "martialarts.h"
-#include "material.h"
+#include "item/material.h"
 #include "melee.h"
 #include "messages.h"
 #include "mod_manager.h"
@@ -74,38 +76,39 @@
 #include "player.h"
 #include "player_activity.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "profile.h"
 #include "projectile.h"
 #include "ranged.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "relic.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "rot.h"
+#include "rot/rot_calculation.h"
 #include "scores_ui.h"
 #include "skill.h"
 #include "sol/sol.hpp"
-#include "stomach.h"
-#include "string_formatter.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
 #include "string_id_utils.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "thread_pool.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
 #include "units_energy.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "utils/string_to_int.h"
 #include "value_ptr.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "vehicle/wheel_dimensions.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 #include "weather/weather_gen.h"
 
@@ -113,6 +116,7 @@
 #include <array>
 #include <cassert>
 #include <cctype>
+#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <iomanip>
@@ -141,8 +145,6 @@ static const ammo_effect_str_id ammo_effect_RECYCLED( "RECYCLED" );
 static const ammotype ammo_battery( "battery" );
 static const ammotype ammo_plutonium( "plutonium" );
 
-static const item_category_id itemcat_drugs( "drugs" );
-static const item_category_id itemcat_food( "food" );
 static const item_category_id itemcat_maps( "maps" );
 
 static const efftype_id effect_cig( "cig" );
@@ -189,6 +191,7 @@ static const trait_flag_str_id trait_flag_CANNIBAL( "CANNIBAL" );
 static const trait_id trait_CARNIVORE( "CARNIVORE" );
 static const trait_id trait_ILLITERATE( "ILLITERATE" );
 static const trait_id trait_LIGHTWEIGHT( "LIGHTWEIGHT" );
+static const trait_id trait_PROJUNK2( "PROJUNK2" );
 static const trait_id trait_TOLERANCE( "TOLERANCE" );
 static const trait_id trait_WOOLALLERGY( "WOOLALLERGY" );
 
@@ -253,38 +256,6 @@ item &null_item_reference()
     return result;
 }
 
-namespace item_internal
-{
-bool goes_bad_temp_cache = false;
-const item *goes_bad_temp_cache_for = nullptr;
-inline bool goes_bad_cache_fetch()
-{
-    return goes_bad_temp_cache;
-}
-inline void goes_bad_cache_set( const item *i )
-{
-    goes_bad_temp_cache = i->goes_bad();
-    goes_bad_temp_cache_for = i;
-}
-inline void goes_bad_cache_unset()
-{
-    goes_bad_temp_cache = false;
-    goes_bad_temp_cache_for = nullptr;
-}
-inline bool goes_bad_cache_is_for( const item *i )
-{
-    return goes_bad_temp_cache_for == i;
-}
-
-struct scoped_goes_bad_cache {
-    scoped_goes_bad_cache( item *i ) {
-        goes_bad_cache_set( i );
-    }
-    ~scoped_goes_bad_cache() {
-        goes_bad_cache_unset();
-    }
-};
-} // namespace item_internal
 
 const int item::INFINITE_CHARGES = INT_MAX;
 
@@ -359,7 +330,7 @@ item::item( const itype *type, time_point turn, int qty ) : type( type ),
 
     } else if( type->magazine ) {
         if( type->magazine->count > 0 ) {
-            put_in( item::spawn( type->magazine->default_ammo, calendar::turn, type->magazine->count ) );
+            ammo_set( type->magazine->default_ammo, type->magazine->count );
         }
 
     } else if( goes_bad() ) {
@@ -411,7 +382,7 @@ static const item *get_most_rotten_component( const item &craft )
 {
     const item *most_rotten = nullptr;
     for( const item * const &it : craft.get_components() ) {
-        if( it->goes_bad() ) {
+        if( it->get_shelf_life() > 0_turns ) {
             if( !most_rotten || it->get_relative_rot() > most_rotten->get_relative_rot() ) {
                 most_rotten = it;
             }
@@ -484,6 +455,7 @@ item::item( const item &source ) : game_object<item>( source ), contents( this )
     snip_id = source.snip_id;
     irradiation = source.irradiation;
     item_counter = source.item_counter;
+    turns_active = source.turns_active;
     mission_id = source.mission_id;
     player_id = source.player_id;
     encumbrance_update_ = source.encumbrance_update_;
@@ -536,6 +508,7 @@ item &item::operator=( const item &source )
     snip_id = source.snip_id;
     irradiation = source.irradiation;
     item_counter = source.item_counter;
+    turns_active = source.turns_active;
     mission_id = source.mission_id;
     player_id = source.player_id;
     encumbrance_update_ = source.encumbrance_update_;
@@ -624,9 +597,7 @@ void item::deactivate()
 
     active = false;
     invalidate_processing_cache_upwards();
-    if( is_tool() ) {
-        type->tool->turns_active = 0;
-    }
+    turns_active = 0;
 }
 
 void item::activate()
@@ -722,7 +693,6 @@ void item::ammo_set( const itype_id &ammo, int qty )
         detached_ptr<item> set_ammo = item::spawn( ammo, calendar::turn, std::min( qty,
                                       ammo_capacity() ) );
         if( has_flag( flag_NO_UNLOAD ) ) {
-            set_ammo->set_flag( flag_NO_DROP );
             set_ammo->set_flag( flag_IRREMOVABLE );
         }
         put_in( std::move( set_ammo ) );
@@ -807,6 +777,12 @@ void item::set_damage( int qty )
     damage_ = std::max( std::min( qty, max_damage() ), min_damage() );
 }
 
+auto item::vehicle_storage_temperature() const -> std::optional<temperature_flag>
+{
+    const auto vehicle_loc = dynamic_cast<const vehicle_item_location *const>( current_location() );
+    return vehicle_loc != nullptr ? std::optional( vehicle_loc->storage_temperature() ) : std::nullopt;
+}
+
 auto item::prepare_for_location_removal() -> void
 {
     if( is_in_preserving_container() ) {
@@ -823,12 +799,11 @@ auto item::prepare_for_location_removal() -> void
     }
 
     auto storage_temperature = temperature_flag::TEMP_NORMAL;
-    const auto vehicle_loc = dynamic_cast<vehicle_item_location *>( loc );
-    if( vehicle_loc != nullptr ) {
-        storage_temperature = vehicle_loc->storage_temperature();
+    if( const auto vehicle_temperature = vehicle_storage_temperature() ) {
+        storage_temperature = *vehicle_temperature;
     } else if( where() == item_location_type::map ) {
-        auto &buffer = MAPBUFFER_REGISTRY.get( loc->get_dimension( this ) );
-        const auto tile = buffer.get_abs_tile( loc->abs_pos( this ), {
+        auto &buffer = MAPBUFFER_REGISTRY.get( current_location()->get_dimension( this ) );
+        const auto tile = buffer.get_abs_tile( abs_pos(), {
             .mode = mapbuffer_lookup_mode::resident_only,
         } );
         if( tile ) {
@@ -919,9 +894,7 @@ bool item::attempt_split( int qty,
     const bool split_needs_rot_actualization = goes_bad() && is_loaded() && has_position() &&
             !split_from_preserving_container;
     const auto split_pos = split_needs_rot_actualization ? bub_pos() : tripoint_bub_ms::zero();
-    const auto vehicle_loc = dynamic_cast<vehicle_item_location *>( loc );
     const auto split_temperature = !split_needs_rot_actualization ? temperature_flag::TEMP_NORMAL :
-                                   vehicle_loc != nullptr ? vehicle_loc->storage_temperature() :
                                    rot::temp::for_location( get_map(), *this );
     detached_ptr<item> det = unsafe_split( qty );
     if( det && split_from_preserving_container ) {
@@ -931,8 +904,9 @@ bool item::attempt_split( int qty,
         det = actualize_rot( std::move( det ), split_pos, split_temperature, get_weather() );
     }
     if( !det ) {
+        // Destroy the emptied original, so references to it see an item destroyed by rot.
         if( charges == 0 && has_position() ) {
-            detach().release();
+            detach();
         }
         return false;
     }
@@ -957,7 +931,7 @@ bool item::attempt_split( int qty,
         changed = true;
     }
     if( changed ) {
-        contents_item_location *contents_loc = dynamic_cast<contents_item_location *>( &*loc );
+        const auto contents_loc = dynamic_cast<contents_item_location *>( current_location() );
         if( contents_loc ) {
             contents_loc->on_changed( this );
         }
@@ -1388,10 +1362,10 @@ static auto scale_by_rot_rate( const time_duration &d ) -> time_duration
     const auto rate = get_option<float>( "ROT_RATE" );
     return rate > 0.0f ? d / rate : calendar::INDEFINITELY_LONG_DURATION;
 }
-
 // Generates a long-form description of the freshness of the given rottable food item.
 // NB: Doesn't check for non-rottable!
-static std::string get_freshness_description( const item &food_item )
+static std::string get_freshness_description( const item &food_item,
+        const temperature_flag temperature )
 {
     // So, skilled characters looking at food that is neither super-fresh nor about to rot
     // can guess its age as one of {quite fresh,midlife,past midlife,old soon}, and also
@@ -1407,6 +1381,14 @@ static std::string get_freshness_description( const item &food_item )
     }
     time_left = scale_by_rot_rate( time_left );
     avatar &you = get_avatar();
+    const auto real_time_left = food_item.is_in_preserving_container()
+                                ? calendar::INDEFINITELY_LONG_DURATION
+                                : rot::time_to_rot( time_left, food_item.rot_temperature( temperature ) );
+    if( real_time_left < calendar::INDEFINITELY_LONG_DURATION ) {
+        time_left = real_time_left;
+    } else if( you.can_estimate_rot() ) {
+        return _( "* This food <good>won't spoil</good> where it is stored now." );
+    }
     if( food_item.is_fresh() ) {
         // Fresh food is assumed to be obviously so regardless of skill.
         if( you.can_estimate_rot() ) {
@@ -1609,18 +1591,18 @@ static const double hits_by_accuracy[41] = {
     9993, 9997, 9998, 9999, 10000 // 16 to 20
 };
 
-double item::effective_dps( const player &guy, const monster &mon ) const
+double item::effective_dps( const player &you, const monster &mon ) const
 {
-    return effective_dps( guy, mon, melee::default_attack( *this ) );
+    return effective_dps( you, mon, melee::default_attack( *this ) );
 }
 
-double item::effective_dps( const player &guy, const monster &mon,
+double item::effective_dps( const player &you, const monster &mon,
                             const attack_statblock &attack ) const
 {
     const float mon_dodge = mon.get_dodge();
     // TODO: Handle multiple attacks
-    float base_hit = guy.get_dex() / 4.0f + guy.get_hit_weapon( *this, attack );
-    base_hit *= std::max( 0.25f, 1.0f - guy.encumb( body_part_torso ) / 100.0f );
+    float base_hit = you.get_dex() / 4.0f + you.get_hit_weapon( *this, attack );
+    base_hit *= std::max( 0.25f, 1.0f - you.encumb( body_part_torso ) / 100.0f );
     float mon_defense = mon_dodge + mon.size_melee_penalty() / 5.0;
     constexpr double hit_trials = 10000.0;
     const int rng_mean = std::max( std::min( static_cast<int>( base_hit - mon_defense ), 20 ),
@@ -1636,11 +1618,11 @@ double item::effective_dps( const player &guy, const monster &mon,
     const int rng_high_mean = std::max( std::min( static_cast<int>( base_hit - 1.5 * mon_dodge ),
                                         20 ), -20 ) + 20;
     double num_high_hits = hits_by_accuracy[ rng_high_mean ] * num_all_hits / hit_trials;
-    double double_crit_chance = guy.crit_chance( 4, 0, *this, attack );
-    double crit_chance = guy.crit_chance( 0, 0, *this, attack );
+    double double_crit_chance = you.crit_chance( 4, 0, *this, attack );
+    double crit_chance = you.crit_chance( 0, 0, *this, attack );
     double num_low_hits = std::max( 0.0, num_all_hits - num_high_hits );
 
-    double moves_per_attack = guy.attack_cost( *this );
+    double moves_per_attack = you.attack_cost( *this );
     // attacks that miss do no damage but take time
     double total_moves = ( hit_trials - num_all_hits ) * moves_per_attack;
     double total_damage = 0.0;
@@ -1653,11 +1635,11 @@ double item::effective_dps( const player &guy, const monster &mon,
     // @todo Update for attack_statblock
     const attack_statblock default_attack = melee::default_attack( *this );
     const auto calc_effective_damage = [ &, moves_per_attack]( const double num_strikes,
-    const bool crit, const player & guy, const monster & mon ) {
+    const bool crit, const player & you, const monster & mon ) {
         monster temp_mon( mon );
         double subtotal_damage = 0;
         damage_instance base_damage;
-        melee::roll_all_damage( guy, crit, base_damage, true, *this, default_attack );
+        melee::roll_all_damage( you, crit, base_damage, true, *this, default_attack );
         damage_instance dealt_damage = base_damage;
         temp_mon.absorb_hit( bodypart_id( "torso" ), dealt_damage );
         dealt_damage_instance dealt_dams;
@@ -1676,7 +1658,7 @@ double item::effective_dps( const player &guy, const monster &mon,
         if( has_technique( rapid_strike ) ) {
             monster temp_rs_mon( mon );
             damage_instance rs_base_damage;
-            melee::roll_all_damage( guy, crit, rs_base_damage, true, *this, default_attack );
+            melee::roll_all_damage( you, crit, rs_base_damage, true, *this, default_attack );
             damage_instance dealt_rs_damage = rs_base_damage;
             for( damage_unit &dmg_unit : dealt_rs_damage.damage_units ) {
                 dmg_unit.damage_multiplier *= 0.66;
@@ -1699,10 +1681,10 @@ double item::effective_dps( const player &guy, const monster &mon,
         }
         return std::make_pair( subtotal_moves, subtotal_damage );
     };
-    std::pair<double, double> crit_summary = calc_effective_damage( num_crits, true, guy, mon );
+    std::pair<double, double> crit_summary = calc_effective_damage( num_crits, true, you, mon );
     total_moves += crit_summary.first;
     total_damage += crit_summary.second;
-    std::pair<double, double> summary = calc_effective_damage( num_hits, false, guy, mon );
+    std::pair<double, double> summary = calc_effective_damage( num_hits, false, you, mon );
     total_moves += summary.first;
     total_damage += summary.second;
     return total_damage * to_moves<double>( 1_seconds ) / total_moves;
@@ -1722,7 +1704,7 @@ static const std::vector<std::pair<translation, dps_comp_data>> dps_comp_monster
 };
 
 std::map<std::string, double> item::dps( const bool for_display, const bool for_calc,
-        const player &guy, const attack_statblock &attack ) const
+        const player &you, const attack_statblock &attack ) const
 {
     std::map<std::string, double> results;
     for( const std::pair<translation, dps_comp_data> &comp_mon : dps_comp_monsters ) {
@@ -1731,7 +1713,7 @@ std::map<std::string, double> item::dps( const bool for_display, const bool for_
             continue;
         }
         monster test_mon = monster( comp_mon.second.mon_id );
-        results[ comp_mon.first.translated() ] = effective_dps( guy, test_mon, attack );
+        results[ comp_mon.first.translated() ] = effective_dps( you, test_mon, attack );
     }
     return results;
 }
@@ -1742,9 +1724,9 @@ std::map<std::string, double> item::dps( const bool for_display, const bool for_
     return dps( for_display, for_calc, get_avatar(), attack );
 }
 
-double item::average_dps( const player &guy, const attack_statblock &attack ) const
+double item::average_dps( const player &you, const attack_statblock &attack ) const
 {
-    const auto &dps_data = dps( false, true, guy, attack );
+    const auto &dps_data = dps( false, true, you, attack );
     const double sum = std::transform_reduce( dps_data.begin(), dps_data.end(),
                        0.0, std::plus{},
                        []( const auto & entry ) -> double { return entry.second; } );
@@ -1894,11 +1876,11 @@ void item::basic_info( std::vector<iteminfo> &info, const iteminfo_query *parts,
                     req.push_back( string_format( _( "%s %d <color_magenta>(Can't use!)</color>" ), _( "strength" ),
                                                   get_min_str() ) );
                 } else if( ranged::get_str_draw_penalty( *this, viewer ) < 0.75f ) {
-                    req.push_back( string_format( "%s %d <color_red>(Damage/Range 0.5x, Dispersion 2.0x)</color>",
+                    req.push_back( string_format( _( "%s %d <color_red>(Damage/Range 0.5x, Dispersion 2.0x)</color>" ),
                                                   _( "strength" ), get_min_str() ) );
                 } else {
-                    req.push_back( string_format( "%s %d <color_yellow>(Damage/Range 0.75x)</color>", _( "strength" ),
-                                                  get_min_str() ) );
+                    req.push_back( string_format( _( "%s %d <color_yellow>(Damage/Range 0.75x)</color>" ),
+                                                  _( "strength" ), get_min_str() ) );
                 }
             } else {
                 req.push_back( string_format( "%s %d", _( "strength" ), get_min_str() ) );
@@ -1984,13 +1966,16 @@ void item::med_info( const item *med_item, std::vector<iteminfo> &info, const it
                      int batch, bool ) const
 {
     const cata::value_ptr<islot_comestible> &med_com = med_item->get_comestible();
-    if( med_com->quench != 0 && parts->test( iteminfo_parts::MED_QUENCH ) ) {
-        info.emplace_back( "MED", _( "Quench: " ), med_com->quench );
+    // Values set by Lua are shown even when they are 0.
+    const auto values = effective_consume_values( get_avatar(), *med_item );
+    if( ( values.thirst != 0 || values.overrides.thirst ) &&
+        parts->test( iteminfo_parts::MED_QUENCH ) ) {
+        info.emplace_back( "MED", _( "Quench: " ), values.thirst );
     }
 
-    if( med_item->get_comestible_fun() != 0 && parts->test( iteminfo_parts::MED_JOY ) ) {
-        info.emplace_back( "MED", _( "Enjoyability: " ),
-                           get_avatar().fun_for( *med_item ).first );
+    if( ( med_item->get_comestible_fun() != 0 || values.overrides.fun ) &&
+        parts->test( iteminfo_parts::MED_JOY ) ) {
+        info.emplace_back( "MED", _( "Enjoyability: " ), values.fun );
     }
 
     if( med_com->stim != 0 && parts->test( iteminfo_parts::MED_STIMULATION ) ) {
@@ -2025,6 +2010,13 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
             you.compute_nutrient_range( *food_item, recipe_id( recipe_exemplar ) );
     }
 
+    // Values set by Lua replace the computed ones and are shown even when they are 0.
+    const auto values = effective_consume_values( you, *food_item );
+    const auto &overrides = values.overrides;
+    if( overrides.kcal ) {
+        min_nutr.kcal = max_nutr.kcal = values.kcal;
+    }
+
     bool show_nutr = parts->test( iteminfo_parts::FOOD_NUTRITION ) ||
                      parts->test( iteminfo_parts::FOOD_VITAMINS );
     if( show_nutr && !food_item->has_flag( flag_NUTRIENT_OVERRIDE ) ) {
@@ -2038,24 +2030,30 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
     }
 
     const std::string space = "  ";
-    if( max_nutr.kcal != 0 || food_item->get_comestible()->quench != 0 ) {
+    if( max_nutr.kcal != 0 || values.thirst != 0 || overrides.kcal || overrides.thirst ) {
         if( parts->test( iteminfo_parts::FOOD_NUTRITION ) ) {
             info.emplace_back( "FOOD", _( "<bold>Calories (kcal)</bold>: " ),
-                               "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                               "", iteminfo::no_newline, min_nutr.kcal );
             if( max_nutr.kcal != min_nutr.kcal ) {
                 info.emplace_back( "FOOD", _( "-" ),
-                                   "", iteminfo::no_newline, you.compute_effective_nutrients( *food_item ).kcal );
+                                   "", iteminfo::no_newline, max_nutr.kcal );
             }
         }
         if( parts->test( iteminfo_parts::FOOD_QUENCH ) ) {
-            info.emplace_back( "FOOD", space + _( "Quench: " ),
-                               food_item->get_comestible()->quench );
+            info.emplace_back( "FOOD", space + _( "Quench: " ), values.thirst );
         }
     }
 
-    const std::pair<int, int> fun_for_food_item = you.fun_for( *food_item );
-    if( fun_for_food_item.first != 0 && parts->test( iteminfo_parts::FOOD_JOY ) ) {
-        info.emplace_back( "FOOD", _( "Enjoyability: " ), fun_for_food_item.first );
+    if( ( values.fun != 0 || overrides.fun ) && parts->test( iteminfo_parts::FOOD_JOY ) ) {
+        info.emplace_back( "FOOD", _( "Enjoyability: " ), values.fun );
+    }
+
+    const auto healthy = food_item->get_comestible()->healthy;
+    // PROJUNK2 characters get no negative healthy effect, see Character::consume_effects
+    const auto ignores_healthy = healthy < 0 && you.has_trait( trait_PROJUNK2 ) &&
+                                 !food_item->has_flag( flag_NO_INGEST );
+    if( healthy != 0 && !ignores_healthy && parts->test( iteminfo_parts::FOOD_HEALTHY ) ) {
+        info.emplace_back( "FOOD", _( "Healthy: " ), healthy );
     }
 
     if( parts->test( iteminfo_parts::FOOD_PORTIONS ) ) {
@@ -2203,7 +2201,7 @@ void item::food_info( const item *food_item, std::vector<iteminfo> &info,
         }
 
         if( spoilage_enabled && !food_item->rotten() ) {
-            info.emplace_back( "DESCRIPTION", get_freshness_description( *food_item ) );
+            info.emplace_back( "DESCRIPTION", get_freshness_description( *food_item, temperature ) );
         }
 
         if( food_item->has_flag( flag_NO_PARASITES ) ) {
@@ -2753,7 +2751,7 @@ void item::gun_info( const item *mod, std::vector<iteminfo> &info, const iteminf
     }
 
     if( mod->ammo_required() > 1 ) {
-        info.emplace_back( "AMMO", string_format( "Uses <stat>%i</stat> ammo per shot",
+        info.emplace_back( "AMMO", string_format( _( "Uses <stat>%i</stat> ammo per shot" ),
                            mod->ammo_required() ) );
     }
 
@@ -3703,8 +3701,9 @@ void item::bionic_info( std::vector<iteminfo> &info, const iteminfo_query *parts
 
     if( !bid->required_bionics.empty() ) {
         for( const bionic_id &req_bid : bid->required_bionics ) {
-            info.emplace_back( "CBM", string_format( "* This CBM requires another CBM to also be installed: %s",
-                               req_bid->name ) );
+            info.emplace_back( "CBM", string_format(
+                                   _( "* This CBM requires another CBM to also be installed: %s" ),
+                                   req_bid->name ) );
         }
     }
 
@@ -3874,6 +3873,12 @@ void item::combat_info( std::vector<iteminfo> &info, const iteminfo_query *parts
                 damage_statblock_info( info, attack.damage, line_by_line );
             }
 
+            if( attack.min_range != 0 ) {
+                info.emplace_back( "BASE", string_format( _( "Minimum range: %s" ), attack.min_range ), "" );
+            }
+            if( attack.max_range != INT_MAX ) {
+                info.emplace_back( "BASE", string_format( _( "Maximum range: %s" ), attack.max_range ), "" );
+            }
             if( parts->test( iteminfo_parts::BASE_TOHIT ) ) {
                 info.emplace_back( "BASE", _( "To-hit bonus: " ), "",
                                    iteminfo::show_plus, attack.to_hit + get_melee_hit_bonus() );
@@ -4553,9 +4558,9 @@ void item::final_info( std::vector<iteminfo> &info, const iteminfo_query &parts_
     }
 }
 
-void item::enchantment_info( std::vector<iteminfo> &info, const iteminfo_query &parts_ref,
-                             int batch,
-                             bool debug ) const
+void item::enchantment_info( std::vector<iteminfo> &info, const iteminfo_query &/*parts_ref*/,
+                             int /*batch*/,
+                             bool /*debug*/ ) const
 {
     std::vector<enchantment> enchs = get_enchantments( true );
     std::vector<enchantment> enchs_2 = get_enchantments( false );
@@ -4564,16 +4569,33 @@ void item::enchantment_info( std::vector<iteminfo> &info, const iteminfo_query &
         return;
     }
     insert_separation_line( info );
-    for( const enchantment ench : enchs ) {
+    for( const enchantment &ench : enchs ) {
         for( std::string str : ench.get_effect_string( true ) ) {
             info.emplace_back( "DESCRIPTION", str );
         }
     }
     insert_separation_line( info );
 }
+
+namespace
+{
+
+/// Returns nullopt for items outside the reality bubble.
+auto storage_temperature( const item &it ) -> std::optional<temperature_flag>
+{
+    if( !it.is_loaded() ) {
+        return std::nullopt;
+    }
+    return rot::temp::for_location( get_map(), it );
+}
+
+} // namespace
+
 std::vector<iteminfo> item::info() const
 {
-    return info( iteminfo_query::no_conditions, 1, temperature_flag::TEMP_NORMAL );
+    const auto temperature = storage_temperature( *this );
+    return temperature ? info( *temperature )
+           : info( iteminfo_query::no_conditions, 1, temperature_flag::TEMP_NORMAL );
 }
 
 std::vector<iteminfo> item::info( int batch ) const
@@ -4671,7 +4693,8 @@ std::vector<iteminfo> item::info( const iteminfo_query &parts_ref, int batch,
 
 std::string item::info_string() const
 {
-    return info_string( iteminfo_query::all, 1 );
+    return info_string( iteminfo_query::all, 1,
+                        storage_temperature( *this ).value_or( temperature_flag::TEMP_NORMAL ) );
 }
 
 std::string item::info_string( const iteminfo_query &parts, int batch,
@@ -4792,7 +4815,8 @@ nc_color item::color_in_inventory( const player &p ) const
         // Red: morale penalty
         // Yellow: will rot soon
         // Cyan: will rot eventually
-        const ret_val<edible_rating> rating = p.will_eat( *food );
+        const ret_val<edible_rating> rating =
+            p.will_eat( *food, false, query_consume_overrides( p, *food ) );
         // TODO: More colors
         switch( rating.value() ) {
             case edible_rating::edible:
@@ -4897,6 +4921,13 @@ nc_color item::color_in_inventory( const player &p ) const
         } else {
             // "just for fun" book that they haven't read yet
             ret = c_magenta;
+        }
+    } else {
+        for( const auto flag : get_flags() ) {
+            if( flag->tag_color() != c_light_gray ) {
+                ret = flag->tag_color();
+                break;
+            }
         }
     }
     return ret;
@@ -5139,9 +5170,9 @@ void item::handle_pickup_ownership( Character &c )
             if( !witnesses.empty() ) {
                 set_old_owner( get_owner() );
                 // Make sure there is only one witness
-                for( npc &guy : g->all_npcs() ) {
-                    if( guy.get_attitude() == NPCATT_RECOVER_GOODS ) {
-                        guy.set_attitude( NPCATT_NULL );
+                for( npc &npc_ : g->all_npcs() ) {
+                    if( npc_.get_attitude() == NPCATT_RECOVER_GOODS ) {
+                        npc_.set_attitude( NPCATT_NULL );
                     }
                 }
                 random_entry( witnesses )->set_attitude( NPCATT_RECOVER_GOODS );
@@ -5341,8 +5372,10 @@ std::string item::tname( unsigned int quantity, bool with_prefix, unsigned int t
                   contents_item.charges > 1 )
                 ? contents_item.charges
                 : quantity;
-            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), labeltext,
+            // Put the burnt adjective of the container next to the container label.
+            maintext = string_format( pgettext( "item name", "%2$s (%1$s)" ), burntext + labeltext,
                                       contents_item.tname( contents_count, with_prefix ) );
+            burntext.clear();
         } else if( !contents.empty() ) {
             maintext = string_format( vpgettext( "item name",
                                                  //~ %1$s: item name, %2$zd: content size
@@ -5375,8 +5408,12 @@ std::string item::tname( unsigned int quantity, bool with_prefix, unsigned int t
             tagtext += _( " (scanned)" );
         }
     }
+    if( const auto paint = iuse_paint_stuff::try_get_paint_color( *this ); paint && *paint != RGBColor{} ) {
+        tagtext += string_format( " (%s)", paint->friendly_name() );
+    }
     if( has_flag( flag_ETHEREAL_ITEM ) ) {
-        tagtext += string_format( _( " (%s turns)" ), get_var( "ethereal" ) );
+        tagtext += string_format( _( " (%s turns)" ), std::to_string( static_cast<int>( get_var( "ethereal",
+                                  0.0 ) ) ) );
     } else if( goes_bad() || is_food() ) {
         if( has_own_flag( flag_DIRTY ) ) {
             tagtext += _( " (dirty)" );
@@ -5425,9 +5462,9 @@ std::string item::tname( unsigned int quantity, bool with_prefix, unsigned int t
 
 
     if( has_var( "specimen_sample" ) ) {
-        const std::string specimen_name = get_var( "specimen_name" );
         const int progress = get_var( "specimen_sample_progress", 0 );
         const auto specimen_id = mtype_id( get_var( "specimen_sample" ) );
+        const auto specimen_name = cloning_utils::specimen_name( specimen_id, get_var( "specimen_name" ) );
         const auto size = cloning_utils::specimen_required_sample_size( specimen_id );
         if( has_flag( flag_genome_drive ) && size > 0 && progress < size ) {
             tagtext += string_format( " (%s [%d/%d])", specimen_name, progress, size );
@@ -5862,8 +5899,8 @@ units::volume item::volume( bool integral ) const
         return 0_ml;
     }
 
-    // Scanned books retain their physical type but need a nonzero file volume.
-    if( is_book() && is_digital_file( *this ) ) {
+    // Digital copies retain their physical type but need a nonzero file volume.
+    if( is_digital_file( *this ) ) {
         return 1_ml;
     }
 
@@ -6168,7 +6205,7 @@ damage_instance item::base_damage_thrown() const
     return type->thrown_damage;
 }
 
-int item::reach_range( const Character &guy ) const
+int item::reach_range( const Character &you ) const
 {
     int res = 1 + ( has_flag( flag_REACH_ATTACK ) ? has_flag( flag_REACH3 ) ? 2 : 1 : 0 );
 
@@ -6176,7 +6213,7 @@ int item::reach_range( const Character &guy ) const
     // for guns consider any attached gunmods
     if( is_gun() && !is_gunmod() ) {
         for( const std::pair<const gun_mode_id, gun_mode> &m : gun_all_modes() ) {
-            if( guy.is_npc() && m.second.flags.contains( "NPC_AVOID" ) ) {
+            if( you.is_npc() && m.second.flags.contains( "NPC_AVOID" ) ) {
                 continue;
             }
             if( m.second.melee() ) {
@@ -6185,7 +6222,7 @@ int item::reach_range( const Character &guy ) const
         }
     }
 
-    res += guy.bonus_from_enchantments( 0, ench_val_REACH_RANGE_ARMED, true );
+    res += you.bonus_from_enchantments( 0, ench_val_REACH_RANGE_ARMED, true );
 
     return std::max( 1, res );
 }
@@ -6259,25 +6296,35 @@ bool item::has_flag( const flag_id &f ) const
     return has_own_flag( f );
 }
 
-bool item::has_vitamin( const vitamin_id &v ) const
+namespace
 {
-    if( !this->is_comestible() ) {
-        return false;
+/// Amount of a vitamin in an item, including its components, for a character without traits.
+/// Sum the components like Character::compute_effective_nutrients, without a character.
+/// Keep the two in sync.
+/// A character is slow to build, and the eat menu checks many items.
+auto vitamin_amount( const item &it, const vitamin_id &v ) -> int
+{
+    if( !it.is_comestible() ) {
+        return 0;
     }
-    // We need this function to get all vitamins including from inheritance.
-    // But we don't care about calories, so we can just pass a dummy.
-    npc dummy;
-    const nutrients food_item = dummy.compute_effective_nutrients( *this );
-    for( auto const& [vit_id, amount] : food_item.vitamins ) {
-        if( vit_id == v ) {
-            if( amount > 0 ) {
-                return true;
-            } else {
-                break;
-            }
-        }
+    const auto &components = it.get_components().as_vector();
+    if( components.empty() || it.has_flag( flag_NUTRIENT_OVERRIDE ) ) {
+        const auto &vitamins = it.get_comestible()->default_nutrition.vitamins;
+        const auto found = vitamins.find( v );
+        return found == vitamins.end() ? 0 : found->second;
     }
-    return false;
+    auto tally = 0;
+    for( const item *component : components ) {
+        const auto amount = vitamin_amount( *component, v ) * component->charges;
+        tally += component->has_flag( flag_BYPRODUCT ) ? -amount : amount;
+    }
+    return divide_round_up( tally, it.recipe_charges );
+}
+} // namespace
+
+auto item::has_vitamin( const vitamin_id &v ) const -> bool
+{
+    return vitamin_amount( *this, v ) > 0;
 }
 
 void item::set_flag( const flag_id &flag )
@@ -6462,210 +6509,6 @@ int item::get_comestible_fun() const
     return static_cast<int>( get_var( "comestible_fun", static_cast<double>( fun ) ) );
 }
 
-bool item::goes_bad() const
-{
-    if( item_internal::goes_bad_cache_is_for( this ) ) {
-        return item_internal::goes_bad_cache_fetch();
-    }
-    if( has_flag( flag_PROCESSING ) ) {
-        return false;
-    }
-    if( is_corpse() ) {
-        // Corpses rot only if they are made of rotting materials
-        return made_of_any( materials::get_rotting() );
-    }
-    return is_food() && get_comestible()->spoils != 0_turns;
-}
-
-bool item::goes_bad_after_opening( bool strict ) const
-{
-    // check if this item is explicitly a canning-type item: eg, it preserves contents
-    if( strict ) {
-        if( type->container && type->container->preserves &&
-            !contents.empty() && contents.front().goes_bad() ) {
-            return true;
-        } else {
-            return false;
-        }
-    }
-
-    return goes_bad() || ( type->container && type->container->preserves &&
-                           !contents.empty() && contents.front().goes_bad() );
-}
-
-auto item::is_in_preserving_container() const -> bool
-{
-    for( const item *parent = parent_item(); parent != nullptr; parent = parent->parent_item() ) {
-        if( parent->type && parent->type->container && parent->type->container->preserves ) {
-            return true;
-        }
-    }
-    return false;
-}
-
-auto item::is_in_sealing_container() const -> bool
-{
-    for( const item *parent = parent_item(); parent != nullptr; parent = parent->parent_item() ) {
-        if( parent->type && parent->type->container && parent->type->container->seals ) {
-            return true;
-        }
-    }
-    return false;
-}
-
-auto item::mark_rot_checked_now() -> void
-{
-    last_rot_check = calendar::turn;
-}
-
-time_duration item::get_shelf_life() const
-{
-    if( goes_bad() ) {
-        if( is_food() ) {
-            return get_comestible()->spoils;
-        } else if( is_corpse() ) {
-            return 24_hours;
-        }
-    }
-    return 0_turns;
-}
-
-double item::get_relative_rot() const
-{
-    // Components are frozen in time, when they are returned they are new items
-    if( has_flag( flag_id( "COMPONENT" ) ) ) {
-        return rot / get_shelf_life();
-    }
-    if( goes_bad() ) {
-        const_cast<item *>( this )->update_rot_from_location( temperature_flag::TEMP_NORMAL );
-        return rot / get_shelf_life();
-    }
-    return 0;
-}
-
-void item::set_relative_rot( double val )
-{
-    if( goes_bad() ) {
-        rot = get_shelf_life() * val;
-        // calc_rot uses last_rot_check (when it's not turn_zero) instead of bday.
-        // this makes sure the rotting starts from now, not from bday.
-        // if this item is the result of smoking or milling don't do this, we want to start from bday.
-        if( !has_flag( flag_PROCESSING_RESULT ) ) {
-            last_rot_check = calendar::turn;
-        }
-    }
-}
-
-void item::set_rot( time_duration val )
-{
-    rot = val;
-}
-
-int item::spoilage_sort_order() const
-{
-    const item *subject;
-    constexpr int bottom = std::numeric_limits<int>::max();
-
-    if( type->container && !contents.empty() ) {
-        if( type->container->preserves ) {
-            return bottom - 3;
-        }
-        subject = &contents.front();
-    } else {
-        subject = this;
-    }
-
-    if( subject->goes_bad() ) {
-        return to_turns<int>( subject->get_shelf_life() - subject->rot );
-    }
-
-    if( subject->get_comestible() ) {
-        if( subject->get_category().get_id() == itemcat_food ) {
-            return bottom - 3;
-        } else if( subject->get_category().get_id() == itemcat_drugs ) {
-            return bottom - 2;
-        } else {
-            return bottom - 1;
-        }
-    }
-    return bottom;
-}
-
-namespace
-{
-
-/**
- * Hardcoded lookup table for food rots per hour calculation.
- *
- * IRL this tends to double every 10c a few degrees above freezing, but past a certain
- * point the rate decreases until even extremophiles find it too hot. Here we just stop
- * further acceleration at 40C.
- *
- * Original formula:
- * @see https://github.com/cataclysmbn/Cataclysm-BN/blob/033901af4b52ad0bfcfd6abfe06bca4e403d44b1/src/item.cpp#L5612-L5640
- */
-constexpr auto rot_chart = std::array<int, 44>
-{
-    0, 372, 744, 1118, 1219, 1273, 1388, 1514, 1651, 1800,
-    1880, 2050, 2235, 2438, 2658, 2776, 3027, 3301, 3600, 3926,
-    4100, 4471, 4875, 5317, 5798, 6054, 6602, 7200, 7852, 8562,
-    8941, 9751, 10633, 11595, 12645, 13205, 14400, 15703, 17125, 18674,
-    19501,
-};
-
-} // namespace
-
-/**
- * Get the hourly rot for a given temperature from the precomputed table.
- * @see rot_chart
- */
-auto get_hourly_rotpoints_at_temp( const units::temperature temp ) -> int
-{
-    /**
-     * Precomputed rot lookup table.
-     */
-    if( temp < temperatures::freezing ) {
-        return 0;
-    }
-    if( temp > 40_c ) {
-        return 21240;
-    }
-    // HACK: due to frequent fahrenheit <-> celsius conversion, 18C is actually 17.777C
-    // remove rounding after most of temperatures passed around are in `units::temperature`
-    const float temp_c = static_cast<float>( units::to_millidegree_celsius( temp ) ) / 1000;
-    return rot_chart[std::round( temp_c )];
-}
-
-auto item::calc_rot( time_point time, const units::temperature temp ) const -> time_duration
-{
-    // Avoid needlessly calculating already rotten things.  Corpses should
-    // always rot away and food rots away at twice the shelf life.  If the food
-    // is in a sealed container they won't rot away, this avoids needlessly
-    // calculating their rot in that case.
-    if( !is_corpse() && get_shelf_life() != 0_turns && rot / get_shelf_life() > 2.0 ) {
-        return 0_seconds;
-    }
-
-    // rot modifier
-    auto factor = get_option<float>( "ROT_RATE" );
-    if( is_corpse() && has_flag( flag_FIELD_DRESS ) ) {
-        factor *= 0.75f;
-    }
-
-    time_duration added_rot = 0_seconds;
-    // simulation of different age of food at the start of the game and good/bad storage
-    // conditions by applying starting variation bonus/penalty of +/- 20% of base shelf-life
-    // positive = food was produced some time before calendar::start and/or bad storage
-    // negative = food was stored in good conditions before calendar::start
-    if( last_rot_check <= calendar::start_of_cataclysm ) {
-        time_duration spoil_variation = get_shelf_life() * 0.2f;
-        added_rot += rng( -spoil_variation, spoil_variation );
-    }
-    time_duration time_delta = time - last_rot_check;
-    added_rot += factor * time_delta / 1_hours * get_hourly_rotpoints_at_temp( temp ) * 1_turns;
-    return added_rot;
-}
-
 namespace
 {
 
@@ -6688,42 +6531,17 @@ auto temperature_flag_to_highest_temperature( temperature_flag temperature ) -> 
 
 } // namespace
 
-
 time_duration item::minimum_freshness_duration( temperature_flag temperature ) const
 {
     if( is_in_preserving_container() ) {
         return calendar::INDEFINITELY_LONG_DURATION;
     }
-    const units::temperature temp = temperature_flag_to_highest_temperature( temperature );
-    const auto rot_per_hour = get_hourly_rotpoints_at_temp( temp ) * static_cast<double>
-                              ( get_option<float>( "ROT_RATE" ) );
-
-    if( rot_per_hour <= 0 || !type->comestible ) {
+    if( !type->comestible ) {
         return calendar::INDEFINITELY_LONG_DURATION;
     }
-
-    time_duration remaining_rot = type->comestible->spoils - rot;
-    // Has to be in int64 or it will overflow for long lasting food
-    const auto duration = static_cast<unsigned long long>(
-                              to_turns<unsigned long long>( remaining_rot )
-                              * static_cast<double>( to_turns<unsigned long long>( 1_hours ) )
-                              / rot_per_hour );
-    if( duration > to_turns<unsigned long long>( calendar::INDEFINITELY_LONG_DURATION ) ) {
-        return calendar::INDEFINITELY_LONG_DURATION;
-    }
-
-    return time_duration::from_turns( static_cast<int>( duration ) );
-}
-
-void item::mod_last_rot_check( time_duration processing_duration )
-{
-    if( !has_own_flag( flag_PROCESSING ) ) {
-        debugmsg( "mod_last_rot_check called on non smoking item: %s", tname() );
-        return;
-    }
-
-    // Apply no rot while smoking
-    last_rot_check += processing_duration;
+    const auto t = rot::time_to_rot( type->comestible->spoils - rot,
+                                     temperature_flag_to_highest_temperature( temperature ) );
+    return t < calendar::INDEFINITELY_LONG_DURATION ? scale_by_rot_rate( t ) : t;
 }
 
 units::volume item::get_storage() const
@@ -7506,17 +7324,17 @@ int item::damage_resist( damage_type dt, bool to_self ) const
     return 0;
 }
 
-bool item::is_two_handed( const Character &guy ) const
+bool item::is_two_handed( const Character &you ) const
 {
     // Big weapons are always two-handed if you're Medium or smaller.
-    if( has_flag( flag_ALWAYS_TWOHAND ) && guy.get_size() <= creature_size::medium ) {
+    if( has_flag( flag_ALWAYS_TWOHAND ) && you.get_size() <= creature_size::medium ) {
         return true;
     }
     // Large characters get a penalty when trying to wield two-handed weapons, Huge characters treat them like normal.
     const float str_factor = has_flag( flag_ALWAYS_TWOHAND ) &&
-                             guy.get_size() != creature_size::huge ?  2.0f : 4.0f;
+                             you.get_size() != creature_size::huge ?  2.0f : 4.0f;
     ///\EFFECT_STR determines which weapons can be wielded with one hand
-    return ( ( weight() / 113_gram ) > guy.str_cur * str_factor );
+    return ( ( weight() / 113_gram ) > you.str_cur * str_factor );
 }
 
 const std::vector<material_id> &item::made_of() const
@@ -7859,8 +7677,7 @@ bool item::is_non_resealable_container() const
 
 bool item::is_in_container() const
 {
-    auto location = static_cast<item_location *>( &*loc );
-    return location->where() == item_location_type::container || ( parent_item() &&
+    return where() == item_location_type::container || ( parent_item() &&
             parent_item()->is_container() );
 }
 
@@ -8068,7 +7885,7 @@ bool item::is_craft() const
 
 bool item::is_pocket_dimension_key() const
 {
-    return pocket_dim.has_value();
+    return !!pocket_dim;
 }
 
 bool item::is_funnel_container( units::volume &bigger_than ) const
@@ -8751,6 +8568,15 @@ bool item::ammo_sufficient( int qty ) const
     return ammo_remaining() >= ammo_required() * qty;
 }
 
+auto item::use_ups_charges( int qty, const tripoint_bub_ms &pos ) -> int
+{
+    const int ups_eff_mult = type->tool->ups_eff_mult;
+    const int used = std::min( qty, ammo_remaining() * ups_eff_mult );
+    const int rand_increase = x_in_y( used % ups_eff_mult, ups_eff_mult );
+    ammo_consume( used / ups_eff_mult + rand_increase, pos );
+    return used;
+}
+
 int item::ammo_consume( int qty, const tripoint_bub_ms &pos )
 {
     if( qty < 0 ) {
@@ -9241,11 +9067,41 @@ void item::gun_cycle_mode()
 bool item::has_use() const
 {
     // Fast path
-    if( type->has_use() ) { return true; }
-    if( relic_data && !relic_data->get_spells().empty() ) { return true; }
-    if( relic_data && !type->relic_data->get_spells().empty() ) { return true; }
-    if( has_flag( flag_ADD_UPS_TOGGLE ) ) { return true; }
-    return false;
+    return type->has_use() || !get_injected_use_methods().empty();
+}
+
+auto item::get_injected_use_methods() const -> std::map<std::string, use_function>
+{
+    auto result = std::map<std::string, use_function> {};
+    auto candidate_flags = item_tags;
+    auto mods = is_gun() ? gunmods() : toolmods();
+
+    // There's similar logic in has_flag, but it uses scary recursion and a nested function. Also,
+    // it checks if a specific flag exists on an item, where this method GETS all the flags on
+    // an item
+    for( const item *mod : mods ) {
+        for( const flag_id &f : mod->type->item_tags ) {
+            if( f->inherit() ) {
+                candidate_flags.insert( f );
+            }
+        }
+        for( const flag_id &f : mod->item_tags ) {
+            if( f->inherit() ) {
+                candidate_flags.insert( f );
+            }
+        }
+    }
+    for( const flag_id &f : candidate_flags ) {
+        if( type->has_flag( f ) || f->use_method().empty() ) {
+            continue;
+        }
+        result[f->use_method()] = item_controller->usage_from_string( f->use_method() );
+    }
+    if( ( relic_data && !relic_data->get_spells().empty() ) ||
+        ( type->relic_data && !type->relic_data->get_spells().empty() ) ) {
+        result["RELIC"] = item_controller->usage_from_string( "RELIC" );
+    }
+    return result;
 }
 
 const use_function *item::get_use( const std::string &use_name ) const
@@ -9812,6 +9668,15 @@ bool item::allow_crafting_component() const
         return false;
     }
 
+    namespace ranges = std::ranges;
+    if( ranges::any_of( get_flags(), []( const auto & flag ) { return flag->blocks_craft(); } ) ) {
+        return false;
+    }
+
+    if( count_by_charges() ) {
+        return true;
+    }
+
     // vehicle batteries are implemented as magazines of charge
     if( is_magazine() && ammo_types().contains( ammo_battery ) ) {
         return true;
@@ -9966,6 +9831,7 @@ detached_ptr<item> item::use_charges( detached_ptr<item> &&self, const itype_id 
         self = handle_item( std::move( self ) );
     }
 
+    const auto sealed = sealed_charges( obj, what );
     obj.remove_items_with( [&qty, &filter, &handle_item]( detached_ptr<item> &&e ) {
         if( qty == 0 ) {
             // found sufficient charges
@@ -9981,6 +9847,7 @@ detached_ptr<item> item::use_charges( detached_ptr<item> &&self, const itype_id 
         }
         return VisitResponse::NEXT;
     } );
+    sealed.unseal_used();
     return std::move( self );
 }
 
@@ -10113,40 +9980,6 @@ detached_ptr<item> item::detonate( detached_ptr<item> &&self, const tripoint_bub
         }
     }
 
-    return std::move( self );
-}
-bool item::has_rotten_away() const
-{
-    if( is_corpse() && !can_revive() ) {
-        return get_rot() > 10_days;
-    } else {
-        return is_food() && get_relative_rot() > 2.0;
-    }
-}
-
-auto item::process_rot( detached_ptr<item> &&self,
-                        const absolute_rot_process_options &options ) -> detached_ptr<item>
-{
-    if( !self ) {
-        return std::move( self );
-    }
-    if( self->is_in_preserving_container() ) {
-        self->mark_rot_checked_now();
-        return std::move( self );
-    }
-
-    self->update_rot( options.context );
-
-    auto rotted_away = false;
-    if( self->is_corpse() && !self->can_revive() ) {
-        rotted_away = self->rot > 10_days;
-    } else {
-        const auto shelf_life = self->get_shelf_life();
-        rotted_away = self->is_food() && shelf_life != 0_turns && self->rot / shelf_life > 2.0;
-    }
-    if( rotted_away && options.carrier == nullptr && !options.seals ) {
-        return detached_ptr<item>();
-    }
     return std::move( self );
 }
 
@@ -10378,129 +10211,6 @@ int item::processing_speed() const
     return speed;
 }
 
-auto item::process_rot( detached_ptr<item> &&self,
-                        const tripoint_bub_ms &pos ) -> detached_ptr<item>
-{
-    return process_rot( std::move( self ), false, pos, nullptr, temperature_flag::TEMP_NORMAL,
-                        get_weather() );
-}
-
-static units::temperature clip_by_temperature_flag( units::temperature temperature,
-        temperature_flag flag )
-{
-    switch( flag ) {
-        case temperature_flag::TEMP_NORMAL:
-            // Just use the temperature normally
-            return temperature;
-        case temperature_flag::TEMP_FRIDGE:
-            return std::min( temperature, temperatures::fridge );
-        case temperature_flag::TEMP_FREEZER:
-            return std::min( temperature, temperatures::freezer );
-        case temperature_flag::TEMP_HEATER:
-            return std::max( temperature, temperatures::normal );
-        case temperature_flag::TEMP_ROOT_CELLAR:
-            return temperatures::root_cellar;
-        default:
-            debugmsg( "Temperature flag enum not valid: %d.  Using current temperature.",
-                      static_cast<int>( flag ) );
-            break;
-    }
-    return temperature;
-}
-
-void item::update_rot_from_location( const temperature_flag temperature )
-{
-    if( !goes_bad() || last_rot_check == calendar::turn ) {
-        return;
-    }
-    if( is_in_preserving_container() ) {
-        mark_rot_checked_now();
-        return;
-    }
-
-    auto pos = tripoint_bub_ms::zero();
-    auto flag = temperature;
-    if( is_loaded() && has_position() ) {
-        pos = bub_pos();
-        flag = rot::temp::for_location( get_map(), *this );
-    }
-    update_rot( pos, flag, get_weather() );
-}
-
-auto item::update_rot( const tripoint_bub_ms &pos, const temperature_flag flag,
-                       const weather_manager &weather ) -> void
-{
-    update_rot( {
-        .position = bub_to_abs( pos ),
-        .temperature = flag,
-        .weather = &weather,
-        .local_temperature = g != nullptr && !g->new_game ? get_map().get_temperature( pos ) : 0,
-    } );
-}
-
-auto item::update_rot( const rot_context &context ) -> void
-{
-    const auto now = calendar::turn;
-
-    // if player debug menu'd the time backward it breaks stuff, just reset the
-    // last_temp_check and last_rot_check in this case
-    if( now - last_rot_check < 0_turns ) {
-        last_rot_check = now;
-        return;
-    }
-
-    // process rot at most once every 100_turns (10 min)
-    // note we're also gated by item::processing_speed
-    static constexpr auto smallest_interval = 10_minutes;
-
-    const auto &weather = context.weather == nullptr ? get_weather() : *context.weather;
-    auto temp = weather.get_temperature( context.position );
-    temp = clip_by_temperature_flag( temp, context.temperature );
-
-    auto time = last_rot_check;
-    item_internal::scoped_goes_bad_cache _cache( this );
-
-    if( now - time > 1_hours ) {
-        // This code is for items that were left out of reality bubble for long time
-
-        const auto &wgen = weather.get_cur_weather_gen();
-        const auto seed = g != nullptr ? g->get_seed() : 0;
-        // It's a modifier, so we need to subtract 0_f
-        const auto local_mod = units::from_fahrenheit( g != nullptr && g->new_game ?
-                               0 : context.local_temperature ) - 0_f;
-
-        // Process the past of this item since the last time it was processed
-        while( now - time > 1_hours ) {
-            // Get the environment temperature
-            const auto time_delta = std::min( 1_hours, now - 1_hours - time );
-            time += time_delta;
-
-            const auto env_temperature_raw = [&]() {
-                if( context.position.z() >= 0 ) {
-                    const auto weather_temperature = wgen.get_weather_temperature( context.position, time,
-                                                     calendar::config, seed );
-                    return weather_temperature + local_mod;
-                }
-                return temperatures::annual_average + local_mod;
-            }
-            ();
-
-            auto env_temperature_clipped = clip_by_temperature_flag( env_temperature_raw,
-                                           context.temperature );
-
-            // Calculate item rot
-            rot += calc_rot( time, env_temperature_clipped );
-            last_rot_check = time;
-        }
-    }
-
-    // Remaining <1 h from above
-    // and items that are held near the player
-    if( now - time > smallest_interval ) {
-        rot += calc_rot( now, temp );
-        last_rot_check = now;
-    }
-}
 
 auto item::process_rot( detached_ptr<item> &&self, const bool seals,
                         const tripoint_bub_ms &pos,
@@ -10533,7 +10243,7 @@ void item::process_artifact( player *carrier )
     }
 }
 
-std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
+std::vector<trait_id> item::mutations_from_wearing( const Character &you ) const
 {
     if( !is_relic() ) {
         return std::vector<trait_id> {};
@@ -10541,7 +10251,7 @@ std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
     std::vector<trait_id> muts;
 
     for( const enchantment &ench : get_enchantments( true ) ) {
-        if( ench.is_active( guy, *this ) ) {
+        if( ench.is_active( you, *this ) ) {
             for( const trait_id &mut : ench.get_mutations() ) {
                 // this may not be perfectly accurate due to conditions
                 muts.push_back( trait_id( mut.str() ) );
@@ -10549,7 +10259,7 @@ std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
         }
     }
     for( const enchantment &ench : get_enchantments( false ) ) {
-        if( ench.is_active( guy, *this ) ) {
+        if( ench.is_active( you, *this ) ) {
             for( const trait_id &mut : ench.get_mutations() ) {
                 // this may not be perfectly accurate due to conditions
                 muts.push_back( trait_id( mut.str() ) );
@@ -10557,7 +10267,7 @@ std::vector<trait_id> item::mutations_from_wearing( const Character &guy ) const
         }
     }
 
-    for( const trait_id &char_mut : guy.get_mutations() ) {
+    for( const trait_id &char_mut : you.get_mutations() ) {
         for( auto iter = muts.begin(); iter != muts.end(); ) {
             if( char_mut == *iter ) {
                 iter = muts.erase( iter );
@@ -10785,7 +10495,7 @@ detached_ptr<item> item::process_extinguish( detached_ptr<item> &&self, player *
     bool precipitation = false;
     bool windtoostrong = false;
     bool in_veh = carrier != nullptr && carrier->in_vehicle;
-    int windpower = get_weather().windspeed;
+    const auto windpower = get_weather().windspeed;
     switch( get_weather().weather_id->precip ) {
         case precip_class::very_light:
             precipitation = one_in( 100 / ticks );
@@ -10812,7 +10522,7 @@ detached_ptr<item> item::process_extinguish( detached_ptr<item> &&self, player *
         ( precipitation && !g->is_sheltered( pos ) ) ) {
         extinguish = true;
     }
-    if( in_inv && windpower > 5 && !g->is_sheltered( pos ) &&
+    if( in_inv && windpower > units::from_kmh( 8 ) && !g->is_sheltered( pos ) &&
         self->has_flag( flag_WIND_EXTINGUISH ) ) {
         windtoostrong = true;
         extinguish = true;
@@ -11049,11 +10759,13 @@ detached_ptr<item> item::process_tool( detached_ptr<item> &&self, player *carrie
     const bool uses_UPS = self->has_flag( flag_USE_UPS );
     bool revert_destroy = false;
     if( self->type->tool->turns_per_charge > 0 ) {
-        while( self->type->tool->turns_active >= self->type->tool->turns_per_charge ) {
-            energy = std::max( self->ammo_required(), 1 );
-            self->type->tool->turns_active -= self->type->tool->turns_per_charge;
+        // Use a charge each time the count goes past turns_per_charge.
+        // Batched turns then use the same charges as single turns.
+        self->turns_active += ticks;
+        while( self->turns_active > self->type->tool->turns_per_charge ) {
+            energy += std::max( self->ammo_required(), 1 );
+            self->turns_active -= self->type->tool->turns_per_charge;
         }
-        self->type->tool->turns_active += ticks;
     } else if( self->type->tool->power_draw > 0 ) {
         // power_draw in mW / 1000000 to give kJ (battery unit) per second
         energy = ( ( self->type->tool->power_draw * ticks ) / 1000000 );
@@ -11298,8 +11010,8 @@ detached_ptr<item> item::process_internal( detached_ptr<item> &&self, player *ca
         if( !self->has_var( "ethereal" ) ) {
             return detached_ptr<item>();
         }
-        const auto ethereal_counter = string_utils::string_to_int( self->get_var( "ethereal" ) ).value_or(
-                                          0 ) - ticks;
+        // Accept a double counter from Lua set_var_num.
+        const auto ethereal_counter = static_cast<int>( self->get_var( "ethereal", 0.0 ) ) - ticks;
         self->set_var( "ethereal", ethereal_counter );
         const bool processed = ethereal_counter <= 0;
         if( processed && carrier != nullptr ) {
@@ -11432,9 +11144,9 @@ detached_ptr<item> item::process_internal( detached_ptr<item> &&self, player *ca
             return std::move( self );
         }
     }
-    if( self->has_flag( flag_WATER_DISABLE ) && carrier->is_underwater() ) {
+    if( self->has_flag( flag_WATER_DISABLE ) && carrier && carrier->is_underwater() ) {
         ZoneScopedN( "item_process_water_disable" );
-        carrier->add_msg_if_player( "Your %s gurgles and splutters.", self->tname() );
+        carrier->add_msg_if_player( _( "Your %s gurgles and splutters." ), self->tname() );
         self->revert( carrier );
         self->deactivate();
         return std::move( self );
@@ -11656,7 +11368,7 @@ std::string item::type_name( unsigned int quantity ) const
         }
     }
 
-    if( is_book() && is_digital_file( *this ) && !type->has_flag( flag_id( "DIGITAL" ) ) ) {
+    if( is_digital_file( *this ) && !type->has_flag( flag_id( "DIGITAL" ) ) ) {
         ret_name = string_format( _( "digital copy of %s" ), ret_name );
     }
     return ret_name;
@@ -11956,14 +11668,12 @@ void item::update_clothing_mod_val()
 
 item_location_type item::where() const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "Tried to find where of an item without a location" );
-            return item_location_type::invalid;
-        }
-        return static_cast<item_location *>( &*saved_loc )->where();
+    const auto cur_loc = current_location();
+    if( !cur_loc ) {
+        debugmsg( "Tried to find where of an item without a location" );
+        return item_location_type::invalid;
     }
-    return static_cast<item_location *>( &*loc )->where();
+    return static_cast<item_location *>( cur_loc )->where();
 }
 
 item &item::obtain( Character &ch, int qty, bool costs_moves )
@@ -11979,28 +11689,26 @@ item &item::obtain( Character &ch, int qty, bool costs_moves )
 
 int item::obtain_cost( const Character &ch, int qty ) const
 {
-    if( !loc ) {
+    if( !has_position() ) {
         debugmsg( "Tried to find obtain cost of an item without a location" );
         return 0;
     }
-    return static_cast<item_location *>( &*loc )->obtain_cost( ch, qty, this );
+    return static_cast<item_location *>( current_location() )->obtain_cost( ch, qty, this );
 }
 
 std::string item::describe_location( const Character *ch ) const
 {
-    if( !loc ) {
-        if( !saved_loc ) {
-            debugmsg( "Tried to describe the location of an item without a location" );
-            return "nowhere";
-        }
-        return saved_loc->describe( ch, this );
+    const auto cur_loc = current_location();
+    if( !cur_loc ) {
+        debugmsg( "Tried to describe the location of an item without a location" );
+        return "nowhere";
     }
-    return loc->describe( ch, this );
+    return cur_loc->describe( ch, this );
 }
 
 item *item::parent_item() const
 {
-    const auto location = loc ? loc : saved_loc;
+    const auto location = current_location();
     auto *cont = dynamic_cast<contents_item_location *>( location );
     if( !cont ) {
         return nullptr;

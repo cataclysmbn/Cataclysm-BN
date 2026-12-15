@@ -16,7 +16,7 @@
 
 #include "color.h"
 #include "cursesdef.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "input.h"
 #include "item_handling_util.h"
 #include "memory_fast.h"

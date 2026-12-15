@@ -1,0 +1,32 @@
+#pragma once
+
+#include "catalua_type_operators.h"
+#include "type_id.h"
+
+#include <string>
+#include <utility>
+
+class JsonObject;
+
+class ammunition_type {
+    friend class DynamicDataLoader;
+
+public:
+    ammunition_type() = default;
+    explicit ammunition_type(std::string name): name_(std::move(name)) {}
+
+    auto name() const -> std::string;
+
+    auto default_ammotype() const -> const itype_id& { return default_ammotype_; }
+
+private:
+    std::string name_;
+    itype_id default_ammotype_;
+
+    static void load_ammunition_type(const JsonObject& jsobj);
+    static void reset();
+    static void check_consistency();
+
+public:
+    LUA_TYPE_OPS(ammunition_type, default_ammotype_);
+};

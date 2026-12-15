@@ -12,10 +12,10 @@
 #include <variant>
 #include <vector>
 
-#include "catalua_readonly.h"
+#include "catalua/catalua_readonly.h"
 #include "catalua_sol.h"
 #include "debug.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 #include <ranges>
 

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "active_item_cache.h"
 #include "active_tile_data.h"
 #include "calendar.h"
 #include "computer.h"
@@ -8,12 +7,13 @@
 #include "field.h"
 #include "game_constants.h"
 #include "item.h"
+#include "item/active_item_cache.h"
 #include "legacy_pathfinding.h"
+#include "math/point.h"
 #include "monster.h"
-#include "point.h"
-#include "poly_serialized.h"
 #include "sounds.h"
 #include "type_id.h"
+#include "utils/poly_serialized.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -22,6 +22,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -105,6 +106,13 @@ public:
 
     auto get_trap(const point_sm_ms& p) const -> trap_id { return trp[p.x()][p.y()]; }
 
+    auto get_ter_view() const -> std::span<const ter_id, 144> {
+        return std::span<const ter_id, 144>(&ter[0][0], 144);
+    }
+    auto get_trap_view() const -> std::span<const trap_id, 144> {
+        return std::span<const trap_id, 144>(&trp[0][0], 144);
+    }
+
     /// The effective trap at a tile: a terrain-attached trap (ter_t::trap) takes
     /// precedence over a standalone trap in the trp array. Mirrors map::tr_at().
     /// Use this (not get_trap()) when a tile may carry a terrain-attached trap,
@@ -123,7 +131,7 @@ public:
 
     void set_all_traps(const trap_id& trap) {
         std::fill_n(&trp[0][0], elements, trap);
-        trap_cache.clear();
+        rebuild_trap_cache();
     }
 
     auto get_furn(const point_sm_ms& p) const -> furn_id { return frn[p.x()][p.y()]; }
@@ -140,6 +148,7 @@ public:
     void set_all_furn(const furn_id& furn) {
         std::fill_n(&frn[0][0], elements, furn);
         emitter_cache = std::nullopt;
+        for (auto& [pt, vars] : frn_vars) { vars.merge(furn->default_vars); }
         if (furn != f_null) { return; }
         // Reset furniture vars on clear
         frn_vars.clear();
@@ -157,6 +166,7 @@ public:
     void set_all_ter(const ter_id& terr) {
         std::fill_n(&ter[0][0], elements, terr);
         emitter_cache = std::nullopt;
+        rebuild_trap_cache();
     }
 
     auto get_radiation(const point_sm_ms& p) const -> int { return rad[p.x()][p.y()]; }
@@ -267,8 +277,9 @@ public:
     // A stale entry is benign — it just costs a cheap branch on iteration.
     // trap_cache: positions of any non-null trap — standalone (trp) or
     // terrain-attached (ter_t::trap). Maintained by set_trap/set_ter, the
-    // rotate() rebuild, and load(); entries may be stale, so callers re-validate.
+    // rebuild_trap_cache() calls, and load(); entries may be stale, so callers re-validate.
     std::vector<point_sm_ms> trap_cache;
+    auto rebuild_trap_cache() -> void;
     // field_cache: positions of tiles with active fields; compacted after each
     // processing pass to remove positions whose fields have fully decayed.
     std::vector<point_sm_ms> field_cache;

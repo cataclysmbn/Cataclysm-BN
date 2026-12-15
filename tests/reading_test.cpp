@@ -2,12 +2,13 @@
 #include "../src/vehicle/vehicle_part.h"
 #include "../src/vehicle/vehicle_selector.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "character_functions.h"
+#include "craft/recipe_dictionary.h"
 #include "flag.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "item.h"
 #include "itype.h"
 #include "map/map_selector.h"
@@ -17,7 +18,6 @@
 #include "player_activity.h"
 #include "player_helpers.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
 #include "skill.h"
 #include "state_helpers.h"
 #include "type_id.h"
@@ -499,7 +499,7 @@ TEST_CASE("Losing book during reading", "[reading][book]") {
         REQUIRE(part >= 0);
         detached_ptr<item> det = item::spawn("novel_western");
         item& western = *det;
-        veh->add_item(part, std::move(det));
+        REQUIRE(!veh->add_item(part, std::move(det)));
         destroyed_book_test_helper(u, &western);
     }
 }

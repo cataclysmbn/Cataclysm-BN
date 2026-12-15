@@ -28,17 +28,18 @@
 #include "cursesport.h"
 #include "input.h"
 #include "item.h"
-#include "line.h"
+#include "math/line.h"
 #include "options.h"
 #include "popup.h"
+#include "math/rng_scope.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
-#include "point.h"
-#include "wcwidth.h"
+#include "units/units_utility.h"
+#include "math/point.h"
+#include "utils/wcwidth.h"
 
 #if defined(__ANDROID__)
 #include <SDL3/SDL.h>
@@ -1891,6 +1892,8 @@ void scrollingcombattext::add( point pos, direction p_oDir,
         return;
     }
     if( get_option<bool>( "ANIMATION_SCT" ) ) {
+        // Isometric tiles pick a direction in other cases than curses.
+        const auto scope = rng_scope( rng_gfx_engine() );
 
         int iCurStep = 0;
 

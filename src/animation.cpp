@@ -8,7 +8,7 @@
 #include "enums.h"
 #include "game.h"
 #include "game_constants.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_memory.h"
@@ -16,9 +16,9 @@
 #include "mtype.h"
 #include "options.h"
 #include "output.h"
-#include "point.h"
+#include "math/point.h"
 #include "popup.h"
-#include "posix_time.h"
+#include "utils/posix_time.h"
 #include "ranged.h"
 #include "translations.h"
 #include "travel/travel_destination.h"
@@ -764,7 +764,9 @@ void hit_animation( const avatar &u, const tripoint_bub_ms &center, nc_color cCo
         ui_manager::redraw();
         inp_mngr.set_timeout( get_option<int>( "ANIMATION_DELAY" ) );
         // Skip input (if any), because holding down a key with nanosleep can get yourself killed
-        inp_mngr.get_input_event();
+        // Tiles with a tileset does not come here. Read the client directly, so that a replay does
+        // not record this read.
+        inp_mngr.read_input_event();
         inp_mngr.reset_timeout();
     }
 }
@@ -791,7 +793,8 @@ void game::draw_hit_mon( const tripoint_bub_ms &p, const monster &m, const bool 
     }
 
     shared_ptr_fast<draw_callback_t> hit_cb = make_shared_fast<draw_callback_t>( [&]() {
-        tilecontext->init_draw_hit( p, m.type->id.str() );
+        tilecontext->init_draw_hit( p,
+                                    tilecontext->sprite_override_tile( m ).value_or( m.type->id.str() ) );
     } );
     add_draw_callback( hit_cb );
 
@@ -836,7 +839,7 @@ void game::draw_hit_player( const Character &p, const int dam )
                               : p.male ? npc_male : npc_female;
 
     shared_ptr_fast<draw_callback_t> hit_cb = make_shared_fast<draw_callback_t>( [&]() {
-        tilecontext->init_draw_hit( p.bub_pos(), type );
+        tilecontext->init_draw_hit( p.bub_pos(), tilecontext->sprite_override_tile( p ).value_or( type ) );
     } );
     add_draw_callback( hit_cb );
 

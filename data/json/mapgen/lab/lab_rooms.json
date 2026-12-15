@@ -1119,8 +1119,7 @@
       "rows": [ "a" ],
       "terrain": { "a": "t_thconc_floor" },
       "furniture": { "a": "f_ash" },
-      "item": { "a": [ { "item": "ash", "amount": 49, "chance": 100 }, { "item": "bone_human", "amount": [ 3, 5 ], "chance": 50 } ] },
-      "items": { "a": { "item": "science", "chance": 10 } }
+      "items": { "a": [ { "item": "lab_body_disposal", "chance": 100 }, { "item": "science", "chance": 10 } ] }
     }
   },
   {

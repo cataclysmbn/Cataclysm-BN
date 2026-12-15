@@ -9,7 +9,7 @@
 #include "calendar.h"
 #include "coordinates.h"
 #include "enums.h" // IWYU pragma: keep
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 
 static constexpr int SCENT_MAP_Z_REACH = 1;
@@ -26,15 +26,13 @@ class window;
 class scent_type
 {
     public:
-        static void load_scent_type( const JsonObject &jo, const std::string &src );
         void load( const JsonObject &jo, const std::string & );
         static const std::vector<scent_type> &get_all();
-        static void check_scent_consistency();
+        void check() const;
         bool was_loaded = false;
 
         scenttype_id id;
         std::set<species_id> receptive_species;
-        static void reset();
 };
 
 class scent_map

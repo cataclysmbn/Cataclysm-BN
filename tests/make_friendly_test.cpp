@@ -1,4 +1,4 @@
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "catch/catch.hpp"
 #include "explosion.h"

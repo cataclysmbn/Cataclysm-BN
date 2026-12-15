@@ -5,9 +5,9 @@
 #include <utility>
 
 #include "coordinates.h"
-#include "line.h"
+#include "math/line.h"
 #include "rng.h"
-#include "point.h"
+#include "math/point.h"
 #include "point_float.h"
 
 template<typename Point, coords::origin Origin, coords::scale Scale>

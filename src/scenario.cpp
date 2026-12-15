@@ -1,16 +1,16 @@
 #include "scenario.h"
 
 #include "debug.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "generic_readers.h"
 #include "json.h"
 #include "mapgen/map_extras.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "mutation.h"
 #include "profession.h"
 #include "rng.h"
 #include "start_location.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "type_id_implement.h"
 
@@ -19,7 +19,7 @@
 
 namespace
 {
-generic_factory<scenario> all_scenarios( "scenario" );
+generic_factory<scenario> all_scenarios( "Scenarios", "scenario" );
 const string_id<scenario> generic_scenario_id( "evacuee" );
 } // namespace
 
@@ -33,11 +33,6 @@ scenario::scenario()
       _description_male( no_translation( "null" ) ),
       _description_female( no_translation( "null" ) )
 {
-}
-
-void scenario::load_scenario( const JsonObject &jo, const std::string &src )
-{
-    all_scenarios.load( jo, src );
 }
 
 void scenario::load( const JsonObject &jo, const std::string & )
@@ -129,16 +124,8 @@ const std::vector<scenario> &scenario::get_all()
     return all_scenarios.get_all();
 }
 
-void scenario::reset()
-{
-    all_scenarios.reset();
-}
-
 void scenario::check_definitions()
 {
-    for( const auto &scen : all_scenarios.get_all() ) {
-        scen.check_definition();
-    }
     sc_blacklist.finalize();
 }
 
@@ -169,7 +156,7 @@ static void check_spells( const std::set<spell_id> &spells, const string_id<scen
     }
 }
 
-void scenario::check_definition() const
+void scenario::check() const
 {
     for( auto &p : professions ) {
         if( !p.is_valid() ) {
@@ -480,6 +467,11 @@ bool scenario::is_locked_bionic( const bionic_id &bionic ) const
     return _forced_bionics.contains( bionic );
 }
 
+auto scenario::get_locked_bionics() const -> std::set<bionic_id>
+{
+    return _forced_bionics;
+}
+
 bool scenario::is_forbidden_trait( const trait_id &trait ) const
 {
     return _forbidden_traits.contains( trait );
@@ -503,6 +495,51 @@ bool scenario::forbids_bionics() const
 bool scenario::forbids_spells() const
 {
     return _forbids_spells;
+}
+
+auto scenario::allowed_traits() const -> const std::set<trait_id> &
+{
+    return _allowed_traits;
+}
+
+auto scenario::forbidden_traits() const -> const std::set<trait_id> &
+{
+    return _forbidden_traits;
+}
+
+auto scenario::allowed_bionics() const -> const std::set<bionic_id> &
+{
+    return _allowed_bionics;
+}
+
+auto scenario::forbidden_bionics() const -> const std::set<bionic_id> &
+{
+    return _forbidden_bionics;
+}
+
+auto scenario::allowed_spells() const -> const std::set<spell_id> &
+{
+    return _allowed_spells;
+}
+
+auto scenario::forbidden_spells() const -> const std::set<spell_id> &
+{
+    return _forbidden_spells;
+}
+
+auto scenario::forced_spells() const -> const std::set<spell_id> &
+{
+    return _forced_spells;
+}
+
+auto scenario::get_flags() const -> const std::set<std::string> &
+{
+    return flags;
+}
+
+auto scenario::allowed_start_locations() const -> const std::vector<start_location_id> &
+{
+    return _allowed_locs;
 }
 
 bool scenario::has_flag( const std::string &flag ) const

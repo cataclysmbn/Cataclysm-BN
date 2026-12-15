@@ -1,35 +1,36 @@
 #include "iuse_actor.h"
-#include "digital_media.h"
+#include "item/digital_media.h"
 
 #include "action.h"
 #include "action_time_scale.h"
 #include "active_tile_data_def.h"
 #include "activity_handlers.h"
 #include "addiction.h"
-#include "ammo.h"
+#include "item/ammo.h"
 #include "animation.h"
-#include "assign.h"
+#include "utils/assign.h"
 #include "avatar.h"
 #include "avatar_functions.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
+#include "catacharset.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_functions.h"
 #include "character_id.h"
 #include "cloning_utils.h"
-#include "clothing_mod.h"
+#include "item/clothing_mod.h"
 #include "crafting.h"
 #include "creature.h"
 #include "debug.h"
 #include "dimension_info.h"
 #include "effect.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h"
 #include "explosion.h"
 #include "field_ignition_utils.h"
@@ -49,7 +50,7 @@
 #include "item_group.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "magic/magic.h"
 #include "map/field_type.h"
@@ -59,7 +60,7 @@
 #include "map/submap_load_manager.h"
 #include "map/utils/map_utils.h"
 #include "map_iterator.h"
-#include "material.h"
+#include "item/material.h"
 #include "memory_fast.h"
 #include "messages.h"
 #include "monster.h"
@@ -77,23 +78,23 @@
 #include "pldata.h"
 #include "popup.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "reload/reload.h"
 #include "reload/reload_ui.h"
 #include "requirements.h"
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
 #include "ui.h"
 #include "uistate.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -102,10 +103,10 @@
 #include "vehicle/vpart_position.h"
 #include "vehicle/vpart_range.h"
 #include "visitable.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 #include "world.h"
-#include "world_type.h"
+#include "game/world_type.h"
 
 #include <algorithm>
 #include <array>
@@ -115,6 +116,7 @@
 #include <functional>
 #include <iterator>
 #include <list>
+#include <locale>
 #include <memory>
 #include <ranges>
 #include <ret_val.h>
@@ -873,6 +875,16 @@ static effect_data load_effect_data( const JsonObject &e )
     }
 }
 
+void consume_drug_iuse::finalize( const itype_id &my_item_type )
+{
+    for( const auto &[effect, addiction] : addiction_type_too_much ) {
+        if( !addiction_type_id( addiction ).is_valid() ) {
+            debugmsg( "Item %s has unknown addiction type \"%s\" in addiction_type_too_much",
+                      my_item_type.str(), addiction );
+        }
+    }
+}
+
 void consume_drug_iuse::load( const JsonObject &obj )
 {
     obj.read( "activation_message", activation_message );
@@ -1037,7 +1049,7 @@ int consume_drug_iuse::use( player &p, item &it, bool, const tripoint_bub_ms & )
                 if( id.obj() == eff.id.obj() ) {
                     if( p.get_effect_dur( id ) > time_duration::from_minutes( too_much_threshold ) *
                         ( p.addiction_level(
-                              addiction_type( attm_addiction_type ) ) + 1 ) ) {
+                              addiction_type_id( attm_addiction_type ) ) + 1 ) ) {
                         p.add_msg_if_player( m_bad, _( "Ugh, too much %s… you feel nasty." ), attm_addiction_type );
                         break;
                     }
@@ -1253,7 +1265,9 @@ int place_monster_iuse::use( player &p, item &it, bool, const tripoint_bub_ms &p
     mtype_id spawn_id = mtypeid;
 
     int diff_mod = 1;
-    bool place_random = place_randomly;
+    // Thrown and dropped items are active.
+    // Place their monster next to `pos` without asking for a direction.
+    auto place_random = place_randomly || it.is_active();
     // ugly hack, sorry
     if( it.has_var( "place_monster_override" ) ) {
         spawn_id = mtype_id( it.get_var( "place_monster_override" ) );
@@ -1481,6 +1495,15 @@ void deploy_furn_actor::info( const item &, std::vector<iteminfo> &dump ) const
 void deploy_furn_actor::load( const JsonObject &obj )
 {
     furn_type = furn_str_id( obj.get_string( "furn_type" ) );
+}
+
+auto deploy_furn_actor::can_use( const Character &, const item &it, bool,
+                                 const tripoint_bub_ms & ) const -> ret_val<bool>
+{
+    if( it.is_container() && !it.is_container_empty() ) {
+        return ret_val<bool>::make_failure( _( "Empty the %s first." ), it.tname() );
+    }
+    return ret_val<bool>::make_success();
 }
 
 int deploy_furn_actor::use( player &p, item &it, bool t, const tripoint_bub_ms &pos ) const
@@ -2381,7 +2404,7 @@ std::unique_ptr<iuse_actor> fireweapon_off_actor::clone() const
     return std::make_unique<fireweapon_off_actor>( *this );
 }
 
-int fireweapon_off_actor::use( player &p, item &it, bool t, const tripoint_bub_ms & ) const
+int fireweapon_off_actor::use( player &p, item &it, bool t, const tripoint_bub_ms &pos ) const
 {
     if( t ) {
         return 0;
@@ -2396,7 +2419,7 @@ int fireweapon_off_actor::use( player &p, item &it, bool t, const tripoint_bub_m
     if( rng( 0, 10 ) - it.damage_level( 4 ) > success_chance && !p.is_underwater() ) {
         if( noise > 0 ) {
             sound_event se;
-            se.origin = p.bub_pos();
+            se.origin = pos;
             se.volume = noise;
             se.category = sounds::sound_t::combat;
             se.description = _( success_message );
@@ -2436,10 +2459,12 @@ ret_val<bool> fireweapon_off_actor::can_use( const Character &p, const item &it,
 
 void fireweapon_on_actor::load( const JsonObject &obj )
 {
+    held_message                    = obj.get_string( "held_message", "hsss" );
     noise_message                   = obj.get_string( "noise_message", "hsss" );
     voluntary_extinguish_message    = obj.get_string( "voluntary_extinguish_message" );
     charges_extinguish_message      = obj.get_string( "charges_extinguish_message" );
     water_extinguish_message        = obj.get_string( "water_extinguish_message" );
+    noise_variant                   = obj.get_string( "noise_variant", "default" );
     noise                           = obj.get_int( "noise", 0 );
     noise_chance                    = obj.get_int( "noise_chance", 1 );
     auto_extinguish_chance          = obj.get_int( "auto_extinguish_chance", 0 );
@@ -2453,7 +2478,7 @@ std::unique_ptr<iuse_actor> fireweapon_on_actor::clone() const
     return std::make_unique<fireweapon_on_actor>( *this );
 }
 
-int fireweapon_on_actor::use( player &p, item &it, bool t, const tripoint_bub_ms & ) const
+int fireweapon_on_actor::use( player &p, item &it, bool t, const tripoint_bub_ms &pos ) const
 {
     bool extinguish = true;
     if( it.charges == 0 ) {
@@ -2481,17 +2506,19 @@ int fireweapon_on_actor::use( player &p, item &it, bool t, const tripoint_bub_ms
     } else if( one_in( noise_chance ) ) {
         if( noise > 0 ) {
             sound_event se;
-            se.origin = p.bub_pos();
+            se.origin = pos;
             se.volume = noise;
-            se.category = sounds::sound_t::combat;
+            se.category = sounds::sound_t::activity;
             se.description = _( noise_message );
+            se.id = "tool";
+            se.variant = noise_variant;
             se.from_player = p.is_avatar();
             se.from_npc = !se.from_player;
             se.faction = p.get_faction()->id;
             se.monfaction = p.get_faction()->mon_faction;
             sounds::sound( se );
         }
-        p.add_msg_if_player( _( noise_message ) );
+        p.add_msg_if_player( _( held_message ) );
     }
 
     return it.type->charges_to_use();
@@ -2513,7 +2540,7 @@ std::unique_ptr<iuse_actor> manualnoise_actor::clone() const
     return std::make_unique<manualnoise_actor>( *this );
 }
 
-int manualnoise_actor::use( player &p, item &it, bool t, const tripoint_bub_ms & ) const
+int manualnoise_actor::use( player &p, item &it, bool t, const tripoint_bub_ms &pos ) const
 {
     if( t ) {
         return 0;
@@ -2528,7 +2555,7 @@ int manualnoise_actor::use( player &p, item &it, bool t, const tripoint_bub_ms &
         p.moves -= moves;
         if( noise > 0 ) {
             sound_event se;
-            se.origin = p.bub_pos();
+            se.origin = pos;
             se.volume = noise;
             se.category = sounds::sound_t::activity;
             se.description = noise_message.empty() ? _( "Hsss" ) : _( noise_message );
@@ -2555,6 +2582,45 @@ ret_val<bool> manualnoise_actor::can_use( const Character &, const item &it, boo
     }
 
     return ret_val<bool>::make_success();
+}
+
+void passivenoise_actor::load( const JsonObject &obj )
+{
+    held_message                    = obj.get_string( "held_message", "hsss" );
+    noise_message                   = obj.get_string( "noise_message", "hsss" );
+    noise_variant                   = obj.get_string( "noise_variant", "default" );
+    noise                           = obj.get_int( "noise", 0 );
+    noise_chance                    = obj.get_int( "noise_chance", 1 );
+}
+
+std::unique_ptr<iuse_actor> passivenoise_actor::clone() const
+{
+    return std::make_unique<passivenoise_actor>( *this );
+}
+
+int passivenoise_actor::use( player &p, item &it, bool t, const tripoint_bub_ms &pos ) const
+{
+    // Make noise over time or force when used
+    if( ( t && one_in( noise_chance ) ) || !t ) {
+        if( noise > 0 ) {
+            sound_event se;
+            se.origin = pos;
+            se.volume = noise;
+            se.category = sounds::sound_t::activity;
+            se.description = _( noise_message );
+            se.id = "tool";
+            se.variant = noise_variant;
+            se.from_player = p.is_avatar();
+            se.from_npc = !se.from_player;
+            se.faction = p.get_faction()->id;
+            se.monfaction = p.get_faction()->mon_faction;
+            sounds::sound( se );
+        }
+        if( p.has_item( it ) ) {
+            p.add_msg_if_player( _( held_message ) );
+        }
+    }
+    return 0;
 }
 
 std::unique_ptr<iuse_actor> musical_instrument_actor::clone() const
@@ -5073,22 +5139,11 @@ int gps_device_actor::use( player &p, item &it, bool, const tripoint_bub_ms & ) 
         "swamp", "stream", "stream_corner", "stream_end", "river_center", "river_shore", "river_bank", "deep_water", "shallow_water"
     };
 
-    // Build list of matching terrain IDs whose display name matches the query
-    std::vector<std::string> matching_ids;
-    for( const oter_t &oter : overmap_terrains::get_all() ) {
-        // get_name() returns the human‐readable display name
-        if( lcmatch( oter.get_name(), query ) ) {
-            matching_ids.push_back( oter.get_mapgen_id() );
-        }
-    }
-
     // Configure search to look only for those matching IDs
     omt_find_params params{};
     params.search_range = { 0, radius };
     params.types.clear();
-    for( const auto &id_str : matching_ids ) {
-        params.types.emplace_back( id_str, ot_match_type::type );
-    }
+    params.types.emplace_back( query, ot_match_type::contains );
     for( const std::string &nt : natural_terrains ) {
         params.exclude_types.emplace_back( nt, ot_match_type::type );
     }
@@ -5351,13 +5406,13 @@ int sew_advanced_actor::use( player &p, item &it, bool, const tripoint_bub_ms & 
 
         bool enab = false;
         std::string prompt;
-        // TODO: Fix for UTF-8 strings
-        // TODO: find other places where this is used and make a global function for all
-        static const auto tolower = []( std::string t ) {
-            if( !t.empty() ) {
-                t.front() = std::tolower( t.front() );
+        const auto tolower = []( std::string t ) {
+            if( t.empty() ) {
+                return t;
             }
-            return t;
+            auto text = utf8_to_wstr( _( t ) );
+            text.front() = std::tolower( text.front(), std::locale() );
+            return wstr_to_utf8( text );
         };
         const bool already_resized = mod.has_flag( flag_resized_large ) ||
                                      mod.has_flag( flag_resized_small );
@@ -5661,7 +5716,8 @@ auto cloning_syringe_iuse::use( player &p, item &it, bool /*t*/,
                           m->in_species( species_SKELETON );
     if( m->has_flag( MF_CANT_CLONE ) || in_bad_species ) {
         add_msg( m_info,
-                 _( "The %s emits two error beeps.  This creature can't provide a valid sample." ) );
+                 _( "The %s emits two error beeps.  This creature can't provide a valid sample." ),
+                 it.display_name() );
         return 0;
     }
 
@@ -5675,6 +5731,8 @@ auto cloning_syringe_iuse::use( player &p, item &it, bool /*t*/,
 
     const mtype_id &id = m->type->id;
     const std::string id_str = id.str();
+
+    p.set_knows_creature_type( id );
 
     add_msg( m_good, _( "The %s beeps softly.  You successfully gathered a sample from the %s!" ),
              it.display_name(), m->name() );
@@ -5690,12 +5748,12 @@ auto cloning_syringe_iuse::use( player &p, item &it, bool /*t*/,
                 progress++;
                 sample->set_var( "specimen_sample_progress", std::to_string( progress ) );
                 sample->erase_var( "DIGITAL_FILE_ID" );
-                add_msg( m_info, "Progress: %d/%d for genome sample.", progress, size );
+                add_msg( m_info, _( "Progress: %d/%d for genome sample." ), progress, size );
                 if( progress == size ) {
-                    add_msg( m_good, "Sample is complete." );
+                    add_msg( m_good, _( "Sample is complete." ) );
                 }
             } else {
-                add_msg( "Sample is already complete." );
+                add_msg( _( "Sample is already complete." ) );
             }
 
             return charges_to_use;
@@ -5712,9 +5770,9 @@ auto cloning_syringe_iuse::use( player &p, item &it, bool /*t*/,
     destination->put_in( std::move( sample ) );
 
     if( size > 1 ) {
-        add_msg( m_info, "Progress: 1/%d for genome sample.", size );
+        add_msg( m_info, _( "Progress: 1/%d for genome sample." ), size );
     } else {
-        add_msg( m_good, "Sample is complete." );
+        add_msg( m_good, _( "Sample is complete." ) );
     }
 
     return charges_to_use;
@@ -5771,9 +5829,9 @@ auto dna_editor_iuse::use( player &p, item &it, bool /*t*/,
 
     uilist menu;
     menu.text = string_format( _( "What to do with the %s?" ), selected_sample->display_name() );
-    menu.addentry( 0, true, 'e', "Examine sample" );
+    menu.addentry( 0, true, 'e', _( "Examine sample" ) );
     menu.addentry( 1, p.has_charges( itype_mutagen, 1 ) &&
-                   p.has_charges( itype_biomaterial, 1 ), 'i', "Research upgrade" );
+                   p.has_charges( itype_biomaterial, 1 ), 'i', _( "Research upgrade" ) );
     auto storage = digital_genome_storage( p );
     std::erase_if( storage, [&selected_sample]( const auto * media ) {
         return std::ranges::any_of( media->contents.all_items_top(), [&selected_sample](
@@ -5782,7 +5840,7 @@ auto dna_editor_iuse::use( player &p, item &it, bool /*t*/,
         } );
     } );
     menu.addentry( 2, !storage.empty(), 'c', _( "Copy sample file" ) );
-    menu.addentry( 3, p.has_charges( itype_biomaterial, 1 ), 'p', "Produce DNA" );
+    menu.addentry( 3, p.has_charges( itype_biomaterial, 1 ), 'p', _( "Produce DNA" ) );
     menu.query();
     if( menu.ret < 0 ) {
         return 0;
@@ -5798,7 +5856,7 @@ auto dna_editor_iuse::use( player &p, item &it, bool /*t*/,
 
         popup(
             _( "Examination Results:\n\nSample Name: %s\nSize Class: %s\nWeight: %.0fkg\nVolume: %.0fl" ),
-            selected_sample->get_var( "specimen_name" ),
+            cloning_utils::specimen_name( specimen_id, selected_sample->get_var( "specimen_name" ) ),
             size_str,
             static_cast<double>( to_kilogram( newmon.get_weight() ) ),
             static_cast<double>( to_liter( newmon.get_volume() ) )
@@ -5814,7 +5872,7 @@ auto dna_editor_iuse::use( player &p, item &it, bool /*t*/,
         const auto mons = upgrade_group.obj().monsters;
 
         if( mons.empty() ) {
-            popup( "A message pops up on the genome editor indicating there are no further mutations possible for this sample." );
+            popup( _( "A message pops up on the genome editor indicating there are no further mutations possible for this sample." ) );
             return 0;
         }
 
@@ -5849,7 +5907,7 @@ auto dna_editor_iuse::use( player &p, item &it, bool /*t*/,
 
         // chance of failure when converting DNA
         if( rng( 1, 100 ) < 80 ) {
-            add_msg( m_bad, "The research produced no result." );
+            add_msg( m_bad, _( "The research produced no result." ) );
             return charges_to_use;
         }
 
@@ -5870,7 +5928,9 @@ auto dna_editor_iuse::use( player &p, item &it, bool /*t*/,
     } else if( menu.ret == 3 ) {
         p.use_charges( itype_biomaterial, 1 );
         const std::string msg = string_format( _( "You produce a unit of %s DNA." ),
-                                               selected_sample->get_var( "specimen_name" ) );
+                                               cloning_utils::specimen_name(
+                                                       mtype_id( selected_sample->get_var( "specimen_sample" ) ),
+                                                       selected_sample->get_var( "specimen_name" ) ) );
         add_msg( msg );
 
         detached_ptr<item> dna = item::spawn( itype_id( "dna" ), calendar::turn, 1 );
@@ -6430,7 +6490,7 @@ int train_skill_actor::use( player &p, item &i, bool, const tripoint_bub_ms & ) 
         return 0;
     }
 
-    p.add_msg_if_player( training_msg );
+    p.add_msg_if_player( _( training_msg ) );
     // using metadata is the easiest way to transfer this over to the activity handler and also allow it to function as furniture
     p.set_value( "training_iuse_skill", training_skill );
     p.set_value( "training_iuse_skill_xp", std::to_string( training_skill_xp ) );
@@ -7477,10 +7537,10 @@ int iuse_pocket_dimension::use( player &p, item &it, bool, const tripoint_bub_ms
         return true;
     }
     // If pocket is not initialized, initialize it on first use
-    if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ||
+    if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ||
         !it.pocket_dim->pocket_info->is_initialized ) {
         initialize_pocket( it );
-        if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ||
+        if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ||
             !it.pocket_dim->pocket_info->is_initialized ) {
             p.add_msg_if_player( m_bad, _( "Failed to initialize the pocket dimension." ) );
             return 0;
@@ -7515,7 +7575,7 @@ ret_val<bool> iuse_pocket_dimension::can_use( const Character &, const item &it,
         return ret_val<bool>::make_failure( _( "The %s doesn't have enough charges." ), it.tname() );
     }
     // Temporary pocket: refuse entry if the pocket has expired.
-    if( it.pocket_dim.has_value() && it.pocket_dim->pocket_info.has_value() ) {
+    if( it.pocket_dim && it.pocket_dim->pocket_info.has_value() ) {
         const auto &pd = *it.pocket_dim->pocket_info;
         if( pd.lifetime.has_value() && pd.last_player_exit.has_value() ) {
             if( *pd.last_player_exit + *pd.lifetime < calendar::turn ) {
@@ -7605,7 +7665,7 @@ void iuse_pocket_dimension::initialize_pocket( item &it ) const
     }
     pocket_data.bounds.boundary_overmap_terrain = oter_str_id( "pd_border" );
 
-    it.pocket_dim = pd;
+    it.pocket_dim = cata::make_value<dimension_info>( pd );
 }
 
 // Helper function to find a safe, passable position near the target
@@ -7633,7 +7693,7 @@ static tripoint_bub_ms find_safe_spawn( const tripoint_bub_ms &target )
 
 void iuse_pocket_dimension::enter_pocket( player &p, item &it ) const
 {
-    if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ) {
+    if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ) {
         return;
     }
     auto &dim_info = *it.pocket_dim;
@@ -7805,7 +7865,7 @@ auto iuse_portal_link::use( player &p, item &it, bool, const tripoint_bub_ms & )
 
 void iuse_pocket_dimension::exit_pocket( player &p, item &it ) const
 {
-    if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ) {
+    if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ) {
         return;
     }
     auto &pd = *it.pocket_dim->pocket_info;

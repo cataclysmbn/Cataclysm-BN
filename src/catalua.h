@@ -2,7 +2,7 @@
 
 #include "calendar.h"
 #include "character.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 #include <memory>
 #include <filesystem>
@@ -10,6 +10,7 @@
 
 class lua_monster_callback_actor;
 class Item_factory;
+class item;
 class map;
 class mapgen_constructor;
 class player;
@@ -49,6 +50,24 @@ void run_on_game_save_hooks( lua_state &state );
 void run_on_every_x_hooks( lua_state &state );
 auto run_lua_examine( const std::string &callback_id, player &who,
                       const tripoint_bub_ms &pos ) -> void;
+struct lua_harvest_options {
+    /// Name in `game.harvest_functions` (without the "lua:" prefix).
+    std::string callback_id;
+    player &who;
+    const tripoint_bub_ms &pos;
+    item &seed;
+    /// True when a farm-zone activity harvests the plant.
+    bool from_activity = false;
+};
+/// The callback replaces the hardcoded harvest and must replace the grown
+/// plant furniture.
+auto run_lua_harvest( const lua_harvest_options &opts ) -> void;
+auto run_lua_addiction_withdrawal( const std::string &callback_id, Character &who,
+                                   const addiction &add ) -> void;
+/// Runs the `on_construction_complete` hooks, then `on_complete` from
+/// `game.construction_functions[id]` if it is set for this construction.
+auto run_lua_construction_complete( const construction_id &built, Character &who,
+                                    const tripoint_abs_ms &pos ) -> void;
 auto get_lua_activity_on_finish( const player_activity &act ) -> std::string;
 auto get_lua_activity_on_turn( const player_activity &act ) -> std::string;
 auto run_lua_activity_callback( const std::string &callback_id, player &who,
@@ -63,6 +82,8 @@ void run_on_mapgen_postprocess_hooks( lua_state &state, mapgen_constructor &m,
 struct mapgen_hook_batch_item {
     tripoint_abs_omt omt_pos;
     time_point when;
+    /// The hooks of this tile draw from an engine with this seed.
+    unsigned int seed;
 };
 
 /**

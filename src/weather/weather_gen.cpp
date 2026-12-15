@@ -1,24 +1,26 @@
 #include "weather_gen.h"
 
-#include "assign.h"
 #include "cached_options.h"
 #include "cata_utility.h"
 #include "fstream_utils.h"
 #include "game_constants.h"
-#include "generic_factory.h"
 #include "generic_readers.h"
 #include "json.h"
+#include "math/point.h"
+#include "math/rng_seed.h"
+#include "math/simplexnoise.h"
 #include "math_defines.h"
-#include "point.h"
-#include "rng.h"
-#include "simplexnoise.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
 #include "weather.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
+#include <functional>
 #include <numeric>
 #include <ostream>
-#include <random>
 #include <string>
 
 namespace {
@@ -26,13 +28,84 @@ constexpr double tau = M_PI * 2;
 // Out of 24 hours
 constexpr double coldest_hour = 5;
 
-generic_factory<weather_pattern> weather_pattern_factory("weather pattern");
-generic_factory<weather_generator> base_weather_factory("base weather");
+generic_factory<weather_pattern> weather_pattern_factory("Weather Patterns", "weather_pattern");
+generic_factory<weather_generator> base_weather_factory("Base Weather", "base_weather");
+
+/// Random factors of the wind formula in get_weather().
+struct wind_draws {
+    int base_mult;
+    int peaks;
+    int season_mult;
+};
+
+/// Input of get_wind_draws().
+struct wind_draw_options {
+    /// World seed.
+    unsigned seed;
+    /// Any time in the hour to draw for.
+    time_point time;
+    /// `base_wind_distrib_peaks` of the base weather.
+    int max_peaks;
+};
+
+/// Draws the random factors of the wind formula for one hour.
+/// Use it in place of the global RNG, so that the random factors change only once per hour and
+/// other RNG calls do not change them. The result depends only on the seed and the hour. The global
+/// RNG is not read or changed.
+/// `base_mult` and `season_mult` are 1 or 2. `peaks` is from the smaller to the larger of 9 and
+/// `max_peaks`, both included.
+/// Example: with `.max_peaks = 100`, `.time` at `turn_zero + 1_hours` and at
+/// `turn_zero + 119_minutes` give the same draws, and `peaks` is from 9 to 100.
+auto get_wind_draws(const wind_draw_options& opts) -> wind_draws {
+    const auto hour = static_cast<std::uint64_t>(
+        to_hours<std::int64_t>(opts.time - calendar::turn_zero));
+    const auto h = splitmix64((std::uint64_t{opts.seed} << 32) ^ hour);
+    const auto lo = std::min(9, opts.max_peaks);
+    const auto hi = std::max(9, opts.max_peaks);
+    return {
+        .base_mult = 1 + static_cast<int>(h & 1),
+        .peaks = lo + static_cast<int>((h >> 2) % static_cast<std::uint64_t>(hi - lo + 1)),
+        .season_mult = 1 + static_cast<int>((h >> 1) & 1),
+    };
+}
+
+/// Input of wind_direction_at().
+struct wind_direction_options {
+    /// World seed.
+    unsigned seed;
+    /// Any time in the block to draw for.
+    time_point time;
+    season_type season;
+};
+
+/// Chances of the 16 wind directions, 22.5 degrees apart, in each season. The index is
+/// `season_type`.
+constexpr auto wind_direction_weights = std::array<std::array<int, 16>, NUM_SEASONS>{{
+    {3, 3, 5, 8, 11, 10, 5, 2, 5, 6, 6, 5, 8, 10, 8, 6},
+    {3, 4, 4, 8, 8, 9, 8, 3, 7, 8, 10, 7, 7, 7, 5, 3},
+    {4, 6, 6, 7, 6, 5, 4, 3, 5, 6, 8, 8, 10, 10, 8, 5},
+    {5, 3, 2, 3, 2, 2, 2, 2, 4, 6, 10, 8, 12, 19, 13, 9},
+}};
+
+/// Draws the wind direction in degrees for a block of 6 hours, from the options only. Use it in
+/// place of the global RNG, so that other RNG calls leave the direction alone. Returns 0 for a
+/// season outside the four.
+/// Example: the same direction for `.time` at `turn_zero + 6_hours` and at `turn_zero + 11_hours`.
+auto wind_direction_at(const wind_direction_options& opts) -> int {
+    if (opts.season < 0 || opts.season >= NUM_SEASONS) { return 0; }
+    const auto hours = to_hours<std::int64_t>(opts.time - calendar::turn_zero);
+    const auto block = static_cast<std::uint64_t>(hours / 6);
+    const auto& weights = wind_direction_weights[opts.season];
+    const auto total = std::ranges::fold_left(weights, 0, std::plus{});
+    auto pick = static_cast<int>(
+        splitmix64(splitmix64(opts.seed) + block) % static_cast<std::uint64_t>(total));
+    auto index = 0;
+    while (pick >= weights[index]) { pick -= weights[index++]; }
+    return static_cast<int>(index * 22.5);
+}
 } // namespace
 
 weather_generator::weather_generator() = default;
-// TODO: Remove this disgusting static variable!
-int weather_generator::current_winddir = 1000;
 
 template <> bool string_id<weather_pattern>::is_valid() const {
     return weather_pattern_factory.is_valid(*this);
@@ -102,7 +175,7 @@ static auto apply_weather_patterns(
         result.pattern_values[pattern.id] = value;
         result.humidity += pattern.humidity_mod * value;
         result.pressure += pattern.pressure_mod * value;
-        result.windpower += pattern.windpower_mod * value;
+        result.windpower += units::to_kmh(pattern.windpower_mod) * value;
         result.temperature += units::multiply_any_unit(pattern.temperature_mod, value);
         if (pattern.acidic && value >= pattern.active_threshold) { result.acidic = true; }
     }
@@ -190,26 +263,16 @@ auto weather_generator::get_weather(
     double P = base_pressure + raw_noise_4d(x, y, z, modSEED + 211) * 10 * (cgyf + 2);
 
     // Wind power
+    const auto d = get_wind_draws({.seed = seed, .time = t, .max_peaks = base_wind_distrib_peaks});
     W = std::max(
         0,
         static_cast<int>(
-            base_wind * rng(1, 2) / std::pow((P + W) / 1014.78, rng(9, base_wind_distrib_peaks))
-            + -cgyf / base_wind_season_variation * rng(1, 2)));
-    // Initial static variable
-    if (current_winddir == 1000) {
-        current_winddir = get_wind_direction(season);
-        current_winddir = convert_winddir(current_winddir);
-    } else {
-        // When wind strength is low, wind direction is more variable
-        bool changedir = one_in(W * 2160);
-        if (changedir) {
-            current_winddir = get_wind_direction(season);
-            current_winddir = convert_winddir(current_winddir);
-        }
-    }
-    std::string wind_desc = get_wind_desc(W);
+            units::to_kmh(base_wind) * d.base_mult / std::pow((P + W) / 1014.78, d.peaks)
+            + -cgyf * 1.6 / base_wind_season_variation * d.season_mult));
+    const auto wind_desc = get_wind_desc(units::from_kmh(W));
     const double acid_content = base_acid * A;
-    auto result = w_point{T, H, P, W, wind_desc, current_winddir, acid_content >= 1.0, {}};
+    const auto direction = wind_direction_at({.seed = seed, .time = t, .season = season});
+    auto result = w_point{T, H, P, W, wind_desc, direction, acid_content >= 1.0, {}};
     apply_weather_patterns(*this, common, result);
     result.humidity = std::clamp(result.humidity, 0.0, 100.0);
     result.windpower = std::max(0.0, result.windpower);
@@ -235,8 +298,7 @@ auto weather_generator::forecast_priority(const weather_type_id& w) const -> int
 }
 
 auto weather_generator::choose_representative_weather(
-    const std::map<weather_type_id, int>& sample_counts) const
-    -> const weather_type_id& { // *NOPAD*
+    const std::map<weather_type_id, int>& sample_counts) const -> const weather_type_id& {
     if (sample_counts.empty()) { return get_default_weather(); }
 
     namespace ranges = std::ranges;
@@ -271,7 +333,8 @@ auto weather_generator::get_weather_conditions(const w_point& w) const -> const 
             wrequires.temperature_max > units::to_fahrenheit(w.temperature)
             && wrequires.temperature_min < units::to_fahrenheit(w.temperature);
         bool test_windspeed =
-            wrequires.windpower_max > w.windpower && wrequires.windpower_min < w.windpower;
+            wrequires.windpower_max > units::from_kmh(w.windpower)
+            && wrequires.windpower_min < units::from_kmh(w.windpower);
         bool test_acidic = !wrequires.acidic || w.acidic;
         const bool test_patterns = std::ranges::all_of(
             wrequires.required_weather_patterns,
@@ -298,36 +361,6 @@ auto weather_generator::get_weather_conditions(const w_point& w) const -> const 
         current_conditions = &type;
     }
     return current_conditions->obj().id;
-}
-
-auto weather_generator::get_wind_direction(const season_type season) const -> int {
-    cata_default_random_engine& wind_dir_gen = rng_get_engine();
-    // Assign chance to angle direction
-    if (season == SPRING) {
-        std::discrete_distribution<int>
-            distribution{3, 3, 5, 8, 11, 10, 5, 2, 5, 6, 6, 5, 8, 10, 8, 6};
-        return distribution(wind_dir_gen);
-    } else if (season == SUMMER) {
-        std::discrete_distribution<int>
-            distribution{3, 4, 4, 8, 8, 9, 8, 3, 7, 8, 10, 7, 7, 7, 5, 3};
-        return distribution(wind_dir_gen);
-    } else if (season == AUTUMN) {
-        std::discrete_distribution<int>
-            distribution{4, 6, 6, 7, 6, 5, 4, 3, 5, 6, 8, 8, 10, 10, 8, 5};
-        return distribution(wind_dir_gen);
-    } else if (season == WINTER) {
-        std::discrete_distribution<int>
-            distribution{5, 3, 2, 3, 2, 2, 2, 2, 4, 6, 10, 8, 12, 19, 13, 9};
-        return distribution(wind_dir_gen);
-    } else {
-        return 0;
-    }
-}
-
-auto weather_generator::convert_winddir(const int inputdir) const -> int {
-    // Convert from discrete distribution output to angle
-    float finputdir = inputdir * 22.5;
-    return static_cast<int>(finputdir);
 }
 
 auto weather_generator::get_water_temperature(
@@ -372,7 +405,7 @@ void weather_generator::test_weather(unsigned seed = 1000) const {
         "weather.output",
         [&](std::ostream& testfile) {
             testfile << "|;year;season;day;hour;minute;temperature(F);humidity(%);pressure(mB);"
-                        "weatherdesc;windspeed(mph);winddirection"
+                        "weatherdesc;windspeed(km/h);winddirection"
                      << '\n';
 
             const time_point begin = calendar::turn;
@@ -424,7 +457,7 @@ auto weather_pattern::load(const JsonObject& jo, const std::string& /*src*/) -> 
     optional(jo, was_loaded, "offset", offset, 0.0);
     optional(jo, was_loaded, "humidity_mod", humidity_mod, 0.0);
     optional(jo, was_loaded, "pressure_mod", pressure_mod, 0.0);
-    optional(jo, was_loaded, "windpower_mod", windpower_mod, 0.0);
+    optional(jo, was_loaded, "windpower_mod", windpower_mod, speed_reader(), units::speed{});
     assign(jo, "temperature_mod", temperature_mod);
     optional(jo, was_loaded, "active_threshold", active_threshold, 0.0);
     optional(jo, was_loaded, "acidic", acidic, false);
@@ -476,7 +509,7 @@ auto weather_generator::load(const JsonObject& jo, const std::string& /*src*/) -
     optional(jo, was_loaded, "base_humidity", base_humidity, 50.0);
     optional(jo, was_loaded, "base_pressure", base_pressure, 0.0);
     optional(jo, was_loaded, "base_acid", base_acid, 0.0);
-    optional(jo, was_loaded, "base_wind", base_wind, 0.0);
+    optional(jo, was_loaded, "base_wind", base_wind, speed_reader(), units::speed{});
     optional(jo, was_loaded, "base_wind_distrib_peaks", base_wind_distrib_peaks, 0);
     optional(jo, was_loaded, "base_wind_season_variation", base_wind_season_variation, 0);
 
@@ -514,26 +547,6 @@ const weather_pattern& weather_patterns::get(const weather_pattern_id& id) {
     return weather_pattern_factory.obj(id);
 }
 
-void weather_patterns::load(const JsonObject& jo, const std::string& src) {
-    weather_pattern_factory.load(jo, src);
-}
-
-void weather_patterns::finalize_all() { weather_pattern_factory.finalize(); }
-
-void weather_patterns::reset() { weather_pattern_factory.reset(); }
-
-void weather_patterns::check_consistency() { weather_pattern_factory.check(); }
-
 const weather_generator& base_weathers::get(const base_weather_id& id) {
     return base_weather_factory.obj(id);
 }
-
-void base_weathers::load(const JsonObject& jo, const std::string& src) {
-    base_weather_factory.load(jo, src);
-}
-
-void base_weathers::finalize_all() { base_weather_factory.finalize(); }
-
-void base_weathers::reset() { base_weather_factory.reset(); }
-
-void base_weathers::check_consistency() { base_weather_factory.check(); }

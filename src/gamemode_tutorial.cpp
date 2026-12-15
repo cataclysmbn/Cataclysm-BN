@@ -17,7 +17,7 @@
 #include "overmap/overmap.h"
 #include "overmap/overmapbuffer.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "profession.h"
 #include "scent_map.h"
 #include "text_snippets.h"

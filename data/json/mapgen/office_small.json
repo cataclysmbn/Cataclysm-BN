@@ -130,8 +130,16 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { "%": "t_brick_wall", ">": "t_ladder_down", "+": "t_door_c", "*": "t_concrete" },
+      "terrain": {
+        "%": "t_brick_wall",
+        ">": "t_ladder_down",
+        ".": "t_flat_roof",
+        " ": "t_open_air",
+        "-": "t_gutter",
+        "5": "t_gutter_drop",
+        "+": "t_door_c",
+        "*": "t_concrete"
+      },
       "nested": {
         "U": { "chunks": [ "roof_2x2_infrastructure" ] },
         "M": { "chunks": [ "roof_2x2_infrastructure_1" ] },

@@ -16,7 +16,7 @@
 #endif
 
 #include "cached_options.h"
-#include "cata_libintl.h"
+#include "utils/cata_libintl.h"
 #include "catacharset.h"
 #include "debug.h"
 #include "filesystem.h"
@@ -25,8 +25,8 @@
 #include "mod_manager.h"
 #include "name.h"
 #include "options.h"
-#include "path_info.h"
-#include "string_utils.h"
+#include "utils/path_info.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui.h"
 #include "ui_manager.h"

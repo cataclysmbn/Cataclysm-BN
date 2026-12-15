@@ -6,8 +6,9 @@
 #include "overmapbuffer.h"
 #include "thread_pool.h"
 
+#include <algorithm>
 #include <functional>
-#include <future>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <ranges>
@@ -37,7 +38,7 @@ public:
     overmapbuffer_registry(const overmapbuffer_registry&) = delete;
     auto operator=(const overmapbuffer_registry&) -> overmapbuffer_registry& = delete;
 
-    auto get(const dimension_id& dim_id) -> overmapbuffer& { // *NOPAD*
+    auto get(const dimension_id& dim_id) -> overmapbuffer& {
         auto it = buffers_.find(dim_id);
         if (it == buffers_.end()) {
             auto buf = std::make_unique<overmapbuffer>();
@@ -58,9 +59,7 @@ public:
         for (auto& kv : buffers_) { fn(kv.first, *kv.second); }
     }
 
-    auto primary() -> overmapbuffer& { // *NOPAD*
-        return get(primary_dimension_id());
-    }
+    auto primary() -> overmapbuffer& { return get(primary_dimension_id()); }
 
 private:
     std::map<dimension_id, std::unique_ptr<overmapbuffer>> buffers_;
@@ -96,18 +95,19 @@ dimension_id g_active_dimension_id; // default "" = overworld (primary)
 auto get_active_overmapbuffer() -> overmapbuffer& { return registry().get(g_active_dimension_id); }
 
 auto save_all_overmapbuffers() -> void {
-    // Each dimension writes to a distinct subdirectory, so concurrent saves
-    // have no file-level contention.  Each overmapbuffer::save() holds its own
-    // read-lock; no cross-dimension mutex contention.  No global state is read
-    // at worker-thread execution time.
-    std::vector<std::future<void>> futures;
-    futures.reserve(8); // most games have at most a handful of dimensions
-
-    for_each_overmapbuffer([&futures](const dimension_id& dim_id, overmapbuffer& buf) {
-        futures.push_back(get_thread_pool().submit_returning([dim_id, &buf]() {
-            buf.save(dim_id);
-        }));
+    // Save the overmaps of all dimensions in one parallel_for, so that dimensions with one
+    // overmap each also save in parallel. Each overmap writes to its own files.
+    struct dimension_overmap {
+        dimension_id dim_id;
+        overmap* om;
+    };
+    auto loaded = std::vector<dimension_overmap>{};
+    for_each_overmapbuffer([&](const dimension_id& dim_id, overmapbuffer& buf) {
+        std::ranges::transform(buf.loaded_overmaps(), std::back_inserter(loaded), [&](overmap* om) {
+            return dimension_overmap{.dim_id = dim_id, .om = om};
+        });
     });
-
-    std::ranges::for_each(futures, [](auto& f) { f.get(); });
+    parallel_for(0, static_cast<int>(loaded.size()), [&](int i) {
+        loaded[i].om->save(loaded[i].dim_id);
+    });
 }

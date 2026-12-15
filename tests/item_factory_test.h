@@ -5,7 +5,7 @@
 #include "json.h"
 
 namespace item_factory_test {
-const std::string TEST_ITEM_JSON_FILENAME = "tests/data/item_factory.json";
+const auto TEST_ITEM_JSON_FILENAME = std::string("tests/data/item_factory.jsonc");
 
 const std::string BASE_MEMBER_IS_STRING = "base_member_is_string";
 const std::string BASE_MEMBER_IS_ARRAY = "base_member_is_array";
@@ -22,5 +22,5 @@ const std::string USE_ACTION = "use_action";
 const std::string BASE_IUSE_ID = "CAMERA";
 const std::string TEST_IUSE_ID = "RPGDIE";
 
-auto get_item(Item_factory& test_factory, const std::string& name) -> const itype*; // *NOPAD*
+auto get_item(Item_factory& test_factory, const std::string& name) -> const itype*;
 } // namespace item_factory_test

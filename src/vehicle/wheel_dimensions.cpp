@@ -2,8 +2,8 @@
 
 #include "json.h"
 #include "options.h"
-#include "string_formatter.h"
 #include "translations.h"
+#include "utils/string_formatter.h"
 
 #include <cmath>
 #include <locale>

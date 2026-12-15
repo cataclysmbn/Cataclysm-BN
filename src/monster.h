@@ -14,21 +14,21 @@
 #include <utility>
 #include <vector>
 
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "character_id.h"
 #include "color.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "effect.h"
 #include "enums.h"
 #include "item.h"
-#include "location_ptr.h"
+#include "game/location_ptr.h"
 #include "location_vector.h"
 #include "pldata.h"
 #include "coordinates.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 #include "units.h"
 #include "value_ptr.h"
@@ -49,6 +49,10 @@ class player;
 struct dealt_projectile_attack;
 struct pathfinding_settings;
 struct trap;
+namespace food_lure
+{
+struct lure_tile;
+} // namespace food_lure
 
 template<typename T>
 class detached_ptr;
@@ -131,6 +135,10 @@ class monster : public Creature, public location_visitable<monster>
         int get_upgrade_time() const;
         void allow_upgrade();
         void try_upgrade( bool pin_time );
+        /// Sets the day on which the next upgrade is due. A negative day rolls a new date from today.
+        void set_upgrade_time( int day );
+        /// Freezes or unfreezes upgrades. Types without an upgrade path stay frozen.
+        void set_upgrades_enabled( bool enabled );
         /// Check if monster is ready to reproduce and do so if possible, refreshing baby timer.
         void try_reproduce();
         /// Immediatly spawn an offspring without mutating baby timer.
@@ -261,30 +269,36 @@ class monster : public Creature, public location_visitable<monster>
          * If a pointer is null, compute_plan() falls back to the live collections
          * or faction map — safe only on the main thread.
          */
-        /// faction id → raw monster pointers; avoids weak_ptr_fast::lock() on workers.
-        using faction_snap_t = std::unordered_map<mfaction_id, std::vector<monster *>>;
-        /// faction id → list of faction ids that are hostile to it (pre-filtered per tick).
-        using hostile_fac_map_t = std::unordered_map<mfaction_id, std::vector<mfaction_id>>;
+        /// faction id → raw monster pointers; avoids weak_ptr_fast::lock() on workers. Ordered by id,
+        /// because monster plans walk it and `std::unordered_map` order differs between standard
+        /// libraries.
+        using faction_snap_t = std::map<mfaction_id, std::vector<monster *>>;
+        /// faction id → list of faction ids that are hostile to it (pre-filtered per tick). Ordered
+        /// by id for the same reason as @ref faction_snap_t.
+        using hostile_fac_map_t = std::map<mfaction_id, std::vector<mfaction_id>>;
         struct compute_plan_context {
             const std::vector<monster *> *monsters;
             const std::vector<npc *> *npcs;
             const faction_snap_t *faction_snap;
             const hostile_fac_map_t *hostile_fac_map;
+            /// Lure food tiles; when null, compute_plan() scans the map itself (main thread only).
+            const std::vector<food_lure::lure_tile> *lure_tiles;
             constexpr compute_plan_context() noexcept
                 : monsters( nullptr ), npcs( nullptr ), faction_snap( nullptr ),
-                  hostile_fac_map( nullptr ) {}
+                  hostile_fac_map( nullptr ), lure_tiles( nullptr ) {}
             constexpr compute_plan_context( const std::vector<monster *> *m,
                                             const std::vector<npc *> *n,
                                             const faction_snap_t *fs,
-                                            const hostile_fac_map_t *hfm )
-            noexcept : monsters( m ), npcs( n ), faction_snap( fs ), hostile_fac_map( hfm ) {}
+                                            const hostile_fac_map_t *hfm,
+                                            const std::vector<food_lure::lure_tile> *lt = nullptr )
+            noexcept : monsters( m ), npcs( n ), faction_snap( fs ), hostile_fac_map( hfm ),
+                lure_tiles( lt ) {}
         };
 
         /**
          * Pure planning pass: reads game state and returns a fully-described
-         * plan without mutating *this.  Safe to call from a worker thread once
-         * P-5 (thread-local RNG), P-6 (vision cache mutex), and ctx snapshots
-         * are in place.
+         * plan without mutating *this.  Safe to call from a worker thread with
+         * ctx snapshots.  It draws from this thread's engine, see compute_monster_plans().
          */
         monster_plan_t compute_plan( const compute_plan_context &ctx = compute_plan_context{} ) const;
         /**
@@ -632,6 +646,13 @@ class monster : public Creature, public location_visitable<monster>
         // TEMP VALUES
         tripoint_bub_ms wander_pos; // Wander destination - Just try to move in that direction
         int wandf;           // Urge to wander - Increased by sound, decrements each move
+        // Whether the last plan aimed the monster at food.  Not persisted; a loaded monster finds
+        // its food again on its next search turn.
+        bool heading_to_food = false;
+        /// Number the creature tracker gave the monster when it added it. Not saved: a load
+        /// numbers monsters again in load order. Use it in place of the address to spread work
+        /// over turns.
+        int spawn_order = 0;
 
         // LOD-1 scheduling: game turn on which this monster next enters the
         // move loop.  Default 0 → eligible immediately on first turn after
@@ -756,6 +777,11 @@ class monster : public Creature, public location_visitable<monster>
 
         std::pair<PathfindingSettings, RouteSettings> get_pathfinding_pair() const override;
 
+        /// Legacy pathfinding settings with `avoid_sharp`/`avoid_traps` derived from
+        /// MF_AVOID_DANGER_1/2 using the same gating `will_move_to()` applies to single
+        /// steps, so a planned route goes around tiles the monster would refuse to enter.
+        auto get_legacy_pathfinding_settings_avoiding_hazards() const -> pathfinding_settings;
+
         // Discard the cached movement path so the monster replans on its next turn.
         void clear_path() {
             path.clear();
@@ -846,6 +872,8 @@ class monster : public Creature, public location_visitable<monster>
         int next_upgrade_time();
         bool upgrades;
         int upgrade_time;
+        /// Stops an evolution hook from starting a second upgrade of the same monster.
+        bool is_upgrading = false;
         bool reproduces;
         std::optional<time_point> baby_timer;
         time_point udder_timer;

@@ -122,8 +122,13 @@ local wash_mode = {
 
 ---@param mode string
 ---@return string
-local get_mode_label =
-  function(mode) return mode == wash_mode.bath and locale.gettext("bath") or locale.gettext("shower") end
+local get_activity_label =
+  function(mode) return mode == wash_mode.bath and locale.pgettext("washing activity", "bath") or locale.pgettext("washing activity", "shower") end
+
+---@param mode string
+---@return string
+local get_fixture_label =
+  function(mode) return mode == wash_mode.bath and locale.gettext("bathtub") or locale.gettext("shower") end
 
 ---@param mode string
 ---@return string
@@ -156,7 +161,7 @@ local ensure_player_on_fixture = function(opts)
   local user_pos = opts.user:get_pos_ms()
   if user_pos == opts.pos then return true end
 
-  local mode_label = get_mode_label(opts.mode)
+  local mode_label = get_fixture_label(opts.mode)
   gapi.add_msg(MsgType.info, string.format(locale.gettext("You need to stand on the %s tile to use it."), mode_label))
   return false
 end
@@ -305,7 +310,7 @@ local build_water_failure_message = function(opts)
   return string.format(
     locale.gettext("Need %.1f L of water for a %s, currently: %.1f L clean / %.1f L regular."),
     needed_liters,
-    get_mode_label(opts.context.mode),
+    get_activity_label(opts.context.mode),
     clean_liters,
     dirty_liters
   )
@@ -316,7 +321,7 @@ end
 local build_bloody_room_message = function(opts)
   return string.format(
     locale.gettext("This %s is too bloody to use.  Blood covers %d tile(s).  Clean it first."),
-    get_mode_label(opts.context.mode),
+    get_fixture_label(opts.context.mode),
     opts.context.bloody_tile_count
   )
 end
@@ -339,7 +344,7 @@ local clean_bloody_room = function(opts)
 
   gapi.add_msg(
     MsgType.good,
-    string.format(locale.gettext("You clean the blood from the %s."), get_mode_label(opts.context.mode))
+    string.format(locale.gettext("You clean the blood from the %s."), get_fixture_label(opts.context.mode))
   )
   return true
 end
@@ -366,7 +371,7 @@ local get_choice_label = function(opts)
   local label = string.format(
     locale.gettext("Take a %s%s"),
     get_temperature_adjective(opts.choice.is_warm, opts.context.is_cold_weather),
-    get_mode_label(opts.context.mode)
+    get_activity_label(opts.context.mode)
   )
   if opts.choice.use_hygiene then label = string.format(locale.gettext("%s and cleanse yourself"), label) end
   return label
@@ -397,7 +402,7 @@ local start_wash_activity = function(opts)
           string.format(
             locale.gettext("Need %d power for a warm %s, currently: %d."),
             opts.context.mode_data.power_cost,
-            get_mode_label(opts.context.mode),
+            get_activity_label(opts.context.mode),
             available_power
           )
         )
@@ -418,7 +423,7 @@ local start_wash_activity = function(opts)
           string.format(
             locale.gettext("Need an electric grid with %d power for a warm %s, currently: no grid."),
             opts.context.mode_data.power_cost,
-            get_mode_label(opts.context.mode)
+            get_activity_label(opts.context.mode)
           )
         )
         return false
@@ -430,7 +435,7 @@ local start_wash_activity = function(opts)
           string.format(
             locale.gettext("Need %d power for a warm %s, currently: %d."),
             opts.context.mode_data.power_cost,
-            get_mode_label(opts.context.mode),
+            get_activity_label(opts.context.mode),
             grid:get_resource()
           )
         )
@@ -492,12 +497,12 @@ local start_wash_activity = function(opts)
 
   local adjective = get_temperature_adjective(opts.is_warm, opts.context.is_cold_weather)
   local message =
-    string.format(locale.gettext("You start taking a %s%s."), adjective, get_mode_label(opts.context.mode))
+    string.format(locale.gettext("You start taking a %s%s."), adjective, get_activity_label(opts.context.mode))
   if opts.use_hygiene and cleaner_label ~= "" then
     message = string.format(
       locale.gettext("You start taking a %s%s with %s."),
       adjective,
-      get_mode_label(opts.context.mode),
+      get_activity_label(opts.context.mode),
       cleaner_label
     )
   end
@@ -599,7 +604,7 @@ plumbing.finish_wash = function(params)
   local used_hygiene = data.used_hygiene == true
   local is_cold_wash = data.is_cold_wash == true
   local cleaner_label = data.cleaner_label or ""
-  local mode_label = get_mode_label(mode)
+  local mode_label = get_activity_label(mode)
 
   local base_morale_type = mode == wash_mode.bath and morale_bath or morale_shower
   local morale_duration = TimeDuration.from_hours(mode_data.morale_duration_hours)

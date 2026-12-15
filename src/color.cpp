@@ -14,13 +14,14 @@
 #include "input.h"
 #include "json.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
+#include "utils/path_info.h"
+#include "math/point.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "ui.h"
 #include "ui_manager.h"
+#include "utils/json_files.h"
 
 void nc_color::serialize( JsonOut &jsout ) const
 {
@@ -912,7 +913,7 @@ void color_manager::show_gui()
             finalize(); // Need to recalculate caches
 
         } else if( action == "LOAD_TEMPLATE" ) {
-            auto vFiles = get_files_from_path( ".json", PATH_INFO::color_templates(), false, true );
+            auto vFiles = get_json_files( PATH_INFO::color_templates(), false );
 
             if( !vFiles.empty() ) {
                 uilist ui_templates;

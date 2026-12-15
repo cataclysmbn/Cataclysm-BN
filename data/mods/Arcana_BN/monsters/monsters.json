@@ -366,7 +366,7 @@
     "death_function": [ "MELT" ],
     "death_drops": {  },
     "extend": { "flags": [ "PATH_AVOID_DANGER_2", "PRIORITIZE_TARGETS", "PET_HARNESSABLE", "CANT_CLONE" ] },
-    "delete": { "upgrades": { "half_life": 8, "into": "mon_zombie_brute" } }
+    "upgrades": false
   },
   {
     "id": "mon_jabberwock_summoned",
@@ -483,7 +483,7 @@
     "death_function": [ "MELT" ],
     "death_drops": {  },
     "extend": { "flags": [ "PATH_AVOID_DANGER_2", "PRIORITIZE_TARGETS", "PET_HARNESSABLE", "CANT_CLONE" ] },
-    "delete": { "upgrades": { "half_life": 15, "into": "mon_skeleton_hulk" } }
+    "upgrades": false
   },
   {
     "id": "mon_vortex_summoned",
@@ -1133,6 +1133,7 @@
   {
     "id": "mon_feral_summoner",
     "type": "MONSTER",
+    "categories": [ "FERAL" ],
     "name": { "str": "maddened wanderer" },
     "description": "Torn robes cover a shuffling human form, still breathing despite its zombie-like unsteadiness.  Gripped by raving madness, a strange aura gathers around it as it clutches a tarnished silver talisman.",
     "default_faction": "cult",

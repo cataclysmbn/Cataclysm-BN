@@ -3,7 +3,7 @@
 #include "enums.h"
 #include "map/mapdata.h"
 #include "memory_fast.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id.h"
 #include "weather/weather_gen.h"
 #include "weighted_list.h"

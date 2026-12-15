@@ -1,11 +1,11 @@
 #pragma once
 
-#include "bodypart.h" // body_part::num_bp
+#include "game/bodypart.h" // body_part::num_bp
 #include "calendar.h"
 #include "catalua_type_operators.h"
 #include "color.h" // nc_color
 #include "coordinates.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "data_vars.h"
 #include "enums.h" // point
 #include "explosion.h"
@@ -13,15 +13,16 @@
 #include "hsv_color.h"
 #include "iuse.h" // use_function
 #include "map/mapdata.h"
-#include "pldata.h" // add_type
-#include "shape.h"
-#include "stomach.h"
+#include "pldata.h" // addiction
+#include "math/shape.h"
+#include "item/stomach.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
 #include "value_ptr.h"
 
 #include <array>
+#include <climits>
 #include <iosfwd>
 #include <map>
 #include <memory>
@@ -118,7 +119,6 @@ struct islot_tool {
     int charge_factor = 1;
     int charges_per_use = 0;
     int turns_per_charge = 0;
-    int turns_active = 0;
     int power_draw = 0;
     int ups_eff_mult = 1;
     int ups_recharge_rate = 5;
@@ -153,7 +153,7 @@ struct islot_comestible {
         int addict = 0;
 
         /** effects of addiction */
-        add_type add = add_type::NONE;
+        addiction_type_id add;
 
         /** stimulant effect */
         int stim = 0;
@@ -355,7 +355,7 @@ struct islot_pet_armor {
      */
     units::volume storage = 0_ml;
     /**
-     * The maximum volume a pet can be and wear this armor
+     * The maximum volume a pet can be and wear this armor (exclusive)
      */
     units::volume max_vol = 0_ml;
     /**
@@ -860,6 +860,15 @@ struct islot_seed {
      * Terrain tag required to plant the seed.
      */
     std::string required_terrain_flag = "PLANTABLE";
+    /**
+     * Optional Lua callback (prefixed "lua:") that fully replaces the hardcoded
+     * harvest behavior when a plant grown from this seed is harvested.
+     */
+    std::string harvest_action;
+    /// Flags copied from the planted item to harvested fruits and seeds, excluding byproducts.
+    std::vector<flag_id> harvest_inherit_flags;
+    /// Copy the planted item's poison value to harvested fruits and seeds.
+    bool harvest_inherit_poison = false;
     islot_seed() = default;
 
     /**
@@ -914,7 +923,10 @@ class islot_milling
 
 struct attack_statblock {
     int to_hit = 0;
+    int min_range = 0;
+    int max_range = INT_MAX;
     damage_instance damage;
+    skill_id melee_skill() const;
 };
 
 struct itype {

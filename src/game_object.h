@@ -3,7 +3,7 @@
 #include <utility>
 
 #include "coordinates.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "safe_reference.h"
 
 class location_inventory;
@@ -27,9 +27,12 @@ class game_object
         friend location_visitable<location_inventory>;
         template<typename U>
         friend void ::std::swap( location_vector<U> &, location_vector<U> & ) noexcept ;
-    protected:
         location<T> *saved_loc = nullptr;
         location<T> *loc = nullptr;
+
+    protected:
+        /// Returns the object's location. Inside an attempt_detach() callback, returns the old location.
+        auto current_location() const -> location<T> * { return loc ? loc : saved_loc; } // *NOPAD*
 
         game_object() = default;
 

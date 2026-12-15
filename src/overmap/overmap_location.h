@@ -27,12 +27,3 @@ private:
     std::vector<oter_type_str_id> terrains;
     std::vector<std::string> flags;
 };
-
-namespace overmap_locations {
-
-void load(const JsonObject& jo, const std::string& src);
-void check_consistency();
-void reset();
-void finalize();
-
-} // namespace overmap_locations

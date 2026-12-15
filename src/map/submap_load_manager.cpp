@@ -10,9 +10,10 @@
 #include "mapbuffer_registry.h"
 #include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/point.h"
 #include "overmap/omdata.h"
-#include "point.h"
 #include "profile.h"
+#include "replay/replay.h"
 #include "thread_pool.h"
 
 #include <algorithm>
@@ -445,7 +446,10 @@ auto submap_load_manager::start_lazy_omt_job(const omt_key& key) -> lazy_omt_sta
     auto& mb = MAPBUFFER_REGISTRY.get(key.first);
     if (is_omt_zlevel_loaded(mb, key.second)) { return {}; }
 
-    if (get_thread_pool().num_workers() == 0 || is_any_omt_zlevel_loaded(mb, key.second)) {
+    // During a replay, load on this thread. A worker can read the turn while this thread advances
+    // it, so the map could get the turn before or after.
+    if (get_thread_pool().num_workers() == 0 || replay::active()
+        || is_any_omt_zlevel_loaded(mb, key.second)) {
         auto result = load_lazy_omt_zlevel_data(
             mb, key.second,
             {
@@ -464,7 +468,7 @@ auto submap_load_manager::start_lazy_omt_job(const omt_key& key) -> lazy_omt_sta
         const auto terrain_type = get_overmapbuffer(key.first).ter(key.second);
         const auto mapgen_id = terrain_type->get_mapgen_id();
         if (mapgen_id_has_direct_lua_generator(mapgen_id)) {
-            const auto selected_mapgen = pick_mapgen_func(mapgen_id);
+            const auto selected_mapgen = pick_mapgen_func_at(key.first, key.second);
             if (mapgen_function_needs_main_thread(selected_mapgen)) {
                 auto result = load_lazy_omt_zlevel_data(
                     mb, key.second,
@@ -745,8 +749,10 @@ void submap_load_manager::drain_lazy_loads() {
     if (generated) { run_deferred_mapgen_hooks_and_omt_post_passes(generated_omt_columns); }
 }
 
-auto submap_load_manager::update(const bool defer_lazy_border_work) -> void {
+auto submap_load_manager::update(bool defer_lazy_border_work) -> void {
     ZoneScoped;
+    // A replay loads map borders in the turn as curses does, so both clients make the same map.
+    defer_lazy_border_work = defer_lazy_border_work && !replay::active();
 
     if (lazy_border_work_deferred_) {
         if (!has_lazy_border_work_pending()) {

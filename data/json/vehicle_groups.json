@@ -9,6 +9,7 @@
       [ "car_hatch", 1000 ],
       [ "electric_car", 300 ],
       [ "electric_sedan", 300 ],
+      [ "hydrogen_sedan", 75 ],
       [ "car_sports", 300 ],
       [ "car_sports_electric", 60 ],
       [ "suv", 800 ],
@@ -102,7 +103,7 @@
   {
     "type": "vehicle_group",
     "id": "lake_boats",
-    "//": "Various boats that might have been abandoned out on the open water.  ~25% small craft, 25% larger commercial boats, 25% police/military, and 25% novelty/replica craft.",
+    "//": "Various boats that might have been abandoned out on the open water.  ~25% small craft, 25% larger commercial boats, 25% police/military, and 25% novelty/replica craft, plus navigation buoys.",
     "vehicles": [
       [ "canoe", 75 ],
       [ "kayak", 25 ],
@@ -126,7 +127,8 @@
       [ "DUKW", 75 ],
       [ "floatplane_small", 25 ],
       [ "hovercraft_motor_single", 25 ],
-      [ "CG_cutter_25mm", 25 ]
+      [ "CG_cutter_25mm", 25 ],
+      [ "buoy_navigation", 100 ]
     ]
   },
   {
@@ -173,11 +175,28 @@
     "id": "boats_medium",
     "//": "Medium-size boats suitable for docks and marinas.",
     "vehicles": [
-      [ "boat_motor_single", 750 ],
+      [ "boat_motor_single", 500 ],
+      [ "fishing_boat", 150 ],
+      [ "scuba_boat", 100 ],
       [ "boat_motor_police", 75 ],
       [ "CG_patrol_boat", 25 ],
-      [ "DUKW", 50 ],
+      [ "boat_motor_smuggler", 25 ],
+      [ "DUKW", 75 ],
       [ "hovercraft_motor_single", 50 ]
+    ]
+  },
+  {
+    "type": "vehicle_group",
+    "id": "boats_bandit",
+    "//": "Used at bandit island docks, excludes police boats and has higher odds of spawning smuggling boats.",
+    "vehicles": [
+      [ "boat_motor_single", 500 ],
+      [ "fishing_boat", 150 ],
+      [ "scuba_boat", 100 ],
+      [ "boat_motor_smuggler", 100 ],
+      [ "DUKW", 75 ],
+      [ "hovercraft_motor_single", 50 ],
+      [ "CG_patrol_boat", 25 ]
     ]
   },
   {
@@ -196,6 +215,7 @@
       [ "car_hatch", 3500 ],
       [ "electric_car", 800 ],
       [ "electric_sedan", 800 ],
+      [ "hydrogen_sedan", 200 ],
       [ "car_sports", 500 ],
       [ "suv", 1000 ],
       [ "suv_electric", 300 ],
@@ -234,6 +254,7 @@
       [ "car_hatch", 1000 ],
       [ "electric_car", 300 ],
       [ "electric_sedan", 300 ],
+      [ "hydrogen_sedan", 75 ],
       [ "car_sports", 1000 ],
       [ "car_sports_electric", 300 ],
       [ "pickup", 480 ],
@@ -316,6 +337,7 @@
       [ "car_mini", 250 ],
       [ "electric_car", 400 ],
       [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "beetle", 300 ],
       [ "muscle_car", 300 ],
       [ "car_sports", 100 ],
@@ -354,6 +376,7 @@
       [ "car_mini", 250 ],
       [ "electric_car", 400 ],
       [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "beetle", 300 ],
       [ "muscle_car", 300 ],
       [ "car_sports", 100 ],
@@ -445,6 +468,7 @@
       [ "car_hatch", 500 ],
       [ "electric_car", 600 ],
       [ "electric_sedan", 600 ],
+      [ "hydrogen_sedan", 150 ],
       [ "hippie_van", 675 ],
       [ "hippie_van_electric", 75 ],
       [ "golf_cart", 300 ],
@@ -502,6 +526,7 @@
       [ "car_racing_electric", 1 ],
       [ "electric_car", 14 ],
       [ "electric_sedan", 14 ],
+      [ "hydrogen_sedan", 4 ],
       [ "engine_crane", 15 ],
       [ "hippie_van_electric", 5 ],
       [ "portable_generator", 10 ],
@@ -643,6 +668,7 @@
       [ "car_chassis", 2000 ],
       [ "electric_car", 400 ],
       [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "car_sports", 400 ],
       [ "car_sports_electric", 100 ],
       [ "car_racing_electric", 5 ],
@@ -707,6 +733,7 @@
       [ "car_anmlcmpt", 150 ],
       [ "electric_car", 100 ],
       [ "electric_sedan", 100 ],
+      [ "hydrogen_sedan", 25 ],
       [ "suv", 800 ],
       [ "suv_electric", 100 ],
       [ "suv_electric_rack", 100 ],
@@ -765,6 +792,7 @@
       [ "car_anmlcmpt", 150 ],
       [ "electric_car", 600 ],
       [ "electric_sedan", 600 ],
+      [ "hydrogen_sedan", 150 ],
       [ "hippie_van", 675 ],
       [ "hippie_van_electric", 75 ],
       [ "camper_van", 150 ],
@@ -926,6 +954,7 @@
     "vehicles": [
       [ "electric_car", 100 ],
       [ "electric_sedan", 100 ],
+      [ "hydrogen_sedan", 25 ],
       [ "suv_electric", 70 ],
       [ "rara_x", 40 ],
       [ "motorcycle_plane", 20 ],
@@ -989,6 +1018,7 @@
       [ "car_hatch", 1000 ],
       [ "electric_car", 400 ],
       [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "suv", 800 ],
       [ "suv_electric", 200 ],
       [ "car_mini", 400 ],
@@ -1036,6 +1066,7 @@
       [ "car_anmlcmpt", 150 ],
       [ "electric_car", 600 ],
       [ "electric_sedan", 600 ],
+      [ "hydrogen_sedan", 150 ],
       [ "hippie_van", 675 ],
       [ "hippie_van_electric", 75 ],
       [ "camper_van", 150 ],
@@ -1072,6 +1103,7 @@
       [ "car_hatch", 500 ],
       [ "electric_car", 400 ],
       [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "suv", 800 ],
       [ "suv_electric", 200 ],
       [ "car_mini", 400 ],
@@ -1116,6 +1148,7 @@
       [ "car_hatch", 1000 ],
       [ "electric_car", 400 ],
       [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "suv", 800 ],
       [ "suv_electric", 200 ],
       [ "car_mini", 400 ],
@@ -1147,6 +1180,7 @@
       [ "car_hatch", 1000 ],
       [ "electric_car", 400 ],
       [ "electric_sedan", 400 ],
+      [ "hydrogen_sedan", 100 ],
       [ "car_mini", 250 ],
       [ "suv", 800 ],
       [ "suv_electric", 200 ],
@@ -1171,6 +1205,7 @@
       [ "sedan", 500 ],
       [ "electric_car", 100 ],
       [ "electric_sedan", 100 ],
+      [ "hydrogen_sedan", 25 ],
       [ "car_sports", 300 ],
       [ "car_sports_electric", 300 ],
       [ "suv", 500 ],
@@ -1208,6 +1243,7 @@
       [ "sedan", 500 ],
       [ "electric_car", 100 ],
       [ "electric_sedan", 100 ],
+      [ "hydrogen_sedan", 25 ],
       [ "car_sports", 300 ],
       [ "car_sports_electric", 300 ],
       [ "suv", 500 ],
@@ -1329,5 +1365,19 @@
     "id": "airport_hangar_aircraft_group",
     "//": "WARNING: These are massive and designed for the commercial airports special 6 OMT spawn hanger",
     "vehicles": [ [ "commercial_airliner", 5 ], [ "minijet", 30 ], [ "commercial_airliner_cargo", 20 ] ]
+  },
+  {
+    "id": "bandit_helis",
+    "type": "vehicle_group",
+    "//": "small helis excluding medevac, chance of stolen military helis",
+    "vehicles": [
+      [ "SmallFlier1", 200 ],
+      [ "SmallFlier2", 200 ],
+      [ "SmallFlier3", 200 ],
+      [ "2seater2", 200 ],
+      [ "helicopter_gyro", 100 ],
+      [ "helicopter_apache_1a", 50 ],
+      [ "helicopter_blackhawk_3a", 50 ]
+    ]
   }
 ]

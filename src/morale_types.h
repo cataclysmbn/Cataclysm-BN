@@ -30,10 +30,6 @@ class morale_type_data
         void load( const JsonObject &jo, const std::string &src );
         void check() const;
 
-        static void load_type( const JsonObject &jo, const std::string &src );
-        static void check_all();
-        static void reset();
-
         LUA_TYPE_OPS( morale_type_data, id );
 };
 
@@ -69,6 +65,7 @@ extern const morale_type MORALE_ANTIFRUIT;
 extern const morale_type MORALE_LACTOSE;
 extern const morale_type MORALE_ANTIJUNK;
 extern const morale_type MORALE_ANTIWHEAT;
+extern const morale_type MORALE_ANTINUT;
 extern const morale_type MORALE_SWEETTOOTH;
 extern const morale_type MORALE_NO_DIGEST;
 extern const morale_type MORALE_WET;

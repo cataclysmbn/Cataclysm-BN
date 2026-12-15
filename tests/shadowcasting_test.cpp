@@ -2,12 +2,12 @@
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "game_constants.h"
-#include "line.h" // For rl_dist.
 #include "map/lightmap.h"
+#include "math/line.h" // For rl_dist.
+#include "math/shadowcasting.h"
 #include "rng.h"
-#include "shadowcasting.h"
 #include "state_helpers.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <array>

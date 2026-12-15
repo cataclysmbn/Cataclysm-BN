@@ -15,7 +15,7 @@
 #include "options.h"
 #include "recipe.h"
 #include "rng.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 
 // TODO: a map, for Barry's sake make this a map.

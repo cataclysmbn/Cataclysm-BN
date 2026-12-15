@@ -5,7 +5,7 @@
 #include <memory>
 
 #include "coordinates.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "type_id.h"
 
 template<typename T>

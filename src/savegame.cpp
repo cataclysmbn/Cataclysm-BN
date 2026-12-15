@@ -1,4 +1,4 @@
-#include "achievement.h"
+#include "event/achievement.h"
 #include "avatar.h"
 #include "calendar.h"
 #include "cata_io.h"
@@ -6,8 +6,8 @@
 #include "creature_tracker.h"
 #include "debug.h"
 #include "dimension_info.h"
-#include "drop_token.h"
-#include "enum_conversions.h"
+#include "item/drop_token.h"
+#include "utils/enum_conversions.h"
 #include "faction.h"
 #include "fluid_grid.h"
 #include "game.h" // IWYU pragma: associated
@@ -15,12 +15,13 @@
 #include "hash_utils.h"
 #include "int_id.h"
 #include "json.h"
-#include "kill_tracker.h"
+#include "event/kill_tracker.h"
 #include "map/map.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "mongroup.h"
 #include "monster.h"
+#include "monster_evolution/monster_evolution.h"
 #include "npc.h"
 #include "options.h"
 #include "output.h"
@@ -32,12 +33,12 @@
 #include "popup.h"
 #include "regional_settings.h"
 #include "scent_map.h"
-#include "stats_tracker.h"
-#include "string_id.h"
+#include "event/stats_tracker.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "ui_manager.h"
 #include "weather/weather.h"
-#include "world_type.h"
+#include "game/world_type.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -63,7 +64,7 @@ static const oter_str_id oter_omt_obsolete( "omt_obsolete" );
  * Changes that break backwards compatibility should bump this number, so the game can
  * load a legacy format loader.
  */
-const int savegame_version = 29;
+const auto savegame_version = 30;
 
 /*
  * This is a global set by detected version header in .sav, maps.txt, or overmap.
@@ -1408,6 +1409,10 @@ void game::unserialize_master( std::istream &fin )
                 jsin.read( *faction_manager_ptr );
             } else if( name == "seed" ) {
                 jsin.read( seed );
+            } else if( name == "map_rerolls" ) {
+                jsin.read( map_rerolls_ );
+            } else if( name == "evolution_day_offset" ) {
+                monster_evolution::set_day_offset( jsin.get_int() );
             } else if( name == "placed_unique_specials" ) {
                 get_overmapbuffer( current_dimension_id_ ).deserialize_placed_unique_specials( jsin );
             } else if( name == "weather" ) {
@@ -1482,6 +1487,8 @@ void game::serialize_master( std::ostream &fout )
 
         json.member( "factions", *faction_manager_ptr );
         json.member( "seed", seed );
+        json.member( "map_rerolls", map_rerolls_ );
+        json.member( "evolution_day_offset", monster_evolution::day_offset() );
 
         json.member( "weather" );
         json.start_object();

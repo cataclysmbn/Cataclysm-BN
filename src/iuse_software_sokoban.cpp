@@ -13,8 +13,8 @@
 #include "fstream_utils.h"
 #include "input.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
+#include "utils/path_info.h"
+#include "math/point.h"
 #include "translations.h"
 #include "ui_manager.h"
 

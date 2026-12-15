@@ -1,6 +1,6 @@
 #include "../src/map/map.h"
+#include "activity_handlers.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
@@ -8,11 +8,14 @@
 #include "character_id.h"
 #include "flag.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "item.h"
 #include "itype.h"
 #include "map_helpers.h"
+#include "monster.h"
 #include "morale_types.h"
 #include "player_helpers.h"
+#include "relic.h"
 #include "type_id.h"
 #include "value_ptr.h"
 
@@ -67,10 +70,7 @@ auto add_nearby_bionic_scanner_benchmark_items(
     return item_count;
 }
 
-auto add_bionic_scanner_benchmark_corpse(
-    map& here,
-    const tripoint_bub_ms& corpse_pos) -> item* // *NOPAD*
-{
+auto add_bionic_scanner_benchmark_corpse(map& here, const tripoint_bub_ms& corpse_pos) -> item* {
     auto corpse = item::make_corpse(mtype_id("mon_zombie_soldier"), calendar::turn, "");
     corpse->add_component(item::spawn("bio_power_storage", calendar::turn));
     auto* const corpse_ptr = corpse.get();
@@ -623,6 +623,72 @@ TEST_CASE("bionic_scanner_inside_worn_container_marks_corpse_stack", "[iuse][bio
         CHECK(corpse_ptr->has_flag(flag_CBM_SCANNED));
     }
     CHECK(scanner_ptr->ammo_remaining() == 90);
+}
+
+/// Checks that a UPS adds 5 charges to the empty light battery in `test_tool_without_ammo`.
+/// The tool type accepts no ammo, so the charges must go into the battery. A UPS gives at most
+/// `ups_recharge_rate` (5) charges per turn, so one item update with 500 UPS charges gives 5.
+TEST_CASE("recharges_battery_from_ups_in_tool_without_ammo_type", "[iuse][ups]") {
+    clear_avatar();
+    auto& you = get_avatar();
+    auto tool = item::spawn("test_tool_without_ammo", calendar::turn);
+    tool->put_in(item::spawn("light_battery_cell", calendar::turn));
+    tool->set_flag(flag_USE_UPS);
+    auto& tool_ref = you.i_add(std::move(tool));
+    you.i_add(item::spawn("UPS_off", calendar::turn, 500));
+
+    you.process_items();
+
+    CHECK(tool_ref.ammo_remaining() == 5);
+}
+
+/// Checks that a UPS adds 5 charges to the empty `test_tool_with_charges_without_ammo`, which
+/// holds 10. The tool type accepts no ammo, so the charges must go into the tool itself. Processes
+/// the items once with 500 charges in the UPS.
+TEST_CASE("recharges_own_charges_from_ups_in_tool_without_ammo_type", "[iuse][ups]") {
+    clear_avatar();
+    auto& you = get_avatar();
+    auto tool = item::spawn("test_tool_with_charges_without_ammo", calendar::turn);
+    tool->set_flag(flag_USE_UPS);
+    auto& tool_ref = you.i_add(std::move(tool));
+    you.i_add(item::spawn("UPS_off", calendar::turn, 500));
+
+    you.process_items();
+
+    CHECK(tool_ref.ammo_remaining() == 5);
+}
+
+/// Checks that a relic recharge of 2 charges goes into the empty light battery of
+/// `test_relic_tool_without_ammo`. The tool type accepts no ammo, so the charges must go into the
+/// battery. Runs the recharge once at 1 s, the recharge interval.
+TEST_CASE("relic_recharge_charges_battery_in_tool_without_ammo_type", "[iuse][relic]") {
+    const auto restore_turn = restore_on_out_of_scope<time_point>(calendar::turn);
+    calendar::turn = calendar::turn_zero + 1_seconds;
+    auto tool = item::spawn("test_relic_tool_without_ammo", calendar::turn);
+    tool->put_in(item::spawn("light_battery_cell", calendar::turn));
+
+    relic_funcs::process_recharge(*tool, nullptr);
+
+    CHECK(tool->ammo_remaining() == 2);
+}
+
+/// Checks that cranking `test_tool_without_ammo` adds 2 charges to its light battery.
+/// The tool type accepts no ammo, so the charges must go into the battery.
+/// Starts the crank activity, then runs one turn at 144 s, the charge interval.
+TEST_CASE("hand_crank_charges_battery_in_tool_without_ammo_type", "[iuse][activity]") {
+    const auto restore_turn = restore_on_out_of_scope<time_point>(calendar::turn);
+    clear_avatar();
+    auto& you = get_avatar();
+    auto tool = item::spawn("test_tool_without_ammo", calendar::turn);
+    tool->put_in(item::spawn("light_battery_cell", calendar::turn));
+    auto& tool_ref = you.i_add(std::move(tool));
+
+    tool_ref.type->invoke(you, tool_ref, you.bub_pos());
+    REQUIRE(you.activity);
+    calendar::turn = calendar::turn_zero + 144_seconds;
+    activity_handlers::hand_crank_do_turn(&*you.activity, &you);
+
+    CHECK(tool_ref.ammo_remaining() == 2);
 }
 
 TEST_CASE("eyedrops", "[iuse][eyedrops]") {
@@ -1192,4 +1258,69 @@ TEST_CASE("xanax", "[iuse][xanax]") {
         dummy.invoke_item(&xanax);
         CHECK(dummy.has_effect(efftype_id("took_xanax")));
     }
+}
+
+/// Checks that a worn scuba tank turns off when its air runs out.
+/// The tank starts on with 1 charge, and the avatar processes items for 200 turns, one turn or
+/// 100 turns per call (100 is like waiting). The tank must stay worn as its inactive version with
+/// no air and no extra environmental protection.
+TEST_CASE("empty_worn_scuba_tank_turns_off", "[iuse]") {
+    const auto id = GENERATE(as<std::string>{}, "small_scuba_tank", "scuba_tank");
+    const auto turns_per_call = GENERATE(1, 100);
+    CAPTURE(id, turns_per_call);
+    clear_avatar();
+    auto& you = get_avatar();
+    auto tank = item::spawn(id + "_on");
+    tank->charges = 1;
+    tank->activate();
+    you.wear_item(std::move(tank), false);
+    for (auto i = 0; i < 200 / turns_per_call; i++) { you.process_items(turns_per_call); }
+    REQUIRE(you.worn.size() == 1);
+    const auto& worn = *you.worn.front();
+    CHECK(worn.typeId() == itype_id(id));
+    CHECK_FALSE(worn.is_active());
+    CHECK(worn.ammo_remaining() == 0);
+    CHECK(worn.get_var("overwrite_env_resist", -1.0) == 0.0);
+}
+
+/// Checks that an active scuba tank turns off once when the avatar carries it without wearing it.
+/// Waiting processes items 100 turns per call, and each turn converted the tank again, from
+/// "scuba_tank_on" to "scuba_tank" to "scuba_t" (#5295). A tank that ran empty in the same call
+/// was deleted. The tank starts on with 10 or 0 charges and an environmental protection override
+/// of 1 in the inventory. It must end as one inactive tank of its off version with the override 0.
+TEST_CASE("carried_scuba_tank_turns_off", "[iuse]") {
+    const auto id = GENERATE(as<std::string>{}, "small_scuba_tank", "scuba_tank");
+    const auto charges = GENERATE(10, 0);
+    CAPTURE(id, charges);
+    clear_avatar();
+    auto& you = get_avatar();
+    auto tank = item::spawn(id + "_on");
+    tank->charges = charges;
+    tank->activate();
+    tank->set_var("overwrite_env_resist", 1);
+    you.i_add(std::move(tank));
+    you.process_items(100);
+    const auto tanks = you.items_with([&](const item& it) { return it.typeId() == itype_id(id); });
+    REQUIRE(tanks.size() == 1);
+    CHECK_FALSE(tanks.front()->is_active());
+    CHECK(tanks.front()->get_var("overwrite_env_resist", -1.0) == 0.0);
+}
+
+/// Checks the weight of a container that holds a captured monster with a bag.
+/// The monster wears a backpack and carries a rock. After contain_monster, the container must
+/// weigh the empty container plus the monster, the backpack and the rock.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/5874
+TEST_CASE("adds_captured_monster_bag_to_carrier_weight", "[iuse][monster]") {
+    clear_map();
+    auto& mon = spawn_test_monster("mon_test_bash", tripoint_bub_ms(30, 30, 0));
+    mon.set_storage_item(item::spawn("test_backpack"));
+    mon.add_item(item::spawn("test_rock"));
+    REQUIRE(mon.get_carried_weight() > 0_gram);
+    const auto mon_weight = mon.get_weight() + mon.get_carried_weight();
+    auto& carrier = *item::spawn_temporary("test_large_container");
+    const auto empty_weight = carrier.weight();
+
+    carrier.contain_monster(mon.bub_pos());
+
+    CHECK(carrier.weight() == empty_weight + mon_weight);
 }

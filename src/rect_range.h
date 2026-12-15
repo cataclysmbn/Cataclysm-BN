@@ -3,7 +3,7 @@
 #include <cassert>
 #include <ranges>
 
-#include "point.h"
+#include "math/point.h"
 
 // This is a template parameter, it's usually SDL_Rect, but that way the class
 // can be used without include any SDL header.

@@ -623,8 +623,9 @@
         "  wBGBw          wBGBw  ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
       "terrain": {
+        ">": "t_stairs_down",
+        " ": "t_open_air",
         ".": "t_floor",
         "x": "t_rock_wall_half",
         "w": "t_rock_wall",
@@ -632,10 +633,19 @@
         "D": "t_window_domestic",
         "B": "t_window_stained_blue",
         "_": "t_flat_roof",
-        ">": "t_stairs_down",
         "G": "t_window_stained_green"
       },
-      "furniture": { "m": "f_armchair", "h": "f_chair" },
+      "furniture": {
+        "m": "f_armchair",
+        "h": "f_chair",
+        "S": "f_sink",
+        "s": "f_sofa",
+        "t": "f_table",
+        "y": [ "f_indoor_plant_y", "f_indoor_plant" ],
+        "e": "f_oven",
+        "F": "f_fridge",
+        "c": "f_counter"
+      },
       "place_nested": [
         { "chunks": [ [ "church_3rdfloor_1_room_1", 50 ], [ "church_3rdfloor_1_room_2", 50 ] ], "x": [ 3, 3 ], "y": [ 18, 18 ] }
       ],
@@ -655,9 +665,16 @@
         "jt.ww",
         "BGBw "
       ],
-      "palettes": [ "roof_palette" ],
       "terrain": { ".": "t_floor", "w": "t_rock_wall", "B": "t_window_stained_blue", "G": "t_window_stained_green" },
-      "furniture": { "H": "f_bookcase", "K": "f_wardrobe", "m": "f_armchair", "j": "f_bed", "h": "f_chair" },
+      "furniture": {
+        "H": "f_bookcase",
+        "K": "f_wardrobe",
+        "m": "f_armchair",
+        "j": "f_bed",
+        "h": "f_chair",
+        "t": "f_table",
+        "y": [ "f_indoor_plant_y", "f_indoor_plant" ]
+      },
       "items": {
         "H": { "item": "novels", "chance": 30, "repeat": 3 },
         "K": { "item": "allclothes", "chance": 40, "repeat": 3 },
@@ -678,9 +695,16 @@
         "j..ww",
         "BGBw "
       ],
-      "palettes": [ "roof_palette" ],
       "terrain": { ".": "t_floor", "w": "t_rock_wall", "B": "t_window_stained_blue", "G": "t_window_stained_green" },
-      "furniture": { "H": "f_bookcase", "K": "f_wardrobe", "m": "f_armchair", "j": "f_bed", "h": "f_chair" },
+      "furniture": {
+        "H": "f_bookcase",
+        "K": "f_wardrobe",
+        "m": "f_armchair",
+        "j": "f_bed",
+        "h": "f_chair",
+        "t": "f_table",
+        "y": [ "f_indoor_plant_y", "f_indoor_plant" ]
+      },
       "items": {
         "H": { "item": "cleansing_flame_books", "chance": 50, "repeat": 3 },
         "K": [
@@ -1332,7 +1356,6 @@
     "om_terrain": [ "house_arcana_roof" ],
     "weight": 300,
     "object": {
-      "fill_ter": "t_open_air",
       "rows": [
         "                        ",
         " ---------              ",
@@ -1359,7 +1382,7 @@
         " -5-------------------- ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
+      "palettes": [ "arcana_roof_palette" ],
       "terrain": { ".": "t_shingle_flat_roof" }
     }
   },
@@ -1570,7 +1593,6 @@
     "om_terrain": [ "house_arcana_roof_2" ],
     "weight": 300,
     "object": {
-      "fill_ter": "t_open_air",
       "rows": [
         "                        ",
         "  -----------           ",
@@ -1597,7 +1619,7 @@
         " ---------------------- ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
+      "palettes": [ "arcana_roof_palette" ],
       "terrain": { ".": "t_shingle_flat_roof" }
     }
   },
@@ -2861,7 +2883,7 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
+      "palettes": [ "arcana_roof_palette" ],
       "terrain": { ".": "t_tar_flat_roof" }
     }
   },

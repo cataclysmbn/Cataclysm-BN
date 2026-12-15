@@ -55,9 +55,6 @@ struct quality {
 
     void load( const JsonObject &jo, const std::string &src );
 
-    static void reset();
-    static void load_static( const JsonObject &jo, const std::string &src );
-
     LUA_TYPE_OPS( quality, id );
 };
 

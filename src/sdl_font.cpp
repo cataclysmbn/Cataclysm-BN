@@ -2,7 +2,7 @@
 #include "sdl_font.h"
 #include "output.h"
 #include "platform_win.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "hsv_color.h"
 #include "sdl_utils.h"
 

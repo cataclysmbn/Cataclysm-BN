@@ -901,7 +901,6 @@
     "type": "mapgen",
     "method": "json",
     "nested_mapgen_id": "central_lab_mini_room_4x4",
-    "//": "Todo: add more variants to 4x4 rooms: small medical exam room with possible autodoc, small autoclave room with recycling utilities for implied corpse disposal",
     "object": {
       "mapgensize": [ 4, 4 ],
       "rows": [
@@ -912,6 +911,63 @@
       ],
       "palettes": [ "central_lab_palette" ],
       "items": { "s": { "item": "cleaning", "chance": 50, "repeat": 2 } },
+      "place_monster": [ { "group": "GROUP_CENTRAL_LAB", "x": [ 2, 3 ], "y": [ 2, 3 ], "chance": 50 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "central_lab_mini_room_4x4",
+    "object": {
+      "mapgensize": [ 4, 4 ],
+      "rows": [
+        "B   ",
+        "B   ",
+        "   e",
+        "ff h"
+      ],
+      "palettes": [ "central_lab_palette" ],
+      "items": { "B": { "item": "hospital_bed", "chance": 50 }, "e": { "item": "tools_medical", "chance": 50, "repeat": 2 } },
+      "place_monster": [ { "group": "GROUP_CENTRAL_LAB", "x": [ 2, 3 ], "y": [ 2, 3 ], "chance": 50 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "central_lab_mini_room_4x4",
+    "object": {
+      "mapgensize": [ 4, 4 ],
+      "rows": [
+        "    ",
+        " 12 ",
+        "    ",
+        "cccc"
+      ],
+      "palettes": [ "central_lab_palette" ],
+      "furniture": { "1": "f_autodoc", "2": "f_autodoc_couch" },
+      "items": { "c": { "item": "surgery", "chance": 50, "repeat": 2 } },
+      "place_monster": [ { "monster": "mon_broken_cyborg", "x": [ 2, 3 ], "y": [ 2, 3 ], "chance": 50 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "central_lab_mini_room_4x4",
+    "object": {
+      "mapgensize": [ 4, 4 ],
+      "rows": [
+        "4  c",
+        "3h c",
+        "    ",
+        "22 1"
+      ],
+      "palettes": [ "central_lab_palette" ],
+      "furniture": { "1": "f_autoclave", "2": "f_arc_furnace", "3": "f_scan_bed", "4": "f_surgical_laser" },
+      "items": {
+        "2": { "item": "lab_body_disposal", "chance": 100 },
+        "3": { "item": "lab_dissection_leftovers", "chance": 100 },
+        "c": { "item": "dissection", "chance": 50, "repeat": 2 }
+      },
       "place_monster": [ { "group": "GROUP_CENTRAL_LAB", "x": [ 2, 3 ], "y": [ 2, 3 ], "chance": 50 } ]
     }
   },
@@ -1008,7 +1064,6 @@
     "type": "mapgen",
     "method": "json",
     "nested_mapgen_id": "central_lab_mini_room_7x7",
-    "//": "Todo: add more variations of 7x7 rooms: generator room with potential electrical anomaly, small reinforced glass cell containing a random nether monster, mini-anomaly with dimensional fatigue/fire vent/lava",
     "object": {
       "mapgensize": [ 7, 7 ],
       "rows": [
@@ -1023,6 +1078,98 @@
       "palettes": [ "central_lab_palette" ],
       "terrain": { "|": "t_strconc_wall" },
       "place_monster": [ { "group": "GROUP_CENTRAL_LAB", "x": [ 1, 5 ], "y": [ 1, 5 ], "chance": 50 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "central_lab_mini_room_7x7",
+    "object": {
+      "mapgensize": [ 7, 7 ],
+      "rows": [
+        "u     u",
+        "       ",
+        " rr rr ",
+        "       ",
+        " 11211 ",
+        " 11 11 ",
+        "u     u"
+      ],
+      "palettes": [ "central_lab_palette" ],
+      "terrain": { "1": "t_generator_broken", "2": "t_machinery_electronic" },
+      "items": { "r": { "item": "tools_electronics", "chance": 25, "repeat": 2 } },
+      "place_nested": [
+        { "chunks": [ [ "null", 75 ], [ "central_lab_generator_anomaly_1x1", 25 ] ], "x": [ 1, 2 ], "y": [ 4, 5 ] },
+        { "chunks": [ [ "null", 75 ], [ "central_lab_generator_anomaly_1x1", 25 ] ], "x": [ 4, 5 ], "y": [ 4, 5 ] }
+      ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "central_lab_generator_anomaly_1x1",
+    "//": "Replaces a generator with metal wreckage and an electrical anomaly.",
+    "object": {
+      "mapgensize": [ 1, 1 ],
+      "rows": [ "X" ],
+      "terrain": { "X": "t_metal_floor" },
+      "furniture": { "X": "f_wreckage" },
+      "place_fields": [ { "field": "fd_shock_vent", "x": 0, "y": 0 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "central_lab_mini_room_7x7",
+    "object": {
+      "mapgensize": [ 7, 7 ],
+      "rows": [
+        "       ",
+        " |WWW| ",
+        " W   W ",
+        " W u W ",
+        " W   W ",
+        " |WWW| ",
+        "       "
+      ],
+      "palettes": [ "central_lab_palette" ],
+      "place_monster": [ { "group": "GROUP_NETHER_PORTAL", "x": 3, "y": 3 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "central_lab_mini_room_7x7",
+    "object": {
+      "mapgensize": [ 7, 7 ],
+      "rows": [
+        "  222  ",
+        " 22222 ",
+        "2211122",
+        "2211122",
+        "2211122",
+        " 22222 ",
+        "  222  "
+      ],
+      "palettes": [ "central_lab_palette" ],
+      "furniture": {
+        "1": "f_wreckage",
+        "2": [
+          [ "f_null", 25 ],
+          [ "f_wreckage", 10 ],
+          [ "f_rubble", 20 ],
+          [ "f_ash", 20 ],
+          [ "f_desk", 5 ],
+          [ "f_rack", 5 ],
+          [ "f_console_broken_table", 5 ],
+          [ "f_HPLC", 2 ],
+          [ "f_GC", 2 ],
+          [ "f_MS", 2 ],
+          [ "f_NMR", 2 ],
+          [ "f_electron_microscope", 2 ]
+        ]
+      },
+      "place_fields": [ { "field": "fd_fatigue", "x": 3, "y": 3 } ]
     }
   },
   {
@@ -1145,7 +1292,6 @@
     "type": "mapgen",
     "method": "json",
     "nested_mapgen_id": "central_lab_mini_room_14x14",
-    "//": "Todo: Potential room variants include: large industrial space with conveyor belts, small military barracks, less-spicy prisoner containment with glass walls and no turrets",
     "object": {
       "mapgensize": [ 14, 14 ],
       "rows": [
@@ -1166,6 +1312,138 @@
       ],
       "palettes": [ "central_lab_palette" ],
       "place_monster": [ { "group": "GROUP_CENTRAL_LAB", "x": [ 1, 12 ], "y": [ 1, 12 ], "chance": 50 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "central_lab_mini_room_14x14",
+    "object": {
+      "mapgensize": [ 14, 14 ],
+      "rows": [
+        "u            u",
+        "              ",
+        "  2112112 rr  ",
+        "  1  1  1 rr  ",
+        "  1  1  1     ",
+        "  1  1  16    ",
+        "  1  1  16h   ",
+        "  1  1  16h   ",
+        "  1  1  16    ",
+        "  1  1  1     ",
+        "  1  1  1 rr  ",
+        "  2112112 rr  ",
+        "              ",
+        "u            u"
+      ],
+      "palettes": [ "central_lab_palette" ],
+      "terrain": { "1": "t_conveyor", "2": "t_conveyor" },
+      "furniture": {
+        "2": [
+          "f_hydraulic_press",
+          "f_arc_furnace",
+          "f_drill_press",
+          "f_laser_cutter",
+          "f_robotic_assembler",
+          "f_3d_printer",
+          "f_3d_printer_advanced"
+        ]
+      },
+      "items": { "1": { "item": "supplies_metal", "chance": 25 }, "r": { "item": "tools_robotics", "chance": 50, "repeat": 2 } },
+      "place_monster": [ { "group": "GROUP_CENTRAL_LAB", "x": [ 1, 12 ], "y": [ 1, 12 ], "chance": 50 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "central_lab_mini_room_14x14",
+    "object": {
+      "mapgensize": [ 14, 14 ],
+      "rows": [
+        "r LLL|  |bbbbb",
+        "r    |  |     ",
+        "r    =  +  dd ",
+        "r    7  |  dh ",
+        "r LLL|  |  d t",
+        "||||||  ||||||",
+        "              ",
+        "              ",
+        "||||||++||||||",
+        "BB          BB",
+        "l   hh  hh   l",
+        "BB  ee  ee  BB",
+        "l   hh  hh   l",
+        "BB          BB"
+      ],
+      "palettes": [ "central_lab_palette" ],
+      "terrain": { "7": "t_card_military" },
+      "furniture": { "b": "f_bookcase", "l": "f_locker" },
+      "place_loot": [ { "group": "bunker_basement_suicide", "x": 12, "y": 3, "chance": 80 } ],
+      "items": {
+        "b": { "item": "book_military", "chance": 50, "repeat": 2 },
+        "l": { "item": "army_personal_locker", "chance": 50, "repeat": 2 },
+        "L": [
+          { "item": "ammo_milspec", "chance": 50, "repeat": 2 },
+          { "item": "military_specops_guns", "chance": 50 },
+          { "item": "grenades", "chance": 25, "repeat": 2 },
+          { "item": "mil_hw", "chance": 50 }
+        ],
+        "r": [
+          { "item": "mil_food", "chance": 50, "repeat": 3 },
+          { "item": "military_ballistic_armor", "chance": 50 },
+          { "item": "sopmod_2", "chance": 25, "repeat": 2 },
+          { "item": "mil_armor_electronics", "chance": 25 }
+        ]
+      },
+      "place_monster": [ { "group": "GROUP_MIL_STRONG", "x": [ 1, 12 ], "y": [ 1, 12 ], "chance": 50, "repeat": [ 2, 4 ] } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "central_lab_mini_room_14x14",
+    "object": {
+      "mapgensize": [ 14, 14 ],
+      "rows": [
+        "T  stW  Wts  T",
+        "     |  |     ",
+        "     +  +     ",
+        "B    |  |    B",
+        "B   uW  Wu   B",
+        "|WWW||  ||WWW|",
+        "              ",
+        "              ",
+        "|WWW||  ||WWW|",
+        "B   uW  Wu   B",
+        "B    |  |    B",
+        "     +  +     ",
+        "     |  |     ",
+        "T  stW  Wts  T"
+      ],
+      "palettes": [ "central_lab_palette" ],
+      "terrain": { "+": "t_door_metal_interior_locked" },
+      "place_monster": [
+        {
+          "monster": [ "mon_zombie_prisoner", "mon_broken_cyborg", "mon_prototype_cyborg", "mon_mutant_experimental" ],
+          "x": [ 1, 3 ],
+          "y": [ 1, 3 ]
+        },
+        {
+          "monster": [ "mon_zombie_prisoner", "mon_broken_cyborg", "mon_prototype_cyborg", "mon_mutant_experimental" ],
+          "x": [ 10, 12 ],
+          "y": [ 1, 3 ]
+        },
+        {
+          "monster": [ "mon_zombie_prisoner", "mon_broken_cyborg", "mon_prototype_cyborg", "mon_mutant_experimental" ],
+          "x": [ 1, 3 ],
+          "y": [ 10, 12 ]
+        },
+        {
+          "monster": [ "mon_zombie_prisoner", "mon_broken_cyborg", "mon_prototype_cyborg", "mon_mutant_experimental" ],
+          "x": [ 10, 12 ],
+          "y": [ 10, 12 ]
+        }
+      ]
     }
   },
   {

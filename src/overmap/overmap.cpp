@@ -1,25 +1,22 @@
 #include "overmap.h" // IWYU pragma: associated
 
 #include "all_enum_values.h"
-#include "assign.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "character_id.h"
 #include "cube_direction.h" // IWYU pragma: associated
 #include "debug.h"
 #include "distribution.h"
-#include "enum_conversions.h"
 #include "flood_fill.h"
 #include "fluid_grid.h"
 #include "fstream_utils.h"
 #include "game.h"
-#include "generic_factory.h"
+#include "game/world_type.h"
 #include "init.h"
 #include "json.h"
-#include "line.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
@@ -27,6 +24,9 @@
 #include "mapgen/mapgen.h"
 #include "mapgen/mapgen_constructor.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/line.h"
+#include "math/rng_scope.h"
+#include "math/rng_seed.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "mongroup.h"
@@ -48,18 +48,20 @@
 #include "overmapbuffer_registry.h"
 #include "regional_settings.h"
 #include "rng.h"
-#include "rotatable_symbols.h"
+#include "sdl/rotatable_symbols.h"
 #include "sets_intersect.h"
 #include "simple_pathfinding.h"
-#include "string_formatter.h"
-#include "string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "weighted_list.h"
 #include "world.h"
-#include "world_type.h"
 
 #include <algorithm>
 #include <cassert>
@@ -69,11 +71,11 @@
 #include <cstring>
 #include <exception>
 #include <map/submap.h>
+#include <math/point.h>
 #include <memory>
 #include <numeric>
 #include <optional>
 #include <ostream>
-#include <point.h>
 #include <ranges>
 #include <set>
 #include <tuple>
@@ -425,12 +427,32 @@ static auto from_dir(om_direction::type dir) -> size_t {
 // const regional_settings default_region_settings;
 t_regional_settings_map region_settings_map;
 
-namespace {
+static void set_oter_ids();
 
-generic_factory<overmap_land_use_code> land_use_codes("overmap land use codes");
-generic_factory<oter_type_t> terrain_types("overmap terrain type");
-generic_factory<oter_t> terrains("overmap terrain");
-generic_factory<overmap_special> specials("overmap special");
+namespace {
+// HACK: method to force regional settings to be finalized last
+// TODO: add priority system so that when regional settings is generic this is possible
+class oter_type_t_factory: public generic_factory<oter_type_t> {
+public:
+    using generic_factory<oter_type_t>::generic_factory;
+    // This finalize function will be called multiple times
+    // This is the one issue I have found with this setup
+    virtual void finalize() override {
+        if (!is_finalized()) {
+            generic_factory<oter_type_t>::finalize();
+
+            for (auto& elem : region_settings_map) { elem.second.finalize(); }
+
+            set_oter_ids();
+        }
+    }
+};
+generic_factory<overmap_land_use_code> land_use_codes(
+    "Overmap land use codes", "overmap_land_use_code");
+oter_type_t_factory terrain_types("Overmap Terrain", "overmap_terrain");
+// This is used to store types, you should never load this
+generic_factory<oter_t> terrains("overmap terrain", "overmap_terrain_DONTUSE");
+generic_factory<overmap_special> specials("Overmap Specials", "overmap_special");
 
 } // namespace
 IMPLEMENT_STRING_AND_INT_IDS(overmap_land_use_code, land_use_codes);
@@ -493,20 +515,6 @@ void overmap_land_use_code::load(const JsonObject& jo, const std::string& src) {
 void overmap_land_use_code::finalize() {}
 
 void overmap_land_use_code::check() const {}
-
-void overmap_land_use_codes::load(const JsonObject& jo, const std::string& src) {
-    land_use_codes.load(jo, src);
-}
-
-void overmap_land_use_codes::finalize() {
-    for (const auto& elem : land_use_codes.get_all()) {
-        const_cast<overmap_land_use_code&>(elem).finalize(); // This cast is ugly, but safe.
-    }
-}
-
-void overmap_land_use_codes::check_consistency() { land_use_codes.check(); }
-
-void overmap_land_use_codes::reset() { land_use_codes.reset(); }
 
 auto overmap_land_use_codes::get_all() -> const std::vector<overmap_land_use_code>& {
     return land_use_codes.get_all();
@@ -591,31 +599,10 @@ void overmap_special_spawns::deserialize(const JsonObject& jo) {
     jo.read("radius", radius);
 }
 
-void overmap_specials::load(const JsonObject& jo, const std::string& src) {
-    specials.load(jo, src);
-}
-
 void city_buildings::load(const JsonObject& jo, const std::string& src) {
     // Just an alias
-    overmap_specials::load(jo, src);
+    specials.load(jo, src);
 }
-
-void overmap_specials::finalize() {
-    for (const auto& elem : specials.get_all()) {
-        const_cast<overmap_special&>(elem).finalize(); // This cast is ugly, but safe.
-    }
-}
-
-void overmap_specials::finalize_mapgen_parameters() {
-    for (const auto& elem : specials.get_all()) {
-        // This cast is ugly, but safe.
-        const_cast<overmap_special&>(elem).finalize_mapgen_parameters();
-    }
-}
-
-void overmap_specials::check_consistency() { specials.check(); }
-
-void overmap_specials::reset() { specials.reset(); }
 
 auto overmap_specials::get_all() -> const std::vector<overmap_special>& {
     return specials.get_all();
@@ -775,7 +762,12 @@ void oter_type_t::load(const JsonObject& jo, const std::string& src) {
     }
 }
 
-void oter_type_t::check() const {}
+void oter_type_t::check() const {
+    if (static_spawns.group && !static_spawns.group.is_valid()) {
+        debugmsg("Invalid monster group \"%s\" in spawns of \"%s\".", static_spawns.group.c_str(),
+                 id.c_str());
+    }
+}
 
 void oter_type_t::finalize() {
     directional_peers.clear(); // In case of a second finalization.
@@ -928,19 +920,7 @@ auto oter_t::is_hardcoded() const -> bool {
     return hardcoded_mapgen.contains(get_mapgen_id());
 }
 
-void overmap_terrains::load(const JsonObject& jo, const std::string& src) {
-    terrain_types.load(jo, src);
-}
-
 void overmap_terrains::check_consistency() {
-    for (const auto& elem : terrain_types.get_all()) {
-        elem.check();
-        if (elem.static_spawns.group && !elem.static_spawns.group.is_valid()) {
-            debugmsg("Invalid monster group \"%s\" in spawns of \"%s\".",
-                     elem.static_spawns.group.c_str(), elem.id.c_str());
-        }
-    }
-
     for (const auto& elem : terrains.get_all()) {
         const std::string mid = elem.get_mapgen_id();
 
@@ -961,28 +941,15 @@ void overmap_terrains::check_consistency() {
 }
 
 void overmap_terrains::finalize() {
-    terrain_types.finalize();
-
-    for (const auto& elem : terrain_types.get_all()) {
-        const_cast<oter_type_t&>(elem).finalize(); // This cast is ugly, but safe.
-    }
-
     if (!region_settings_map.contains("default")) {
         debugmsg(
             "ERROR: can't find default overmap settings (region_map_settings 'default'), "
             "cataclysm pending.  And not the fun kind.");
     }
-
-    for (auto& elem : region_settings_map) { elem.second.finalize(); }
-
-    set_oter_ids();
+    terrain_types.finalize();
 }
 
-void overmap_terrains::reset() {
-    terrain_types.reset();
-    terrains.reset();
-    overmap_labels::reset();
-}
+void overmap_terrains::reset() { overmap_labels::reset(); }
 
 auto overmap_terrains::get_all() -> const std::vector<oter_t>& { return terrains.get_all(); }
 
@@ -1463,6 +1430,7 @@ struct mutable_overmap_placement_rule {
     std::optional<bool> rotate;
     std::optional<point_abs_om> om_pos;
     std::vector<mutable_overmap_placement_rule_piece> pieces;
+    std::vector<overmap_special_connection> connections;
     // NOLINTNEXTLINE(cata-serialize)
     std::vector<std::pair<rel_pos_dir, const mutable_overmap_terrain_join*>> outward_joins;
     int_distribution max = int_distribution(INT_MAX);
@@ -1498,6 +1466,7 @@ struct mutable_overmap_placement_rule {
                 piece.overmap = &it->second;
             }
         }
+        std::ranges::for_each(connections, &overmap_special_connection::finalize);
         outward_joins.clear();
         for (const mutable_overmap_placement_rule_piece& piece : pieces) {
             const mutable_overmap_terrain& ter = *piece.overmap;
@@ -1548,6 +1517,16 @@ struct mutable_overmap_placement_rule {
             throw std::runtime_error(
                 string_format("phase of %s has chunk with zero pieces", context));
         }
+        for (const auto& connection : connections) {
+            if (!connection.connection.is_valid()) {
+                debugmsg("invalid connection id %s in phase of %s", connection.connection.str(),
+                         context);
+            }
+            if (connection.from && connection.initial_dir == cube_direction::last) {
+                debugmsg("invalid connection direction at %s in phase of %s",
+                         connection.p.to_string(), context);
+            }
+        }
         int min_max = max.minimum();
         if (min_max < 0) {
             debugmsg("phase of %s specifies max which might be as low as %d; this should "
@@ -1580,6 +1559,7 @@ struct mutable_overmap_placement_rule {
         } else {
             jo.throw_error(R"(placement rule must specify at least one of "overmap" or "chunk")");
         }
+        jo.read("connections", connections);
         jo.read("join", required_join);
         jo.read("scale", scale);
         jo.read("z", z);
@@ -1589,6 +1569,36 @@ struct mutable_overmap_placement_rule {
         jo.read("weight", weight);
     }
 };
+
+namespace {
+
+auto normalize_overmap_origin_range(inclusive_cuboid<tripoint_om_omt> range)
+    -> inclusive_cuboid<tripoint_om_omt> {
+    if (range.p_min.x() > range.p_max.x()) { std::swap(range.p_min.x(), range.p_max.x()); }
+    if (range.p_min.y() > range.p_max.y()) { std::swap(range.p_min.y(), range.p_max.y()); }
+    if (range.p_min.z() > range.p_max.z()) { std::swap(range.p_min.z(), range.p_max.z()); }
+    return range;
+}
+
+auto load_overmap_origin_range(const JsonValue& value) -> inclusive_cuboid<tripoint_om_omt> {
+    if (value.test_array()) {
+        auto point = tripoint_om_omt();
+        value.read(point, true);
+        return inclusive_cuboid<tripoint_om_omt>(point, point);
+    }
+    if (value.test_object()) {
+        auto jo = value.get_object();
+        auto range = inclusive_cuboid<tripoint_om_omt>();
+        mandatory(jo, false, "from", range.p_min);
+        mandatory(jo, false, "to", range.p_max);
+        return normalize_overmap_origin_range(range);
+    }
+
+    value.throw_error(
+        R"(overmap_origin must be a point [x, y, z] or an object with "from" and "to")");
+}
+
+} // namespace
 
 struct mutable_overmap_placement_rule_remainder {
     const mutable_overmap_placement_rule* parent;
@@ -2345,6 +2355,18 @@ struct mutable_overmap_special_data: overmap_special_data {
                     const mutable_overmap_terrain& ter = *piece.overmap;
                     add_ter(ter, piece.pos, piece.rot, satisfy_result.suppressed_joins);
                 }
+                for (const auto& connection : rule->parent->connections) {
+                    const auto connection_pos = origin + om_direction::rotate(connection.p, rot);
+                    const auto connection_dir =
+                        connection.initial_dir == cube_direction::last
+                            ? cube_direction::last
+                            : connection.initial_dir + rot;
+                    if (overmap::inbounds(connection_pos)) {
+                        connections_placed.push_back(
+                            {.connection = connection.connection,
+                             .where = {.p = connection_pos, .dir = connection_dir}});
+                    }
+                }
             } else {
                 unresolved.postpone(next_pos);
             }
@@ -2568,6 +2590,12 @@ void overmap_special::load(const JsonObject& jo, const std::string& src) {
 
         assign(jo, "city_sizes", constraints_.city_size, strict);
         assign(jo, "city_distance", constraints_.city_distance, strict);
+        if (jo.has_member("overmap_origin")) {
+            constraints_.overmap_origin = load_overmap_origin_range(
+                jo.get_member("overmap_origin"));
+        } else if (!was_loaded) {
+            constraints_.overmap_origin.reset();
+        }
     }
 
     assign(jo, "spawns", monster_spawns_, strict);
@@ -2611,11 +2639,6 @@ void overmap_special::finalize() {
         .finalize("overmap special " + id.str(), default_locations_);
 
     for (auto& elem : connections) { elem.finalize(); }
-}
-
-void overmap_special::finalize_mapgen_parameters() {
-    // Extract all the map_special-scoped params from the constituent terrains
-    // and put them here
     std::string context = string_format("overmap_special %s", id.str());
     for (oter_str_id& t : all_terrains()) {
         std::string mapgen_id = t->get_mapgen_id();
@@ -2719,9 +2742,17 @@ overmap::~overmap() = default;
 
 auto overmap::populate(const dimension_id& dim_id, overmap_special_batch& enabled_specials)
     -> void {
+    // Overmaps can generate on any thread in any order. Seed each one from its location.
+    const auto scope = rng_scope(rng_seed({
+        .seed = g->get_seed(),
+        .attempt = g->get_map_rerolls(),
+        .dimension = dim_id.str(),
+        .pos = tripoint(loc.raw(), 0),
+    }));
     try {
         open(dim_id, enabled_specials);
     } catch (const std::exception& err) {
+        load_failed = true;
         debugmsg("overmap %s failed to load: %s", loc.to_string(), err.what());
     }
 }
@@ -5404,15 +5435,17 @@ auto overmap::build_connection(
     const pf::directed_node<point_om_omt> start = path.nodes.front();
     const pf::directed_node<point_om_omt> end = path.nodes.back();
 
-    // Clear the cache before laying a road so that roads are consistent and new road types
-    // are randomly chosen per road, not per load / game
-    connection.clear_subtype_cache();
+    // Pick the subtype for each ground once per road, so that one road uses one subtype on the
+    // same ground, and another road picks again.
+    auto road_subtypes = std::unordered_map<oter_id, const overmap_connection::subtype*>{};
 
     for (const auto& node : path.nodes) {
         const tripoint_om_omt pos(node.pos, z);
         const oter_id& ter_id = ter(pos);
         const om_direction::type new_dir = node.dir;
-        const overmap_connection::subtype* subtype = connection.pick_subtype_for(ter_id);
+        const auto [picked, is_new] = road_subtypes.try_emplace(ter_id, nullptr);
+        if (is_new) { picked->second = connection.pick_subtype_for(ter_id, rng_bits()); }
+        const auto* subtype = picked->second;
 
         if (!subtype) {
             debugmsg("No suitable subtype of connection \"%s\" found for \"%s\".",
@@ -5900,6 +5933,7 @@ auto overmap::place_special(
     auto* fluid_connections = fluid_grid_enabled ? &fluid_grid::connections_for(*this) : nullptr;
 
     special_placement_result result = special.place(*this, p, dir);
+    joins_used.insert(result.joins_used.begin(), result.joins_used.end());
 
     // Combine fixed connections with mutable
     for (const overmap_special_connection& elem : special.connections) {
@@ -6054,7 +6088,7 @@ void overmap::spawn_ores(const tripoint_abs_omt& p) {
         add_note(local_pos, string_format("Signs of %s ore nearby.", note_text));
         if (!(MAPBUFFER_REGISTRY.get(dimension_id_).lookup_submap(target_sub))) {
             // No overmap to replace, set the terrain and bail.
-            ter_set(local_pos, oter_id("omt_ore_vein_" + chosen + directions[rand() % 4]));
+            ter_set(local_pos, oter_id("omt_ore_vein_" + chosen + directions[rng(0, 3)]));
             return;
         }
         /* Theres already overmap there, crap, hacky replace time!
@@ -6062,7 +6096,7 @@ void overmap::spawn_ores(const tripoint_abs_omt& p) {
          * function, if there is one, I couldnt find it. Bascially "regenerates" an OM tile.
          */
         map& here = get_map();
-        owning_omb.ter_set(p, oter_id("omt_ore_vein_" + chosen + directions[rand() % 4]));
+        owning_omb.ter_set(p, oter_id("omt_ore_vein_" + chosen + directions[rng(0, 3)]));
         mapbuffer generated_buffer;
         generated_buffer.set_dimension_id(dimension_id_);
         mapgen_constructor generated_map(generated_buffer);
@@ -6182,6 +6216,11 @@ auto overmap::place_special_attempt(
 
     int placed = 0;
     for (auto p = points.begin(); p != points.end();) {
+        if (!special.get_constraints().allows_origin(*p)) {
+            ++p;
+            continue;
+        }
+
         const city& nearest_city = get_nearest_city(*p);
 
         // City check is the fastest => it goes first.
@@ -6548,6 +6587,7 @@ auto overmap::open(const dimension_id& dim_id, overmap_special_batch& enabled_sp
 
 // Note: this may throw io errors from std::ofstream
 auto overmap::save(const dimension_id& dim_id) const -> void {
+    if (load_failed) { return; }
     g->get_active_world()
         ->write_overmap_player_visibility(dim_id.str(), loc, [&](std::ostream& stream) {
             serialize_view(stream);
@@ -6630,16 +6670,16 @@ void overmap::add_mon_group(const mongroup& group) {
 }
 
 void overmap::for_each_npc(const std::function<void(npc&)>& callback) {
-    for (auto& guy : npcs) { callback(*guy); }
+    for (auto& npc_ : npcs) { callback(*npc_); }
 }
 
 void overmap::for_each_npc(const std::function<void(const npc&)>& callback) const {
-    for (auto& guy : npcs) { callback(*guy); }
+    for (auto& npc_ : npcs) { callback(*npc_); }
 }
 
 auto overmap::find_npc(const character_id& id) const -> shared_ptr_fast<npc> {
-    for (const auto& guy : npcs) {
-        if (guy->getID() == id) { return guy; }
+    for (const auto& npc_ : npcs) {
+        if (npc_->getID() == id) { return npc_; }
     }
     return nullptr;
 }

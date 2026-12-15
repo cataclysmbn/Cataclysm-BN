@@ -2,7 +2,7 @@
 
 #include "coordinates.h"
 #include "game_constants.h"
-#include "point.h"
+#include "math/point.h"
 
 namespace om_noise {
 

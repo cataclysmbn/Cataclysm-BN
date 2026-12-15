@@ -64,7 +64,6 @@
     "method": "json",
     "om_terrain": "communitygarden_roof",
     "object": {
-      "fill_ter": "t_open_air",
       "rows": [
         "                        ",
         "                        ",
@@ -91,6 +90,7 @@
         "                        ",
         "                        "
       ],
+      "palettes": [ "roof_palette" ],
       "terrain": { ".": "t_shingle_flat_roof" }
     }
   },
@@ -211,7 +211,6 @@
     "method": "json",
     "om_terrain": "communitygarden_2_roof",
     "object": {
-      "fill_ter": "t_open_air",
       "rows": [
         "                        ",
         "                        ",
@@ -238,7 +237,8 @@
         "                        ",
         "                        "
       ],
-      "terrain": { ".": "t_shingle_flat_roof", "o": "t_glass_roof" }
+      "palettes": [ "roof_palette" ],
+      "terrain": { ".": "t_shingle_flat_roof" }
     }
   }
 ]

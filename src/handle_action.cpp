@@ -9,7 +9,7 @@
 #include "avatar_functions.h"
 #include "bionics.h"
 #include "bionics_ui.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "catacharset.h"
 #include "catalua.h"
@@ -23,7 +23,7 @@
 #include "construction.h"
 #include "crafting.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "debug_menu.h"
 #include "diary.h"
@@ -34,7 +34,7 @@
 #include "game.h" // IWYU pragma: associated
 #include "game_constants.h"
 #include "game_inventory.h"
-#include "gamemode.h"
+#include "game/gamemode.h"
 #include "gates.h"
 #include "gun_mode.h"
 #include "help.h"
@@ -44,10 +44,10 @@
 #include "item.h"
 #include "item_contents.h"
 #include "item_group.h"
-#include "item_hauling.h"
+#include "item/item_hauling.h"
 #include "itype.h"
 #include "iuse.h"
-#include "line.h"
+#include "math/line.h"
 #include "magic/magic.h"
 #include "make_static.h"
 #include "map/field.h"
@@ -57,7 +57,7 @@
 #include "map/map_selector.h"
 #include "map/mapdata.h"
 #include "map_memory.h"
-#include "mapsharing.h"
+#include "utils/mapsharing.h"
 #include "messages.h"
 #include "monster.h"
 #include "mtype.h"
@@ -68,21 +68,23 @@
 #include "output.h"
 #include "overmap/overmap_ui.h"
 #include "panels.h"
-#include "perk.h"
+#include "game/perk.h"
 #include "player.h"
 #include "player_activity.h"
 #include "popup.h"
 #include "profile.h"
 #include "ranged.h"
+#include "math/rng_scope.h"
+#include "replay/replay.h"
 #include "rng.h"
 #include "safemode_ui.h"
 #include "salvage.h"
 #include "scores_ui.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "travel/travel_destination.h"
 #include "type_id.h"
@@ -212,14 +214,14 @@ auto grab_creature( avatar &you, Creature &target ) -> void
         return;
     }
 
-    if( npc *const guy = target.as_npc(); guy != nullptr && !confirm_grab_npc( *guy ) ) {
+    if( npc *const npc_ = target.as_npc(); npc_ != nullptr && !confirm_grab_npc( *npc_ ) ) {
         return;
     }
 
     if( monster *const mon = target.as_monster() ) {
         mon->on_hit( &you, body_part_torso.id(), nullptr, false );
-    } else if( npc *const guy = target.as_npc(); guy != nullptr && !guy->is_enemy() ) {
-        guy->make_angry();
+    } else if( npc *const npc_ = target.as_npc(); npc_ != nullptr && !npc_->is_enemy() ) {
+        npc_->make_angry();
     }
 
     const auto grab_strength = std::clamp( you.get_str() / 2, 1, 15 );
@@ -277,7 +279,7 @@ class user_turn
             auto now = std::chrono::steady_clock::now();
             std::chrono::milliseconds elapsed_ms =
                 std::chrono::duration_cast<std::chrono::milliseconds>( now - user_turn_start );
-            return elapsed_ms.count() / ( 10.0 * turn_duration );
+            return replay::value( elapsed_ms.count() / ( 10.0 * turn_duration ) );
         }
 
 };
@@ -296,6 +298,8 @@ static bool init_weather_anim( const weather_type_id &wtype, weather_printable &
 
 static void generate_weather_anim_frame( const weather_type_id &wtype, weather_printable &wPrint )
 {
+    // The number of drops depends on the size of the terrain window in the client.
+    const auto scope = rng_scope( rng_gfx_engine() );
     map &m = get_map();
     avatar &u = get_avatar();
 
@@ -992,6 +996,8 @@ static void smash()
                 rng( 0, vol + 3 ) < vol ) {
                 add_msg( m_bad, _( "Your %s shatters!" ), weapon.tname() );
                 weapon.spill_contents( u.bub_pos() );
+                // Destroy it before the cuts, which can make the player drop it.
+                u.remove_primary_weapon();
                 sound_event se;
                 se.origin = u.bub_pos();
                 se.volume = 70;
@@ -1007,7 +1013,6 @@ static void smash()
                     u.deal_damage( nullptr, bodypart_id( "hand_l" ), damage_instance( DT_CUT, rng( 0,
                                    static_cast<int>( vol * .5 ) ) ) );
                 }
-                u.remove_primary_weapon();
                 u.check_dead_state();
             }
         }

@@ -3,7 +3,7 @@
 #include "avatar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
-#include "compress.h"
+#include "utils/compress.h"
 #include "debug.h"
 #include "filesystem.h"
 #include "game.h"
@@ -12,10 +12,11 @@
 #include "mod_manager.h"
 #include "output.h"
 #include "overmap/overmapbuffer_registry.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "sqlite3.h"
 #include "sqlite_file_prefix.h"
 #include "worldfactory.h"
+#include "utils/memory_stream.h"
 #include "zlib.h"
 
 #include <algorithm>
@@ -24,6 +25,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <sstream>
 #include <thread>
 #include <unordered_map>
@@ -55,6 +57,38 @@ auto exec_sql( sqlite3 *db, const char *sql ) -> void
     sqlite3_free( sql_err_msg );
 }
 
+/// Run `sql` and return the first column of its first row, or nothing if it fails.
+auto query_int( sqlite3 *db, const char *sql ) -> std::optional<int>
+{
+    auto *stmt = static_cast<sqlite3_stmt *>( nullptr );
+    sqlite3_prepare_v2( db, sql, -1, &stmt, nullptr );
+    const auto row = sqlite3_step( stmt ) == SQLITE_ROW;
+    const auto value = row ? std::optional( sqlite3_column_int( stmt, 0 ) ) : std::nullopt;
+    sqlite3_finalize( stmt );
+    return value;
+}
+
+/// Give the freed pages of `db` back to the file system and truncate its WAL file.
+/// With `upgrade`, run one full VACUUM to switch a database made without auto_vacuum to
+/// incremental mode. Do it only when the world loads, because VACUUM rewrites the whole file.
+/// Skip a database inside a transaction, where VACUUM and checkpoints fail.
+auto compact_db( sqlite3 *db, bool upgrade ) -> void
+{
+    if( !sqlite3_get_autocommit( db ) ) {
+        return;
+    }
+    const auto incremental = query_int( db, "PRAGMA auto_vacuum" ) == 2;
+    if( ( incremental || upgrade ) &&
+        sqlite3_exec( db, incremental ? "PRAGMA incremental_vacuum" :
+                      "PRAGMA auto_vacuum = INCREMENTAL; VACUUM", nullptr, nullptr, nullptr ) != SQLITE_OK ) {
+        dbg( DL::Warn ) << "Failed to vacuum sqlite database: " << sqlite3_errmsg( db );
+    }
+    // After a failed VACUUM the WAL file can be as large as the database. Truncate it then too.
+    if( query_int( db, "PRAGMA wal_checkpoint(TRUNCATE)" ) != 0 ) {
+        dbg( DL::Warn ) << "Failed to truncate sqlite WAL file: " << sqlite3_errmsg( db );
+    }
+}
+
 auto open_db( const std::string &path ) -> sqlite3 *
 {
     sqlite3 *db = nullptr;
@@ -76,6 +110,7 @@ auto open_db( const std::string &path ) -> sqlite3 *
     set_db_busy_timeout( db );
 
     auto sql = R"sql(
+        PRAGMA auto_vacuum = INCREMENTAL;
         CREATE TABLE IF NOT EXISTS files (
             path           TEXT PRIMARY KEY NOT NULL,
             parent         TEXT NOT NULL,
@@ -135,9 +170,10 @@ std::string WORLDINFO::folder_path() const
     return PATH_INFO::savedir() + world_name;
 }
 
-WORLDINFO::WORLDINFO()
+WORLDINFO::WORLDINFO() : WORLDINFO( world_generator->get_next_valid_worldname() ) {}
+
+WORLDINFO::WORLDINFO( const std::string &name ) : world_name( name )
 {
-    world_name = world_generator->get_next_valid_worldname();
     WORLD_OPTIONS = get_options().get_world_defaults();
     world_save_format = save_format::V2_COMPRESSED_SQLITE3;
 
@@ -288,7 +324,7 @@ void load_external_option( const JsonObject &jo )
         auto sinfo = jo.get_string( "info" );
         opts.add_external( name, "external_options", stype, sinfo, sinfo );
     }
-    options_manager::cOpt &opt = opts.get_option( name );
+    auto &opt = opts.external_overrides.try_emplace( name, opts.get_option( name ) ).first->second;
     if( stype == "float" ) {
         opt.setValue( static_cast<float>( jo.get_float( "value" ) ) );
     } else if( stype == "int" ) {
@@ -442,6 +478,7 @@ auto delete_from_db_by_prefix( sqlite3 *db, const std::string &path_prefix ) -> 
         dbg( DL::Error ) << result.error();
         throw std::runtime_error( "DB query failed" );
     }
+    compact_db( db, false );
 }
 
 auto read_from_db( sqlite3 *db, const std::string &path, file_read_fn reader,
@@ -455,11 +492,14 @@ auto read_from_db( sqlite3 *db, const std::string &path, file_read_fn reader,
         dbg( DL::Error ) << "Failed to prepare statement: " << sqlite3_errmsg( db ) << '\n';
         throw std::runtime_error( "DB query failed" );
     }
+    // Also runs when the reader throws; an open statement hides newer writes from later reads.
+    const auto finalize = on_out_of_scope( [&]() {
+        sqlite3_finalize( stmt );
+    } );
 
     if( sqlite3_bind_text( stmt, sqlite3_bind_parameter_index( stmt, ":path" ), path.c_str(), -1,
                            SQLITE_TRANSIENT ) != SQLITE_OK ) {
         dbg( DL::Error ) << "Failed to bind parameter: " << sqlite3_errmsg( db ) << '\n';
-        sqlite3_finalize( stmt );
         throw std::runtime_error( "DB query failed" );
     }
 
@@ -471,7 +511,6 @@ auto read_from_db( sqlite3 *db, const std::string &path, file_read_fn reader,
         std::string compression = compression_raw ? reinterpret_cast<const char *>( compression_raw ) : "";
 
         if( blobData == nullptr ) {
-            sqlite3_finalize( stmt );
             return false; // Return an empty string if there's no data
         }
 
@@ -484,12 +523,11 @@ auto read_from_db( sqlite3 *db, const std::string &path, file_read_fn reader,
             throw std::runtime_error( "Unknown compression format: " + compression );
         }
 
-        std::istringstream stream( dataString );
+        // JSON is parsed much faster from a memory stream than from a string stream.
+        memory_istream stream( std::move( dataString ) );
         reader( stream );
-        sqlite3_finalize( stmt );
     } else {
         auto err = sqlite3_errmsg( db );
-        sqlite3_finalize( stmt );
 
         if( !optional ) {
             dbg( DL::Error ) << "Failed to execute query: " << err << '\n';
@@ -566,6 +604,8 @@ class sqlite_map_db
         std::string path_;
         sqlite3 *writer_db_ = nullptr;
         mutable std::mutex write_mutex_;
+        /// True after a write fails in the open transaction. Skip other writes until it ends.
+        bool transaction_failed_ = false;
         mutable std::mutex readers_mutex_;
         mutable std::unordered_map<std::thread::id, sqlite3 *> reader_dbs_;
 };
@@ -575,6 +615,7 @@ sqlite_map_db::sqlite_map_db( const std::string &path )
     , writer_db_( open_db( path ) )
 {
     exec_sql( writer_db_, "PRAGMA journal_mode=WAL" );
+    compact_db( writer_db_, true );
 }
 
 sqlite_map_db::~sqlite_map_db()
@@ -595,18 +636,21 @@ sqlite_map_db::~sqlite_map_db()
 auto sqlite_map_db::begin_transaction() -> void
 {
     const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
+    transaction_failed_ = false;
     exec_sql( writer_db_, "BEGIN TRANSACTION" );
 }
 
 auto sqlite_map_db::commit_transaction() -> void
 {
     const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
+    transaction_failed_ = false;
     exec_sql( writer_db_, "COMMIT" );
 }
 
 auto sqlite_map_db::rollback_transaction() -> void
 {
     const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
+    transaction_failed_ = false;
     if( !sqlite3_get_autocommit( writer_db_ ) ) {
         exec_sql( writer_db_, "ROLLBACK" );
     }
@@ -614,9 +658,22 @@ auto sqlite_map_db::rollback_transaction() -> void
 
 auto sqlite_map_db::write( const std::string &path, file_write_fn writer ) -> void
 {
+    // Overmaps are saved in parallel, so other writes can wait behind a failed one. On some
+    // errors, such as SQLITE_FULL and SQLITE_IOERR, SQLite rolls back the whole transaction
+    // itself. Writes after that would each commit on their own. So after a write fails in a
+    // transaction, skip all other writes until the transaction ends. The error is then logged once.
     const auto payload = make_db_write_payload( path, writer );
     const auto lock = std::lock_guard<std::mutex>( write_mutex_ );
-    write_payload_to_db( writer_db_, payload );
+    if( transaction_failed_ ) {
+        throw std::runtime_error( "DB query failed" );
+    }
+    const auto in_transaction = !sqlite3_get_autocommit( writer_db_ );
+    try {
+        write_payload_to_db( writer_db_, payload );
+    } catch( ... ) {
+        transaction_failed_ = in_transaction;
+        throw;
+    }
 }
 
 auto sqlite_map_db::delete_prefix( const std::string &path_prefix ) -> void
@@ -907,8 +964,7 @@ bool world::write_overmap_player_visibility( const std::string &dim_id, const po
 {
     const auto fname = get_overmap_player_filename( dim_id, p );
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-        sqlite3 *playerdb = get_player_db();
-        write_to_db( playerdb, fname, writer );
+        write_to_player_db( fname, writer );
         return true;
     } else {
         return write_to_player_file( fname, writer );
@@ -1001,8 +1057,7 @@ bool world::write_player_mm_omt( const std::string &dim_id, const tripoint_abs_m
 {
     const auto fname = get_mm_filename( dim_id, p );
     if( info->world_save_format == save_format::V2_COMPRESSED_SQLITE3 ) {
-        sqlite3 *playerdb = get_player_db();
-        write_to_db( playerdb, fname, writer );
+        write_to_player_db( fname, writer );
         return true;
     } else {
         const std::string mm_dir = get_player_path() + ".mm1/" + dim_prefix_path( dim_id );
@@ -1043,17 +1098,39 @@ auto world::get_player_paths() const -> std::vector<std::string>
 
 sqlite3 *world::get_player_db()
 {
-    if( !save_db ) {
-        save_db = open_db( info->folder_path() + "/" + get_player_path() + ".sqlite3" );
-        last_save_id = g->u.get_save_id();
+    // Mutex is required here because parallel save workers call this function concurrently.
+    // It serializes the open and migration steps below, which must run as one step on a
+    // single connection that matches the current save id:
+    //
+    // Why this function keeps one connection that matches the current save id:
+    // 1. A save id can change while a save transaction is open. Example: the transaction
+    //    is open for "Tom" and the save id becomes "Nagi".
+    // 2. The "Tom" connection holds that transaction, so it holds the file write lock.
+    // 3. A new connection for "Nagi" cannot write. It waits for 5 seconds (busy_timeout)
+    //    and then fails with SQLITE_BUSY.
+    // 4. If last_save_id still says "Tom", every call repeats this and opens another
+    //    connection. Each old connection leaks and keeps its lock.
+    //
+    // So this function closes the old connection, copies its file to the new save id once,
+    // opens one connection, and updates last_save_id.
+    static std::mutex player_db_mutex;
+    const auto lock = std::lock_guard<std::mutex>( player_db_mutex );
+
+    if( save_db && last_save_id != g->u.get_save_id() ) {
+        sqlite3_close( save_db );
+        save_db = nullptr;
     }
 
-    if( last_save_id != g->u.get_save_id() ) {
-        copy_file(
-            info->folder_path() + "/" + base64_encode( last_save_id ) + ".sqlite3",
-            info->folder_path() + "/" + base64_encode( g->u.get_save_id() ) + ".sqlite3"
-        );
+    if( !save_db ) {
+        if( !last_save_id.empty() && last_save_id != g->u.get_save_id() ) {
+            copy_file(
+                info->folder_path() + "/" + base64_encode( last_save_id ) + ".sqlite3",
+                info->folder_path() + "/" + base64_encode( g->u.get_save_id() ) + ".sqlite3"
+            );
+        }
         save_db = open_db( info->folder_path() + "/" + get_player_path() + ".sqlite3" );
+        compact_db( save_db, true );
+        last_save_id = g->u.get_save_id();
     }
 
     // A player connection first opened during a save must join that save's transaction.
@@ -1061,6 +1138,18 @@ sqlite3 *world::get_player_db()
         exec_sql( save_db, "BEGIN TRANSACTION" );
     }
     return save_db;
+}
+
+auto world::write_to_player_db( const std::string &path, file_write_fn writer ) -> void
+{
+    const auto payload = make_db_write_payload( path, writer );
+    // Overmaps are saved in parallel. If SQLite rolls back the save transaction after a failed
+    // write, get_player_db() begins a new transaction. Hold the lock from get_player_db() until
+    // the write ends. Otherwise a write can run between the rollback and the new transaction and
+    // commit on its own.
+    static std::mutex player_write_mutex;
+    const auto lock = std::lock_guard<std::mutex>( player_write_mutex );
+    write_payload_to_db( get_player_db(), payload );
 }
 
 bool world::player_file_exist( const std::string &path )

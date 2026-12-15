@@ -9,7 +9,7 @@
 #include "cached_options.h"
 #include "color.h"
 #include "debug.h"
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 
 using color_pixel_function_pointer = SDL_Color( * )( const SDL_Color &color );
 using color_pixel_function_map = std::unordered_map<std::string, color_pixel_function_pointer>;

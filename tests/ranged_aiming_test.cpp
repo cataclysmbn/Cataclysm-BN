@@ -152,10 +152,12 @@ TEST_CASE("Aiming at a loaded target on another z-level", "[ranged][aiming][zlev
     arm_character(shooter, "glock_19");
 
     auto& here = get_map();
-    const auto target_pos = shooter_pos + tripoint_above;
+    // Both targets are visible through open air: 1 z-level up, and on a roof 2 z-levels up.
+    const auto on_roof = GENERATE(false, true);
+    const auto target_pos = shooter_pos + (on_roof ? tripoint(4, 0, 2) : tripoint_above);
     here.ter_set(shooter_pos, ter_id("t_dirt"));
     here.furn_set(shooter_pos, furn_id("f_null"));
-    here.ter_set(target_pos, ter_id("t_open_air"));
+    here.ter_set(target_pos, ter_id(on_roof ? "t_strong_roof" : "t_open_air"));
     here.furn_set(target_pos, furn_id("f_null"));
 
     auto& z = spawn_test_monster("debug_mon", target_pos);
@@ -166,6 +168,12 @@ TEST_CASE("Aiming at a loaded target on another z-level", "[ranged][aiming][zlev
 
     const auto targets = ranged::targetable_creatures(shooter, max_range);
     CHECK(std::count(targets.begin(), targets.end(), &z) == 1);
+
+    // With a floor at z-level 1 over the line, neither target is listed.
+    for (const auto x : std::views::iota(0, 4)) {
+        here.ter_set(shooter_pos + tripoint(x, 0, 1), ter_id("t_strong_floor"));
+    }
+    CHECK(std::ranges::count(ranged::targetable_creatures(shooter, max_range), &z) == 0);
 }
 
 TEST_CASE("Aiming at a target behind wall", "[ranged][aiming]") {
@@ -339,3 +347,22 @@ TEST_CASE("Aiming a turret from a solid vehicle", "[ranged][aiming]") {
 //     CHECK( failed.empty() );
 //     CHECK( unseen == 0 );
 // }
+
+/// Checks which loaded guns a character with the "Gun Shy" trait can fire.
+/// A Gun Shy character must refuse firearms and must fire pneumatic guns.
+/// Call avatar_action::can_fire_weapon, as the fire command does, with each loaded gun.
+/// For the firearm "test_shotgun", expect false.
+/// For the pneumatic gun "test_pneumatic_shotgun", expect true.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/9581
+TEST_CASE("gun_shy_character_fires_pneumatic_guns", "[ranged][trait]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    you.set_mutation(trait_id("GUNSHY"));
+    const auto loaded = [](const char* id) -> item& {
+        auto& gun = *item::spawn_temporary(itype_id(id));
+        gun.ammo_set(gun.ammo_default());
+        return gun;
+    };
+    CHECK_FALSE(avatar_action::can_fire_weapon(you, get_map(), loaded("test_shotgun")));
+    CHECK(avatar_action::can_fire_weapon(you, get_map(), loaded("test_pneumatic_shotgun")));
+}

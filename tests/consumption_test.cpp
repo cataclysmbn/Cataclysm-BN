@@ -4,7 +4,12 @@
 #include "consumption.h"
 #include "effect.h"
 #include "item.h"
+#include "itype.h"
+#include "map/map.h"
 #include "mutation.h"
+#include "state_helpers.h"
+
+#include <algorithm>
 
 namespace consumption_test {
 
@@ -63,6 +68,26 @@ TEST_CASE("consume_poison", "[consumption]") {
             }
         }
     }
+}
+
+/// Checks that eating food runs its use action when the food can also feed pets.
+/// test_honeycomb has the HONEYCOMB and PETFOOD use actions, as honeycomb does. HONEYCOMB drops
+/// 2 wax at your feet.
+/// Mycus fruit has MYCUS and PETFOOD, and MYCUS crosses the Mycus threshold.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/11051
+TEST_CASE("eating_honeycomb_drops_wax", "[consumption]") {
+    clear_all_state();
+    auto& u = get_avatar();
+    auto& honeycomb = *item::spawn_temporary("test_honeycomb");
+    REQUIRE(honeycomb.type->can_use("PETFOOD"));
+
+    REQUIRE(u.eat(honeycomb, true));
+
+    const auto items = get_map().i_at(u.bub_pos());
+    const auto wax = std::ranges::fold_left(items, 0, [](int sum, const item* it) {
+        return sum + (it->typeId() == itype_id("wax") ? it->count() : 0);
+    });
+    CHECK(wax == 2);
 }
 
 } // namespace consumption_test

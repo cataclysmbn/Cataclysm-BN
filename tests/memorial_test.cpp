@@ -1,16 +1,16 @@
 #include "avatar.h"
-#include "bodypart.h"
 #include "catch/catch.hpp"
 #include "character_id.h"
-#include "event.h"
+#include "event/event.h"
+#include "event/memorial_logger.h"
 #include "game.h"
-#include "memorial_logger.h"
+#include "game/bodypart.h"
 #include "mutation.h"
 #include "player_helpers.h"
 #include "pldata.h"
 #include "state_helpers.h"
-#include "string_utils.h"
 #include "type_id.h"
+#include "utils/string_utils.h"
 
 #include <cstddef>
 #include <memory>
@@ -144,8 +144,8 @@ TEST_CASE("memorials") {
     check_memorial<event_type::fuel_tank_explodes>(
         m, b, "The fuel tank of the vehicle_name exploded!", "vehicle_name");
 
-    check_memorial<
-        event_type::gains_addiction>(m, b, "Became addicted to alcohol.", ch, add_type::ALCOHOL);
+    check_memorial<event_type::gains_addiction>(
+        m, b, "Became addicted to alcohol.", ch, addiction_type_id("alcohol"));
 
     check_memorial<event_type::gains_mutation>(m, b, "Gained the mutation 'Carnivore'.", ch, mut);
 
@@ -166,8 +166,8 @@ TEST_CASE("memorials") {
     check_memorial<
         event_type::learns_martial_art>(m, b, "Learned Aikido.", ch, matype_id("style_aikido"));
 
-    check_memorial<
-        event_type::loses_addiction>(m, b, "Overcame addiction to alcohol.", ch, add_type::ALCOHOL);
+    check_memorial<event_type::loses_addiction>(
+        m, b, "Overcame addiction to alcohol.", ch, addiction_type_id("alcohol"));
 
     check_memorial<
         event_type::npc_becomes_hostile>(m, b, "npc_name became hostile.", ch2, "npc_name");

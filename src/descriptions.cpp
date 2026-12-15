@@ -2,7 +2,7 @@
 #include "calendar.h"
 #include "color.h"
 #include "game.h" // IWYU pragma: associated
-#include "harvest.h"
+#include "item/harvest.h"
 #include "input.h"
 #include "item_group.h"
 #include "itype.h"
@@ -10,9 +10,9 @@
 #include "map/mapdata.h"
 #include "mod_manager.h"
 #include "output.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui_manager.h"
 

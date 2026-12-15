@@ -6,13 +6,15 @@
 #include "mongroup.h"
 #include "monster.h"
 #include "mtype.h"
-#include "point.h"
-#include "string_formatter.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
 #include "type_id.h"
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
 #include <ostream>
+#include <ranges>
 #include <string>
 #include <utility>
 
@@ -92,6 +94,7 @@ bool Creature_tracker::add( const shared_ptr_fast<monster> &critter_ptr )
         return false;
     }
 
+    critter.spawn_order = next_spawn_order_++;
     monsters_list.emplace_back( critter_ptr );
     monsters_by_location[critter.abs_pos()] = critter_ptr;
     add_to_faction_map( critter_ptr );
@@ -104,12 +107,9 @@ void Creature_tracker::add_to_faction_map( const shared_ptr_fast<monster> &critt
     monster &critter = *critter_ptr;
 
     // Only 1 faction per mon at the moment.
-    if( critter.friendly == 0 ) {
-        monster_faction_map_[ critter.faction ].insert( critter_ptr );
-    } else {
-        static const mfaction_str_id playerfaction( "player" );
-        monster_faction_map_[ playerfaction ].insert( critter_ptr );
-    }
+    static const auto playerfaction = mfaction_str_id( "player" );
+    const auto faction = critter.friendly == 0 ? critter.faction : mfaction_id( playerfaction );
+    monster_faction_map_[faction].emplace( critter.spawn_order, critter_ptr );
 }
 
 void Creature_tracker::update_faction( const monster &critter )
@@ -126,18 +126,23 @@ void Creature_tracker::update_faction( const monster &critter )
 
     // remove existing entry from monster_faction_map.
     // it's just a weak ptr, the shared_ptr is still valid through monsters_list.
-    for( auto &pair : monster_faction_map_ ) {
-        auto &faction_monster_set = pair.second;
-        const auto fac_iter = faction_monster_set.find( *critter_ptr );
-        if( fac_iter != faction_monster_set.end() ) {
-            faction_monster_set.erase( fac_iter );
-            break;
-        }
-    }
+    remove_from_faction_map( critter );
 
     // finally, rely on existing logic to re-add critter to the appropriate faction
     // in the monster_faction_map
     add_to_faction_map( *critter_ptr );
+}
+
+auto Creature_tracker::remove_from_faction_map( const monster &critter ) -> void
+{
+    // The faction of `critter` can have changed since it was added, so look in every faction.
+    for( auto &members : monster_faction_map_ | std::views::values ) {
+        const auto member = members.find( critter.spawn_order );
+        if( member != members.end() && member->second.lock().get() == &critter ) {
+            members.erase( member );
+            return;
+        }
+    }
 }
 
 size_t Creature_tracker::size() const
@@ -217,18 +222,19 @@ void Creature_tracker::remove( const monster &critter )
         return;
     }
 
-    for( auto &pair : monster_faction_map_ ) {
-        const auto fac_iter = pair.second.find( *iter );
-        if( fac_iter != pair.second.end() ) {
-            // Need to do this manually because the shared pointer containing critter is kept valid
-            // within removed_ and so the weak pointer in monster_faction_map_ is also valid.
-            pair.second.erase( fac_iter );
-            break;
-        }
-    }
+    // Need to do this manually because the shared pointer containing critter is kept valid
+    // within removed_ and so the weak pointer in monster_faction_map_ is also valid.
+    remove_from_faction_map( critter );
     remove_from_location_map( critter );
     removed_.push_back( *iter );
     monsters_list.erase( iter );
+}
+
+void Creature_tracker::adopt_removed( Creature_tracker &other )
+{
+    std::ranges::move( other.monsters_list, std::back_inserter( removed_ ) );
+    std::ranges::move( other.removed_, std::back_inserter( removed_ ) );
+    other.clear();
 }
 
 void Creature_tracker::clear()
@@ -237,6 +243,7 @@ void Creature_tracker::clear()
     monsters_by_location.clear();
     monster_faction_map_.clear();
     removed_.clear();
+    next_spawn_order_ = 0;
 }
 
 void Creature_tracker::rebuild_cache()
@@ -324,6 +331,7 @@ void Creature_tracker::remove_dead()
         if( critter.is_dead() ) {
             explosions.invalidate_source( &critter );
             remove_from_location_map( critter );
+            remove_from_faction_map( critter );
             iter = monsters_list.erase( iter );
         } else {
             ++iter;

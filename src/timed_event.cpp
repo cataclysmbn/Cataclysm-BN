@@ -5,17 +5,17 @@
 #include "avatar_action.h"
 #include "debug.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "faction.h"
 #include "game.h"
 #include "game_constants.h"
 #include "int_id.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
-#include "memorial_logger.h"
+#include "event/memorial_logger.h"
 #include "messages.h"
 #include "monster.h"
 #include "morale_types.h"
@@ -301,7 +301,7 @@ void timed_event::per_turn()
             }
 
             if( action_time_scale::once_every_this_tick( 10_seconds ) && faults ) {
-                add_msg( m_info, "You hear someone whispering \"%s\"",
+                add_msg( m_info, _( "You hear someone whispering \"%s\"" ),
                          SNIPPET.random_from_category( "amigara_whispers" ).value_or( translation() ) );
             }
         }

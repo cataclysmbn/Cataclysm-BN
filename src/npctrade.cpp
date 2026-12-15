@@ -9,7 +9,7 @@
 #include "npc.h"
 #include "player.h"
 #include "skill.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "trade_win.h"
 #include "type_id.h"
 #include "vehicle/vehicle_selector.h"

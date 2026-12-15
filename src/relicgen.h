@@ -5,7 +5,7 @@
 
 #include "coordinates.h"
 #include "enums.h"
-#include "json_source_location.h"
+#include "utils/json_source_location.h"
 #include "magic/magic.h"
 #include "enchantments/enchantment.h"
 #include "translations.h"
@@ -53,21 +53,11 @@ class relicgen_set
 class relicgen
 {
     public:
-        // Universal loading stuff
-        static void load_relicgens( const JsonObject &jo, const std::string &src );
-
         void load( const JsonObject &jo, const std::string &src );
-
-        static void check_consistency();
-
         void check() const;
-
-        static void finalize_all();
         void finalize();
 
         static auto get_all() -> std::vector<relicgen>;
-
-        static void reset();
 
         // Generic Factory Stuff
         relicgen_id id;

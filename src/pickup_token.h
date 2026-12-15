@@ -4,7 +4,7 @@
 #include <optional>
 #include <vector>
 #include "item_handling_util.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "safe_reference.h"
 
 class JsonIn;

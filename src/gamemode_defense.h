@@ -7,8 +7,8 @@
 #include "coordinates.h"
 #include "cursesdef.h"
 #include "enums.h"
-#include "gamemode.h"
-#include "point.h"
+#include "game/gamemode.h"
+#include "math/point.h"
 #include "type_id.h"
 
 enum action_id : int;

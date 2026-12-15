@@ -398,6 +398,12 @@
   },
   {
     "type": "ammunition_type",
+    "id": "coal",
+    "name": "coal",
+    "default": "coal_lump"
+  },
+  {
+    "type": "ammunition_type",
     "id": "cac2powder",
     "name": "powdered calcium carbide premix",
     "default": "cac2powder"
@@ -581,6 +587,12 @@
     "id": "milk_raw",
     "name": "raw milk",
     "default": "milk_raw"
+  },
+  {
+    "type": "ammunition_type",
+    "id": "fungus_milk_raw",
+    "name": "raw fungal milk",
+    "default": "fungus_milk_raw"
   },
   {
     "type": "ammunition_type",

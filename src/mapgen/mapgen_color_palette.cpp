@@ -2,19 +2,19 @@
 
 #include "debug.h"
 #include "game_constants.h"
-#include "generic_factory.h"
 #include "hsv_color.h"
 #include "json.h"
 #include "map/map.h"
+#include "math/point.h"
 #include "memory_fast.h"
 #include "options.h"
-#include "point.h"
 #include "rng.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "type_id_implement.h"
 #include "units_angle.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
@@ -26,14 +26,10 @@
 #include <utility>
 
 namespace {
-generic_factory<MapgenColorPalette> all_palettes("Mapgen Palettes");
+generic_factory<MapgenColorPalette> all_palettes("Mapgen Palettes", "mapgen_color_palette");
 }
 
 IMPLEMENT_STRING_AND_INT_IDS(MapgenColorPalette, all_palettes);
-
-void MapgenColorPalette::load_palette(const JsonObject& jo, const std::string& src) {
-    all_palettes.load(jo, src);
-}
 
 int MapgenColorPalette::next_id = 0;
 
@@ -64,7 +60,6 @@ void MapgenColorPalette::load(const JsonObject& jo, const std::string&) {
     }
 }
 
-void MapgenColorPalette::check_definitions() { all_palettes.check(); }
 void MapgenColorPalette::check() const {
     for (auto colorstr : colors) {
         std::optional<RGBColor> color = RGBColor::try_parse(colorstr.obj);
@@ -77,5 +72,3 @@ auto MapgenColorPalette::pick_color(unsigned int seed) const -> std::optional<RG
     std::optional<RGBColor> color = RGBColor::try_parse(colorstr);
     return color;
 }
-
-void MapgenColorPalette::reset() { all_palettes.reset(); }

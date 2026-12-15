@@ -16,8 +16,9 @@
 #include "iexamine.h"
 #include "monster.h"
 #include "monstergenerator.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "sol/sol.hpp"
+#include "math/rng_scope.h"
 #include "trap.h"
 #include "type_id.h"
 
@@ -27,29 +28,30 @@ constexpr int LUA_API_VERSION = 2;
 #include "avatar.h"
 #include "bionics.h"
 #include "catalua_console.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
-#include "catalua_impl.h"
-#include "catalua_readonly.h"
+#include "catalua/catalua_icallback_actor.h"
+#include "catalua/catalua_impl.h"
+#include "catalua/catalua_readonly.h"
 #include "catalua_serde.h"
 #include "catalua_sol.h"
+#include "construction.h"
 #include "filesystem.h"
 #include "fstream_utils.h"
 #include "init.h"
 #include "item_factory.h"
 #include "json.h"
-#include "lua_action_menu.h"
-#include "lua_sidebar_widgets.h"
+#include "catalua/lua_action_menu.h"
+#include "catalua/lua_sidebar_widgets.h"
 #include "map/map.h"
 #include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_constructor.h"
 #include "messages.h"
 #include "mod_manager.h"
 #include "mutation.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "worldfactory.h"
 
 namespace cata
@@ -346,10 +348,16 @@ void init_global_state_tables( lua_state &state, const std::vector<mod_id> &modl
     gt["imelee_functions"] = lua.create_table();
     gt["iranged_functions"] = lua.create_table();
     gt["itrap_functions"] = lua.create_table();
+    gt["addiction_functions"] = lua.create_table();
     gt["examine_functions"] = lua.create_table();
+    gt["harvest_functions"] = lua.create_table();
     gt["activity_functions"] = lua.create_table();
 
     gt["recipe_functions"] = lua.create_table();
+    gt["construction_functions"] = lua.create_table();
+
+    // dialogue callbacks, keyed by the id of the talk topic the selected response leads to
+    gt["dialogue_functions"] = lua.create_table();
 
     // bionic/mutation functions
     gt["bionic_functions"] = lua.create_table();
@@ -427,8 +435,6 @@ void init_global_state_tables( lua_state &state, const std::vector<mod_id> &modl
     };
 
     gt["add_lua_condition"] = [&lua]( const std::string & condition_name, const sol::object & entry ) {
-        auto *L = lua.lua_state();
-
         if( entry.is<sol::table>() ) {
             auto table = entry.as<sol::table>();
             sol::protected_function global = sol::lua_nil;
@@ -776,6 +782,40 @@ auto run_hooks( std::string_view hook_name,
     return results;
 }
 
+auto run_dialogue_callback( const std::string &topic_id,
+                            std::function < auto( sol::table &params ) -> void > init )
+-> std::optional<std::string>
+{
+    lua_state &state = *DynamicDataLoader::get_instance().lua;
+    sol::state &lua = state.lua;
+
+    const auto maybe_funcs =
+        lua.globals()["game"]["dialogue_functions"].get<sol::optional<sol::table>>();
+    if( !maybe_funcs ) {
+        return std::nullopt;
+    }
+    const sol::object callback = maybe_funcs->get<sol::object>( topic_id );
+    if( !callback.is<sol::protected_function>() ) {
+        return std::nullopt;
+    }
+
+    auto params = lua.create_table();
+    if( init ) {
+        init( params );
+    }
+
+    try {
+        const sol::protected_function func = callback.as<sol::protected_function>();
+        sol::protected_function_result res = func( params );
+        check_func_result( res );
+        if( res.get_type() == sol::type::string ) {
+            return res.get<std::string>();
+        }
+    } catch( const std::runtime_error &e ) {
+        debugmsg( "Failed to run dialogue callback for topic %s: %s", topic_id, e.what() );
+    }
+    return std::nullopt;
+}
 
 void reg_lua_icallback_actors( lua_state &state, Item_factory &ifactory )
 {
@@ -959,10 +999,13 @@ void reg_lua_icallback_actors( lua_state &state, Item_factory &ifactory )
                 }
                 const auto tbl = ref.second.as<sol::table>();
                 auto on_try_consume = tbl.get_or<sol::function>( "on_try_consume", sol::lua_nil );
+                auto on_consume = tbl.get_or<sol::function>( "on_consume", sol::lua_nil );
+                auto on_get_values = tbl.get_or<sol::function>( "on_get_consume_values", sol::lua_nil );
                 ifactory.add_iconsume_actor(
                     itype_id( key ),
                     std::make_unique<lua_iconsume_actor>(
-                        key, std::move( on_try_consume ) ) );
+                        key, std::move( on_try_consume ), std::move( on_consume ),
+                        std::move( on_get_values ) ) );
             } catch( std::runtime_error &e ) {
                 debugmsg( "Failed to extract iconsume_functions k='%s': %s", key, e.what() );
                 break;
@@ -1241,7 +1284,70 @@ auto run_lua_examine( const std::string &callback_id, player &who,
     run_lua_callback( "examine_functions", callback_id, [&]( sol::table & params ) {
         params["user"] = who.as_character();
         params["pos"] = pos;
+        map &here = get_map();
+        const auto furn_at = here.furn( pos );
+        if( furn_at != f_null ) {
+            params["furniture"] = furn_at.id();
+        }
+        params["terrain"] = here.ter( pos ).id();
     } );
+}
+
+auto run_lua_harvest( const lua_harvest_options &opts ) -> void
+{
+    run_lua_callback( "harvest_functions", opts.callback_id, [&]( sol::table & params ) {
+        params["user"] = opts.who.as_character();
+        params["pos"] = opts.pos;
+        params["seed"] = &opts.seed;
+        params["from_activity"] = opts.from_activity;
+    } );
+}
+
+auto run_lua_addiction_withdrawal( const std::string &callback_id, Character &who,
+                                   const addiction &add ) -> void
+{
+    run_lua_callback( "addiction_functions", callback_id, [&]( sol::table & params ) {
+        params["char"] = &who;
+        params["addiction"] = add.type.str();
+        params["intensity"] = add.intensity;
+        params["sated"] = to_turns<int>( add.sated );
+    } );
+}
+
+auto run_lua_construction_complete( const construction_id &built, Character &who,
+                                    const tripoint_abs_ms &pos ) -> void
+{
+    const auto fill_params = [&]( sol::table & params ) -> void {
+        params["char"] = &who;
+        params["pos"] = cata::detail::lua_coords::to_lua( abs_to_bub( pos ) );
+        params["construction"] = built.id();
+    };
+    run_hooks( "on_construction_complete", fill_params );
+
+    const auto &id = built.id().str();
+    auto &lua = DynamicDataLoader::get_instance().lua->lua;
+    const sol::object entry = lua.globals()["game"]["construction_functions"][id];
+    if( entry == sol::lua_nil ) {
+        return;
+    }
+    try {
+        if( entry.get_type() != sol::type::table ) {
+            throw std::runtime_error( "construction_functions entry must be a table" );
+        }
+        const auto on_complete = entry.as<sol::table>().get<sol::object>( "on_complete" );
+        if( on_complete == sol::lua_nil ) {
+            return;
+        }
+        if( on_complete.get_type() != sol::type::function ) {
+            throw std::runtime_error( "on_complete must be a function" );
+        }
+        auto params = lua.create_table();
+        fill_params( params );
+        sol::protected_function_result res = on_complete.as<sol::protected_function>()( params );
+        check_func_result( res );
+    } catch( const std::runtime_error &e ) {
+        debugmsg( "Failed to run construction on_complete for '%s': %s", id, e.what() );
+    }
 }
 
 auto get_lua_activity_on_finish( const player_activity &act ) -> std::string
@@ -1343,6 +1449,7 @@ void run_on_mapgen_postprocess_hooks_batch( lua_state &state, mapgen_constructor
     params["map"] = &constructor;
 
     std::ranges::for_each( items, [&]( const mapgen_hook_batch_item & item ) {
+        const auto scope = rng_scope( item.seed );
         constructor.bind_omt_for_hook( item.omt_pos );
         params["prev"] = sol::lua_nil;
         params["omt"]  = cata::detail::lua_coords::to_lua( item.omt_pos );

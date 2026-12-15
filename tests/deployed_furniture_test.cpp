@@ -2,7 +2,7 @@
 #include "catch/catch.hpp"
 #include "debug.h"
 #include "game.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "map/utils/map_utils.h"
 #include "state_helpers.h"
 #include "type_id.h"

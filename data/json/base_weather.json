@@ -16,7 +16,7 @@
     "summer_humidity_manual_mod": -17,
     "winter_humidity_manual_mod": 17,
     "base_pressure": 1016,
-    "base_wind": 10,
+    "base_wind": "16 km/h",
     "base_wind_distrib_peaks": 100,
     "base_wind_season_variation": 30,
     "weather_types": [
@@ -48,7 +48,7 @@
     "base_pressure": 850,
     "summer_humidity_manual_mod": -5,
     "winter_humidity_manual_mod": -7,
-    "base_wind": 35,
+    "base_wind": "56 km/h",
     "base_wind_season_variation": 10,
     "weather_types": [ "clear", "sunny" ]
   }

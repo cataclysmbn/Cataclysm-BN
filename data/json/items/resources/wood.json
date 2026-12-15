@@ -64,8 +64,15 @@
     "weight": "3400 g",
     "volume": "2500 ml",
     "looks_like": "stick",
-    "bashing": 18,
-    "to_hit": -1,
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": -1, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 18 } ] } },
+      {
+        "id": "BASH_REACH",
+        "to_hit": -1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 7 } ] }
+      }
+    ],
     "category": "scrap_wood",
     "stackable": true
   },
@@ -94,7 +101,7 @@
     "type": "GENERIC",
     "id": "2x4",
     "name": { "str": "plank" },
-    "description": "A narrow, thick plank of wood, like a 2 by 4 or similar piece of dimensional lumber.  Makes a decent melee weapon, and can be used for all kinds construction.",
+    "description": "A narrow, thick plank of wood, like a 2 by 4 or similar piece of dimensional lumber.  Makes a decent melee weapon, and can be used for all kinds of construction.",
     "category": "scrap_wood",
     "weight": "2200 g",
     "to_hit": 1,

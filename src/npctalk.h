@@ -2,6 +2,7 @@
 
 #include "type_id.h"
 
+class Character;
 class npc;
 class time_duration;
 
@@ -27,6 +28,9 @@ void find_mount( npc & );
 
 void barber_beard( npc & );
 void barber_hair( npc & );
+/// Gives `who` the cosmetic `trait`, such as a hairstyle, and removes the other traits of its types.
+/// Does not give back a starting trait, as a purifier does in Character::remove_mutation.
+auto change_cosmetic_trait( Character &who, const trait_id &trait ) -> void;
 void buy_haircut( npc & );
 void buy_shave( npc & );
 void morale_chat( npc & );

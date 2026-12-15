@@ -5,8 +5,8 @@
 #include <string>
 
 #include "coordinates.h"
-#include "sdl_wrappers.h"
-#include "sdl_geometry.h"
+#include "sdl/sdl_wrappers.h"
+#include "sdl/sdl_geometry.h"
 #include "type_id.h"
 
 class pixel_minimap_projector;
@@ -44,6 +44,9 @@ class pixel_minimap
         bool has_animated_elements() const;
         void reset();
 
+        /// Color of the auto-travel route line.
+        static constexpr SDL_Color route_color{ .r = 0x40, .g = 0x80, .b = 0xFF, .a = 0xFF };
+
     private:
         struct submap_cache;
 
@@ -62,6 +65,7 @@ class pixel_minimap
 
         void render( const tripoint_bub_ms &center );
         void render_cache( const tripoint_bub_ms &center );
+        auto render_route( const tripoint_bub_ms &center ) -> void;
         void render_critters( const tripoint_bub_ms &center );
 
         std::unique_ptr<pixel_minimap_projector> create_projector( const SDL_Rect &max_screen_rect ) const;

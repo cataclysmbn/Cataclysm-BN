@@ -1,7 +1,7 @@
 #include "catch/catch.hpp"
-#include "dependency_tree.h"
 #include "mod_manager.h"
 #include "stringmaker.h"
+#include "utils/dependency_tree.h"
 
 using t_mod_id = const char*;
 using t_mod_list = std::vector<t_mod_id>;

@@ -6,7 +6,7 @@
 #include "map/field_type.h"
 #include "map/mapbuffer.h" // also pulls in mapbuffer_registry.h
 #include "map/submap.h"
-#include "point.h"
+#include "math/point.h"
 #include "profile.h"
 
 #include <algorithm>

@@ -139,7 +139,11 @@ void main( uint3 group_id : SV_GroupID, uint3 thread_id : SV_GroupThreadID )
             continue;
         }
 
-        best = max( best, seen_src_all[nidx] );
+        // Decay the neighbour value to the target distance, like CPU shadowcasting.
+        int ndist = visibility_distance( abs( nx - player_x ), abs( ny - player_y ),
+                                         abs( tz - player_z_idx ) );
+        best = max( best, seen_src_all[nidx] *
+                    exp( -LIGHT_TRANSPARENCY_OPEN_AIR * (float)max( dist - ndist, 0 ) ) );
     }
 
     if( tz < player_z_idx && tz + 1 < z_count ) {

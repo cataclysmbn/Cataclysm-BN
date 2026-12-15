@@ -44,13 +44,12 @@ Deno.test("playtest selects the newest unexpired artifact for the exact PR head"
   assertThrows(() => selectArtifact(artifacts, { ...pull, headRefOid: "missing" }, artifact.name))
 })
 
-Deno.test("playtest maps OS aliases and macOS architecture to tiles artifacts", () => {
+Deno.test("playtest maps OS aliases to tiles artifacts", () => {
   assertEquals(platformFor("Darwin"), "macos")
   assertEquals(platformFor("osx"), "macos")
-  assertEquals(artifactName(123, "macos", "aarch64"), "osx-tiles-arm-pr-123")
-  assertEquals(artifactName(123, "macos", "x86_64"), "osx-tiles-x64-pr-123")
-  assertEquals(artifactName(123, "windows", "x86_64"), "windows-tiles-x64-msvc-pr-123")
-  assertEquals(artifactName(123, "android", "aarch64"), "android-x64-pr-123")
+  assertEquals(artifactName(123, "macos"), "osx-tiles-arm-pr-123")
+  assertEquals(artifactName(123, "windows"), "windows-tiles-x64-msvc-pr-123")
+  assertEquals(artifactName(123, "android"), "android-x64-pr-123")
   assertThrows(() => platformFor("unknown"))
 })
 

@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "advanced_inv_area.h"
-#include "advanced_inv_listitem.h"
+#include "game/advanced_inv_listitem.h"
 #include "cursesdef.h"
 
 class item;

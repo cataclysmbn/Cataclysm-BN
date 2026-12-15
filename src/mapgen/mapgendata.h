@@ -1,11 +1,11 @@
 #pragma once
 
 #include "calendar.h"
-#include "cata_variant.h"
 #include "coordinates.h"
 #include "json.h"
 #include "overmap/cube_direction.h"
 #include "type_id.h"
+#include "utils/cata_variant.h"
 #include "weighted_list.h"
 
 #include <unordered_map>

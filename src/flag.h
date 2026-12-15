@@ -3,6 +3,7 @@
 #include <set>
 #include <string>
 
+#include "color.h"
 #include "catalua_type_operators.h"
 #include "translations.h"
 #include "type_id.h"
@@ -441,6 +442,16 @@ class json_flag
             return craft_inherit_;
         }
 
+        /** Is flag inherited by disassembled item's results? */
+        bool disassemble_inherit() const {
+            return disassemble_inherit_;
+        }
+
+        /// Is an item with this flag excluded from crafting components?
+        bool blocks_craft() const {
+            return blocks_craft_;
+        }
+
         /** Requires this flag to be installed on vehicle */
         std::string requires_flag() const {
             return requires_flag_;
@@ -449,9 +460,16 @@ class json_flag
         /** The tag to be displayed on the item's display name when it has this flag */
         auto tag() const -> const translation & { return tag_; } // *NOPAD*
 
+        auto tag_color() const -> nc_color { return tag_color_; }
+
         /** The flag's modifier on the fun value of comestibles */
         int taste_mod() const {
             return taste_mod_;
+        }
+
+        /** The use method this flag injects when present on a mod but not the base item */
+        std::string use_method() const {
+            return use_method_;
         }
 
         /** Is this a valid (non-null) flag */
@@ -472,22 +490,14 @@ class json_flag
         std::set<std::string> conflicts_;
         bool inherit_ = true;
         bool craft_inherit_ = false;
+        bool disassemble_inherit_ = false;
+        bool blocks_craft_ = false;
         std::string requires_flag_;
+        nc_color tag_color_ = c_light_gray;
         translation tag_;
         int taste_mod_ = 0;
+        std::string use_method_;
 
         /** Load flag definition from JSON */
         void load( const JsonObject &jo, const std::string &src );
-
-        /** Load all flags from JSON */
-        static void load_all( const JsonObject &jo, const std::string &src );
-
-        /** finalize */
-        static void finalize_all( );
-
-        /** Check consistency of all loaded flags */
-        static void check_consistency();
-
-        /** Clear all loaded flags (invalidating any pointers) */
-        static void reset();
 };

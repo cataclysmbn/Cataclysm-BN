@@ -374,7 +374,7 @@
     "id": "mon_zombie_grappler",
     "type": "MONSTER",
     "name": { "str": "grappler zombie" },
-    "description": "An undead humanoid, its elongated arms drag along the ground as it moves.  It looks to almost have a hunch from the swollen back and shoulder muscles tearing though its skin.",
+    "description": "An undead humanoid, its elongated arms drag along the ground as it moves.  It looks to almost have a hunch from the swollen back and shoulder muscles tearing through its skin.",
     "default_faction": "zombie",
     "bodytype": "human",
     "species": [ "ZOMBIE", "HUMAN" ],
@@ -1018,7 +1018,7 @@
     "copy-from": "mon_zombie_smoker",
     "type": "MONSTER",
     "name": { "str": "grappling smoker zombie" },
-    "description": "A pale, gaunt corpse with smoke billowing from its torn flesh.  Its skin hangs in dry, tatter strips, but the exposed muscle underneath seems raw and pulsing with unlife, forming a nest of writhing worm-life tendrils.",
+    "description": "A pale, gaunt corpse with smoke billowing from its torn flesh.  Its skin hangs in dry, tattered strips, but the exposed muscle underneath seems raw and pulsing with unlife, forming a nest of writhing worm-like tendrils.",
     "relative": { "hp": 50, "melee_dice": 1 },
     "grab_strength": 3,
     "special_attacks": [
@@ -1028,7 +1028,7 @@
       { "type": "bite", "cooldown": 5 },
       { "id": "scratch", "cooldown": 15 }
     ],
-    "delete": { "upgrades": { "half_life": 14, "into_group": "GROUP_ZOMBIE_SMOKER_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_smoker_evolved_toxic",
@@ -1040,7 +1040,7 @@
     "extend": { "flags": [ "VENOM" ] },
     "emit_fields": [ { "emit_id": "emit_toxic_stream", "delay": "1 s" } ],
     "death_function": [ "GAS" ],
-    "delete": { "upgrades": { "half_life": 14, "into_group": "GROUP_ZOMBIE_SMOKER_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_swimmer",
@@ -1108,7 +1108,7 @@
       { "id": "stretch_attack", "cooldown": 5 },
       [ "BOOMER", 20 ]
     ],
-    "delete": { "upgrades": { "half_life": 28, "into_group": "GROUP_ZOMBIE_SWIMMER_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_seaweed",
@@ -1169,7 +1169,7 @@
     "copy-from": "mon_zombie_seaweed",
     "type": "MONSTER",
     "name": { "str": "swamp husk" },
-    "description": "This bulky tangle of dead plants and other trash obscures the form of a now heavily-mutated zombie.  It reeks of dead plant, wisps of noixous fumes drifting from it as it shambles after its prey.",
+    "description": "This bulky tangle of dead plants and other trash obscures the form of a now heavily-mutated zombie.  It reeks of dead plant, wisps of noxious fumes drifting from it as it shambles after its prey.",
     "relative": { "hp": 50, "melee_dice": 2, "melee_dice_sides": 2 },
     "//": "Large size, so in between a brute and a hulk.  Same movement speed but slightly faster attacks.",
     "attack_cost": 90,
@@ -1190,7 +1190,7 @@
       [ "PARA_STING", 30 ]
     ],
     "extend": { "flags": [ "PUSH_MON", "PUSH_VEH" ] },
-    "delete": { "upgrades": { "half_life": 28, "into": "mon_zombie_seaweed_brute" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_technician",
@@ -1240,7 +1240,7 @@
     "extend": { "flags": [ "ELECTRIC" ] },
     "special_attacks": [ [ "PULL_METAL_WEAPON", 25 ], { "type": "bite", "cooldown": 20 }, [ "SHOCKSTORM", 25 ] ],
     "special_when_hit": [ "ZAPBACK", 100 ],
-    "delete": { "upgrades": { "half_life": 14, "into_group": "GROUP_ZOMBIE_TECHNICIAN_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_technician_evolved_iron",
@@ -1315,7 +1315,7 @@
       }
     ],
     "death_drops": "mon_zombie_technician_evolved_iron2_death_drops",
-    "delete": { "upgrades": { "half_life": 14, "into": "mon_zombie_technician_evolved_iron2" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_foreman",
@@ -1435,7 +1435,7 @@
     "relative": { "hp": 35, "melee_dice": 1, "melee_dice_sides": 1, "melee_cut": 5 },
     "extend": { "flags": [ "BLEED", "BORES", "CAN_DIG", "KEENNOSE" ] },
     "special_attacks": [ [ "SHRIEK_ALERT", 10 ], [ "SHRIEK_STUN", 1 ], { "type": "bite", "cooldown": 6 }, [ "impale", 10 ] ],
-    "delete": { "upgrades": { "half_life": 14, "into_group": "GROUP_ZOMBIE_MINER_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_miner_evolved_shady",
@@ -1447,7 +1447,7 @@
     "relative": { "hp": 15, "speed": 25, "melee_skill": 1, "dodge": 2 },
     "vision_night": 40,
     "extend": { "flags": [ "NIGHT_INVISIBILITY" ] },
-    "delete": { "upgrades": { "half_life": 14, "into_group": "GROUP_ZOMBIE_MINER_UPGRADE" } }
+    "upgrades": false
   },
   {
     "id": "mon_zombie_thorny",

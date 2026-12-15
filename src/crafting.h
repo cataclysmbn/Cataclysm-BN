@@ -5,7 +5,7 @@
 #include <set>
 #include <vector>
 
-#include "point.h"
+#include "math/point.h"
 #include "ret_val.h"
 #include "type_id.h"
 #include "activity_speed_adapters.h"
@@ -89,14 +89,14 @@ int charges_for_continuing( int full_charges );
  */
 comp_selection<tool_comp>
 select_tool_component( const std::vector<tool_comp> &tools, int batch, const inventory &map_inv,
-                       const Character *player_with_inv,
+                       Character *player_with_inv,
                        bool can_cancel,
                        const std::string &hotkeys,
                        cost_adjustment adjustment );
 
 comp_selection<tool_comp>
 select_tool_component( const std::vector<tool_comp> &tools, int batch, const inventory &map_inv,
-                       const Character *player_with_inv,
+                       Character *player_with_inv,
                        bool can_cancel = false );
 
 /** Check if character can disassemble an item using the given crafting inventory. */

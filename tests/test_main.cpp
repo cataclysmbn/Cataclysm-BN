@@ -20,6 +20,7 @@
 #include "../src/map/map.h"
 #include "../src/overmap/overmap.h"
 #include "../src/overmap/overmapbuffer.h"
+#include "action_time_scale.h"
 #include "avatar.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
@@ -36,13 +37,13 @@
 #include "options.h"
 #include "output.h"
 #include "overmap/overmap_special.h"
-#include "path_info.h"
 #include "pldata.h"
 #include "rng.h"
 #include "state_helpers.h"
-#include "string_formatter.h"
-#include "string_utils.h"
 #include "type_id.h"
+#include "utils/path_info.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "weather/weather.h"
 #include "worldfactory.h"
 
@@ -58,6 +59,7 @@
 #include <ostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -90,7 +92,15 @@ bool s_sdl_platform_initialized = false;
 auto test_compute_accel() -> preload_config::compute_accel {
     auto const* const env_accel = std::getenv("CATA_TEST_COMPUTE_ACCELERATION");
     if (env_accel != nullptr && env_accel[0] != '\0') {
-        return preload_config::compute_accel_from_string(env_accel);
+        const auto accel = preload_config::compute_accel_from_string(env_accel);
+        // The parser maps every unknown text to auto_select, so reject a typo here.
+        if (accel == preload_config::compute_accel::auto_select
+            && std::string_view(env_accel) != "auto") {
+            throw std::runtime_error(string_format(
+                "Unknown CATA_TEST_COMPUTE_ACCELERATION value \"%s\"; use auto, cpu, gpu or gpu_software",
+                env_accel));
+        }
+        return accel;
     }
 
     if (get_options().has_option("COMPUTE_ACCELERATION")) {
@@ -115,7 +125,8 @@ auto init_test_sdl_gpu() -> void {
     preload_config::set_compute_accel(accel);
 
     cata_gpu::init();
-    if (cata_gpu::get_device() == nullptr && accel != preload_config::compute_accel::cpu) {
+    if (cata_gpu::get_device() == nullptr && accel != preload_config::compute_accel::cpu
+        && accel != preload_config::compute_accel::auto_select) {
         throw std::runtime_error(
             "SDL_GPU test initialization failed; install or enable the requested GPU compute "
             "backend, or set CATA_TEST_COMPUTE_ACCELERATION=cpu for CPU compute tests");
@@ -305,6 +316,11 @@ struct CataListener: Catch::TestEventListenerBase {
         TestEventListenerBase::sectionStarting(sectionInfo);
         // Initialize the cata RNG with the Catch seed for reproducible tests
         rng_set_engine_seed(m_config->rngSeed());
+        // Catch starts the root section once per run through a test case, one run per leaf section.
+        if (sectionInfo.lineInfo == currentTestCaseInfo->lineInfo) {
+            // A wait at TIME_ACTION_SCALE below 100 leaves a tick length above 1 for the next test
+            action_time_scale::set_calendar_turns_this_tick(1);
+        }
     }
 
     auto assertionEnded(Catch::AssertionStats const& assertionStats) -> bool override {
@@ -321,6 +337,24 @@ struct CataListener: Catch::TestEventListenerBase {
 
         return TestEventListenerBase::assertionEnded(assertionStats);
     }
+
+    auto testCaseStarting(Catch::TestCaseInfo const& info) -> void override {
+        TestEventListenerBase::testCaseStarting(info);
+        error_seen_before_case = debug_has_error_been_observed();
+    }
+
+    /// Names the test case that failed or logged the first error, so CI can report it.
+    auto testCaseEnded(Catch::TestCaseStats const& stats) -> void override {
+        const auto error_logged = !error_seen_before_case && debug_has_error_been_observed();
+        const auto assertion_failed = stats.totals.assertions.failed > 0;
+        if (assertion_failed || error_logged) {
+            cata_printf("Failed test case: %s (%s)\n", stats.testInfo.name.c_str(),
+                        assertion_failed ? "assertion failed" : "error logged");
+        }
+        TestEventListenerBase::testCaseEnded(stats);
+    }
+
+    bool error_seen_before_case = false;
 };
 
 CATCH_REGISTER_LISTENER(CataListener)

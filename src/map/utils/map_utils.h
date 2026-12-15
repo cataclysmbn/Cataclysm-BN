@@ -1,7 +1,7 @@
 #pragma once
 
 #include "location_vector.h"
-#include "point.h"
+#include "math/point.h"
 
 #include <ranges>
 

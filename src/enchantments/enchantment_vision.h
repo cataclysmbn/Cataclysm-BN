@@ -3,9 +3,9 @@
 #include "enums.h"
 #include "json.h"
 #include "monster.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <memory>
 #include <optional>
@@ -20,17 +20,11 @@ class enchantment_vision {
 public:
     enchantment_vision() = default;
 
-    static void load_enchantment_vision(const JsonObject& jo, const std::string& src);
-
     void load(const JsonObject& jo, const std::string& src);
-
-    static void check_consistency();
 
     void check() const;
 
     static auto get_all() -> std::vector<enchantment_vision>;
-
-    static void reset();
 
     enchantment_vision_id id;
     bool was_loaded = false;

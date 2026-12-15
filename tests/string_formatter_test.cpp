@@ -1,12 +1,14 @@
 #include "catch/catch.hpp"
-#include "string_formatter.h"
+#include "translations.h"
 #include "type_id.h"
+#include "utils/string_formatter.h"
 
 #include <cstddef>
 #include <limits>
 #include <numbers>
 #include <string>
 #include <utility>
+#include <vector>
 
 // Same as @ref string_format, but does not swallow errors and throws them instead.
 template <typename... Args>
@@ -129,7 +131,6 @@ TEST_CASE("string_formatter") {
 
     // These calls should cause *compile* errors. Try it out.
 #if 0
-    string_format( "", std::vector<int>() );
     string_format( "", std::pair<int, int>() );
     string_format( "", true );
 #endif
@@ -228,7 +229,7 @@ TEST_CASE("string_formatter") {
     importet_test(101, "-00100", "% .5lld", -100LL);
     importet_test(102, "   00100", "% 8.5lld", 100LL);
     importet_test(103, "  -00100", "% 8.5lld", -100LL);
-    importet_test(104, "0", "%.0lld", 0LL);
+    importet_test(104, "", "%.0lld", 0LL);
     importet_test(105, " 0x00ffffffffffffff9c", "%#+21.18llx", -100LL);
     importet_test(106, "0001777777777777777777634", "%#.25llo", -100LL);
     importet_test(107, " 01777777777777777777634", "%#+24.20llo", -100LL);
@@ -488,22 +489,22 @@ TEST_CASE("string_formatter") {
     importet_test(384, "                    ", "%20.s", "Hallo heimur");
     importet_test(385, "                1024", "%20.0d", 1024);
     importet_test(386, "               -1024", "%20.d", -1024);
-    importet_test(387, "                   0", "%20.d", 0);
+    importet_test(387, "                    ", "%20.d", 0);
     importet_test(388, "                1024", "%20.0i", 1024);
     importet_test(389, "               -1024", "%20.i", -1024);
-    importet_test(390, "                   0", "%20.i", 0);
+    importet_test(390, "                    ", "%20.i", 0);
     importet_test(391, "                1024", "%20.u", 1024);
     importet_test(392, "          4294966272", "%20.0u", 4294966272U);
-    importet_test(393, "                   0", "%20.u", 0U);
+    importet_test(393, "                    ", "%20.u", 0U);
     importet_test(394, "                 777", "%20.o", 511);
     importet_test(395, "         37777777001", "%20.0o", 4294966785U);
-    importet_test(396, "                   0", "%20.o", 0U);
+    importet_test(396, "                    ", "%20.o", 0U);
     importet_test(397, "            1234abcd", "%20.x", 305441741);
     importet_test(398, "            edcb5433", "%20.0x", 3989525555U);
-    importet_test(399, "                   0", "%20.x", 0U);
+    importet_test(399, "                    ", "%20.x", 0U);
     importet_test(400, "            1234ABCD", "%20.X", 305441741);
     importet_test(401, "            EDCB5433", "%20.0X", 3989525555U);
-    importet_test(402, "                   0", "%20.X", 0U);
+    importet_test(402, "                    ", "%20.X", 0U);
     importet_test(403, "Hallo               ", "% -0+*.*s", 20, 5, "Hallo heimur");
     importet_test(404, "+01024              ", "% -0+*.*d", 20, 5, 1024);
     importet_test(405, "-01024              ", "% -0+*.*d", 20, 5, -1024);
@@ -530,4 +531,92 @@ TEST_CASE("string_formatter_errors") {
     CHECK_THROWS(test_for_error("%d", "some string"));
 
     CHECK_THROWS(test_for_error("%d %d %d %d %d", 1, 2, 3, 4));
+}
+
+/// Checks C printf results that the old fmtlib backend got wrong: `%.0g` switches to exponent
+/// form for 100, and a negative `*` precision counts as no precision.
+/// The zero-precision cases are in the imported tests above.
+TEST_CASE("string_formatter_matches_c_printf") {
+    CHECK(throwing_string_format("%.0g", 100.0) == "1e+02");
+    CHECK(throwing_string_format("%.*f", -1, 1.5) == "1.500000");
+}
+
+/// Checks that string_format uses each vector element as one printf argument, then continues
+/// with the next argument. Example: ("%s %s %s", {"a", "b"}, "c") gives "a b c".
+TEST_CASE("string_formatter_vector_arguments") {
+    using strings = std::vector<std::string>;
+
+    importet_test(1, "a", "%s", strings{"a"});
+    importet_test(2, "a b", "%s %s", strings{"a", "b"});
+    importet_test(3, "1 2 3", "%d %d %d", std::vector<int>{1, 2}, 3);
+    importet_test(4, "   ab", "%*s", std::vector<int>{5}, "ab");
+    importet_test(5, "ab   |", "%2$-*1$s|", std::vector<int>{5}, strings{"ab"});
+
+    const auto lvalue = strings{"a", "b"};
+    importet_test(6, "a b c", "%s %s %s", lvalue, "c");
+    importet_test(7, "Affects Incoming Electric Damage", "Affects %s %s Damage",
+                  std::vector<translation>{no_translation("Incoming"), no_translation("Electric")});
+}
+
+/// Checks that string_format reports "Requested argument" when the format asks for more
+/// arguments than the call gives. Example: ("%s", {}) throws this error, not std::out_of_range.
+TEST_CASE("string_formatter_vector_argument_errors") {
+    using strings = std::vector<std::string>;
+
+    CHECK_THROWS_WITH(
+        throwing_string_format("%s", strings{}), Catch::Contains("Requested argument"));
+    CHECK_THROWS_WITH(
+        throwing_string_format("%s %s", strings{"a"}), Catch::Contains("Requested argument"));
+    CHECK_THROWS_WITH(throwing_string_format("%s %s %s", strings{"a"}, "b"),
+                      Catch::Contains("Requested argument"));
+    CHECK_THROWS_WITH(throwing_string_format("%s %s", strings{}, strings{"a"}),
+                      Catch::Contains("Requested argument"));
+    CHECK_THROWS_WITH(
+        throwing_string_format("%3$s", strings{"a", "b"}), Catch::Contains("Requested argument"));
+    CHECK(string_format("%s", strings{}).find("Requested argument") != std::string::npos);
+}
+
+/// Checks every split of up to 6 strings into a leading string, two vectors and a trailing
+/// string. Example: ("%s %s %s %s", "x", {"a"}, {}, "z") gives "x a z", "%2$s" gives "a", and
+/// "%4$s" throws "Requested argument 3 but input has only 3" because the call gives 3 arguments.
+TEST_CASE("string_formatter_vector_argument_combinations") {
+    using strings = std::vector<std::string>;
+    const auto letters = strings{"a", "b", "c", "d"};
+    for (auto first_size = 0; first_size <= 2; ++first_size) {
+        for (auto second_size = 0; second_size <= 2; ++second_size) {
+            const auto first = strings(letters.begin(), letters.begin() + first_size);
+            const auto second =
+                strings(letters.begin() + first_size, letters.begin() + first_size + second_size);
+            auto all = strings{"x"};
+            all.insert(all.end(), first.begin(), first.end());
+            all.insert(all.end(), second.begin(), second.end());
+            all.emplace_back("z");
+            CAPTURE(first_size, second_size);
+
+            auto format = std::string();
+            auto expected = std::string();
+            for (const auto& s : all) {
+                format += format.empty() ? "%s" : " %s";
+                expected += expected.empty() ? s : " " + s;
+            }
+            CHECK(throwing_string_format(format.c_str(), "x", first, second, "z") == expected);
+
+            for (auto i = 0; i < static_cast<int>(all.size()); ++i) {
+                const auto positional = string_format("%%%d$s", i + 1);
+                CAPTURE(positional);
+                CHECK(
+                    throwing_string_format(positional.c_str(), "x", first, second, "z") == all[i]);
+            }
+            const auto count = static_cast<int>(all.size());
+            const auto past_end = string_format("%%%d$s", count + 1);
+            const auto error =
+                string_format("Requested argument %d but input has only %d", count, count);
+            CAPTURE(past_end);
+            CHECK_THROWS_WITH(throwing_string_format(past_end.c_str(), "x", first, second, "z"),
+                              Catch::Contains(error));
+            CHECK_THROWS_WITH(
+                throwing_string_format((format + " %s").c_str(), "x", first, second, "z"),
+                Catch::Contains(error));
+        }
+    }
 }

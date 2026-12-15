@@ -1,14 +1,13 @@
 #include "relicgen.h"
 
-#include "assign.h"
 #include "calendar.h"
 #include "debug.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "enchantments/enchantment.h"
 #include "enums.h"
 #include "flag.h"
 #include "itype.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "json.h"
 #include "monster.h"
 #include "mtype.h"
@@ -24,7 +23,7 @@
 
 namespace
 {
-generic_factory<relicgen> all_relicgens( "relicgens" );
+generic_factory<relicgen> all_relicgens( "Relic Generation", "relicgen" );
 }
 
 IMPLEMENT_STRING_AND_INT_IDS( relicgen, all_relicgens );
@@ -43,7 +42,7 @@ detached_ptr<item> relicgen::generate_relic() const
     }
     result->relic_data = cata::make_value<relic>( generate_relicdata() );
     result->set_flag( flag_SECRET_ENCHANTMENTS );
-    return std::move( result );
+    return result;
 }
 
 relic relicgen::generate_relicdata() const
@@ -110,8 +109,6 @@ void relicgen_part::check() const
     }
 }
 
-
-
 void relicgen_part::load( const JsonObject &jo )
 {
     mandatory( jo, false, "cost", cost );
@@ -177,19 +174,6 @@ void relicgen::load( const JsonObject &jo, const std::string &src )
     }
 }
 
-void relicgen::load_relicgens( const JsonObject &jo, const std::string &src )
-{
-    all_relicgens.load( jo, src );
-}
-
-void relicgen::finalize_all()
-{
-    all_relicgens.finalize();
-    for( const relicgen &bd : all_relicgens.get_all() ) {
-        const_cast<relicgen &>( bd ).finalize();
-    }
-}
-
 void relicgen_set::finalize()
 {
     for( const auto &[val, weight] : effects ) {
@@ -210,6 +194,7 @@ void relicgen_set::check() const
         val.check();
     }
 }
+
 void relicgen::check() const
 {
     for( const auto &val : effects ) {
@@ -220,16 +205,6 @@ void relicgen::check() const
             debugmsg( "Invalid itype %s in relicgen %s", type, id );
         }
     }
-}
-
-void relicgen::check_consistency()
-{
-    all_relicgens.check();
-}
-
-void relicgen::reset()
-{
-    all_relicgens.reset();
 }
 
 std::vector<relicgen> relicgen::get_all()

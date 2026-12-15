@@ -4,6 +4,7 @@
 #include "avatar.h"
 #include "avatar_action.h"
 #include "avatar_functions.h"
+#include "catalua/consume_callbacks.h"
 #include "clothing_link.h"
 #include "crafting.h"
 #include "game_inventory.h"
@@ -14,7 +15,7 @@
 #include "map/map.h"
 #include "messages.h"
 #include "output.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "rot.h"
 #include "salvage.h"
 #include "ui_manager.h"
@@ -426,8 +427,21 @@ hint_rating rate_action_eat( const avatar &you, const item &it )
     if( !you.can_consume( it ) ) {
         return hint_rating::cant;
     }
+    const auto &fuel = you.get_consumable_from( const_cast<item &>( it ) );
+    if( !fuel.is_comestible() ) {
+        // Refuse bionic fuel without fuel space, as the consume menu does. Warn when the furnace is full.
+        switch( you.get_cbm_rechargeable_with( fuel ) ) {
+            case rechargeable_cbm::furnace:
+                return you.is_max_power() ? hint_rating::iffy : hint_rating::good;
+            case rechargeable_cbm::other:
+                return you.get_fuel_capacity( fuel.typeId() ) > 0 ? hint_rating::good : hint_rating::cant;
+            default:
+                return hint_rating::good;
+        }
+    }
 
-    const ret_val<edible_rating> rating = you.will_eat( it );
+    const ret_val<edible_rating> rating =
+        you.will_eat( it, false, query_consume_overrides( you, it ) );
     if( rating.success() ) {
         return hint_rating::good;
     } else if( rating.value() == edible_rating::inedible ||

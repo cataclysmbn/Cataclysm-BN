@@ -34,7 +34,7 @@ auto clear_states(const enum_bitset<test_state>& states) -> void {
         weather.water_temperature = 0_c;
         weather.lightning_active = false;
         weather.winddirection = 0;
-        weather.windspeed = 0;
+        weather.windspeed = units::from_kmh(0);
         weather.wind_direction_override = std::nullopt;
         weather.windspeed_override = std::nullopt;
         weather.clear_temp_cache();

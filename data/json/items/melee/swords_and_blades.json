@@ -201,7 +201,7 @@
     "category": "weapons",
     "weapon_category": [ "KNIVES" ],
     "name": { "str": "RM42 fighting knife", "str_pl": "RM42 fighting knives" },
-    "description": "This matte black Rivtech combat dagger features a long double-edged blade converging to a spear-point and a distinctive slip-resistant grip with low-profile grooves to affix to a firearm.  Improving on the design of the legendary Fairbarn-Sykes dagger with new materials, it was very popular in films and among collectors due to its fearsome appearance.",
+    "description": "This matte black Rivtech combat dagger features a long double-edged blade converging to a spear-point and a distinctive slip-resistant grip with low-profile grooves to affix to a firearm.  Improving on the design of the legendary Fairbairn-Sykes dagger with new materials, it was very popular in films and among collectors due to its fearsome appearance.",
     "weight": "188 g",
     "volume": "750 ml",
     "price": "450 USD",
@@ -482,7 +482,7 @@
     "symbol": "/",
     "color": "light_gray",
     "name": { "str_sp": "jian" },
-    "description": "This is an ancient Chinese doubled-edged straight sword, with an ornate guard and a tassel attached to the pommel.  One of the four major weapons in folklore, alongside the dao sabre, qiang spear, and gun staff.",
+    "description": "This is an ancient Chinese double-edged straight sword, with an ornate guard and a tassel attached to the pommel.  One of the four major weapons in folklore, alongside the dao sabre, qiang spear, and gun staff.",
     "price": "1 kUSD",
     "price_postapoc": "40 USD",
     "material": "steel",
@@ -500,7 +500,7 @@
     "type": "GENERIC",
     "copy-from": "jian",
     "name": { "str_sp": "jian replica" },
-    "description": "This is an ancient Chinese doubled-edged straight sword.  The sword is quite worn, and bent at an odd angle.",
+    "description": "This is an ancient Chinese double-edged straight sword.  The sword is quite worn, and bent at an odd angle.",
     "price_postapoc": "750 cent",
     "material": "budget_steel",
     "repairs_like": "jian",
@@ -513,7 +513,7 @@
     "type": "GENERIC",
     "copy-from": "jian",
     "name": { "str_sp": "jian fake" },
-    "description": "This is a dull, cheaply made replica of an ancient Chinese doubled-edged straight sword, with an ornate guard.",
+    "description": "This is a dull, cheaply made replica of an ancient Chinese double-edged straight sword, with an ornate guard.",
     "price": "100 USD",
     "price_postapoc": "50 cent",
     "material": "aluminum",
@@ -954,15 +954,27 @@
     "volume": "3250 ml",
     "price": "1600 USD",
     "price_postapoc": "95 USD",
-    "to_hit": 2,
-    "bashing": 18,
-    "cutting": 39,
+    "//": "Idea is thrust is not really easy to use without the space for it",
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 18 }, { "damage_type": "cut", "amount": 39 } ] }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 2,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 18 }, { "damage_type": "stab", "amount": 31 } ] }
+      }
+    ],
     "material": "steel",
     "symbol": "/",
     "color": "light_gray",
     "techniques": [ "WBLOCK_1", "WIDE", "BRUTAL", "SWEEP" ],
     "qualities": [ [ "CUT", 1 ], [ "BUTCHER", 4 ] ],
-    "flags": [ "DURABLE_MELEE", "SHEATH_SWORD", "ALWAYS_TWOHAND", "NONCONDUCTIVE" ]
+    "flags": [ "DURABLE_MELEE", "SHEATH_SWORD", "ALWAYS_TWOHAND", "NONCONDUCTIVE", "REACH_ATTACK" ]
   },
   {
     "id": "zweihander_inferior",
@@ -973,8 +985,21 @@
     "price_postapoc": "750 cent",
     "material": "budget_steel",
     "repairs_like": "zweihaender",
-    "proportional": { "weight": 1.2, "cutting": 0.85 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 1.2 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 18 }, { "damage_type": "cut", "amount": 32 } ] }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 18 }, { "damage_type": "stab", "amount": 26 } ] }
+      }
+    ],
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
   {
@@ -988,8 +1013,21 @@
     "material": "aluminum",
     "qualities": [  ],
     "repairs_like": "zweihander",
-    "proportional": { "weight": 0.6, "bashing": 0.75, "cutting": 0.1 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 0.6 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "cut", "amount": 4 } ] }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "stab", "amount": 3 } ] }
+      }
+    ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
@@ -1117,7 +1155,7 @@
     "type": "TOOL",
     "copy-from": "fencing_foil_sharpened",
     "name": { "str": "electrified foil (off)", "str_pl": "electrified foils (off)" },
-    "description": "The modifications made to this fencing foil may not be sporting, but they might give you an edge in this final competition.  Extra effort has been made to insulate the grip and a high voltage stun gun has been attached to the guard, wired through the electronic scoring circuit to the tip.  Activate the switch to elecrocute your foes!",
+    "description": "The modifications made to this fencing foil may not be sporting, but they might give you an edge in this final competition.  Extra effort has been made to insulate the grip and a high voltage stun gun has been attached to the guard, wired through the electronic scoring circuit to the tip.  Activate the switch to electrocute your foes!",
     "ammo": "battery",
     "price_postapoc": "1250 cent",
     "use_action": {
@@ -1528,8 +1566,16 @@
     "volume": "7500 ml",
     "price": "400 USD",
     "price_postapoc": "20 USD",
-    "to_hit": -3,
-    "bashing": 20,
+    "//": "Reach attack is half the damage as you're only hitting with one end",
+    "attacks": [
+      { "id": "CUT", "to_hit": -3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 20 } ] } },
+      {
+        "id": "CUT_REACH",
+        "to_hit": -3,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 } ] }
+      }
+    ],
     "material": [ "plastic", "steel" ],
     "symbol": "/",
     "color": "red",
@@ -1542,12 +1588,12 @@
       "type": "transform",
       "active": true,
       "target": "cs_lajatang_on",
-      "msg": "You turn on the chainsaw lajatang.",
+      "msg": "With a roar, the chainsaws leap to life!",
       "moves": 80,
       "transform_charges": 5,
       "need_dry": true
     },
-    "flags": [ "SHEATH_SPEAR", "NONCONDUCTIVE", "ALWAYS_TWOHAND", "COMBAT_NPC_USE" ]
+    "flags": [ "SHEATH_SPEAR", "NONCONDUCTIVE", "ALWAYS_TWOHAND", "COMBAT_NPC_USE", "REACH_ATTACK" ]
   },
   {
     "id": "cs_lajatang_on",
@@ -1555,12 +1601,34 @@
     "type": "TOOL",
     "name": { "str": "chainsaw lajatang (on)", "str_pl": "chainsaw lajatangs (on)" },
     "description": "A long wooden pole with chainsaws impractically attached to both ends.  They are currently on and draining gasoline; use this item to turn them off.",
-    "bashing": 4,
-    "cutting": 140,
-    "to_hit": -1,
+    "//": "Reach attack is half the damage as you're only hitting with one end",
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": -1,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 140 } ] }
+      },
+      {
+        "id": "CUT_REACH",
+        "to_hit": -1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "cut", "amount": 70 } ] }
+      }
+    ],
     "revert_to": "cs_lajatang_off",
-    "revert_msg": "Your chainsaw lajatang goes quiet",
-    "use_action": { "type": "transform", "target": "cs_lajatang_off", "msg": "You turn off the chainsaw lajatang." },
+    "revert_msg": "Your chainsaw lajatang goes quiet.",
+    "use_action": [
+      { "type": "transform", "target": "cs_lajatang_off", "msg": "You turn off the chainsaw lajatang." },
+      {
+        "type": "passivenoise",
+        "noise": 110,
+        "noise_chance": 10,
+        "held_message": "The chainsaws rumble.",
+        "noise_message": "the rumbling of chainsaws.",
+        "noise_variant": "chainsaw"
+      }
+    ],
     "qualities": [ [ "AXE", 4 ], [ "BUTCHER", -250 ] ],
     "turns_per_charge": 2,
     "charges_per_use": 0,
@@ -1573,7 +1641,8 @@
       "ALWAYS_TWOHAND",
       "WATER_DISABLE",
       "COMBAT_NPC_USE",
-      "COMBAT_NPC_ON"
+      "COMBAT_NPC_ON",
+      "REACH_ATTACK"
     ]
   },
   {
@@ -1587,8 +1656,15 @@
     "volume": "7500 ml",
     "price": "400 USD",
     "price_postapoc": "20 USD",
-    "to_hit": -3,
-    "bashing": 20,
+    "attacks": [
+      { "id": "CUT", "to_hit": -3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 20 } ] } },
+      {
+        "id": "CUT_REACH",
+        "to_hit": -3,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 } ] }
+      }
+    ],
     "material": [ "plastic", "steel" ],
     "symbol": "/",
     "color": "red",
@@ -1600,12 +1676,12 @@
       "type": "transform",
       "active": true,
       "target": "ecs_lajatang_on",
-      "msg": "You turn on the chainsaw lajatang.",
+      "msg": "With a buzz, the chainsaws leap to life!",
       "moves": 80,
       "transform_charges": 1,
       "need_dry": true
     },
-    "flags": [ "SHEATH_SPEAR", "NONCONDUCTIVE", "ALWAYS_TWOHAND", "COMBAT_NPC_USE" ],
+    "flags": [ "SHEATH_SPEAR", "NONCONDUCTIVE", "ALWAYS_TWOHAND", "COMBAT_NPC_USE", "REACH_ATTACK" ],
     "magazines": [ [ "battery", [ "heavy_battery_cell" ] ] ],
     "magazine_well": "1000 ml"
   },
@@ -1615,14 +1691,35 @@
     "type": "TOOL",
     "name": { "str": "electric chainsaw lajatang (on)", "str_pl": "electric chainsaw lajatangs (on)" },
     "description": "A long wooden pole with electric chainsaws impractically attached to both ends.  They are currently on and draining power; use this item to turn them off.",
-    "to_hit": -1,
-    "bashing": 4,
-    "cutting": 140,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": -1,
+        "max_range": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 140 } ] }
+      },
+      {
+        "id": "CUT_REACH",
+        "to_hit": -1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "cut", "amount": 70 } ] }
+      }
+    ],
     "power_draw": 340000,
     "charges_per_use": 0,
     "revert_to": "ecs_lajatang_off",
-    "revert_msg": "Your chainsaw lajatang goes quiet",
-    "use_action": { "type": "transform", "target": "ecs_lajatang_off", "msg": "You turn off the chainsaw lajatang." },
+    "revert_msg": "Your chainsaw lajatang goes quiet.",
+    "use_action": [
+      { "type": "transform", "target": "ecs_lajatang_off", "msg": "You turn off the chainsaw lajatang." },
+      {
+        "type": "passivenoise",
+        "noise": 90,
+        "noise_chance": 10,
+        "held_message": "The chainsaws rumble.",
+        "noise_message": "the rumbling of chainsaws.",
+        "noise_variant": "circsaw"
+      }
+    ],
     "qualities": [ [ "AXE", 4 ], [ "BUTCHER", -250 ] ],
     "flags": [
       "MESSY",
@@ -1633,7 +1730,8 @@
       "ALWAYS_TWOHAND",
       "WATER_DISABLE",
       "COMBAT_NPC_USE",
-      "COMBAT_NPC_ON"
+      "COMBAT_NPC_ON",
+      "REACH_ATTACK"
     ],
     "magazine_well": "1000 ml"
   },
@@ -1765,7 +1863,7 @@
       "type": "transform",
       "active": true,
       "target": "combatsaw_on",
-      "msg": "You turn on the combat chainsaw.",
+      "msg": "With a snarl, the combat chainsaw screams to life!",
       "moves": 60,
       "transform_charges": 5,
       "need_dry": true
@@ -1785,8 +1883,18 @@
     "charges_per_use": 0,
     "revert_to": "combatsaw_off",
     "qualities": [ [ "AXE", 4 ], [ "BUTCHER", -120 ] ],
-    "revert_msg": "Your combat chainsaw goes quiet",
-    "use_action": { "type": "transform", "target": "combatsaw_off", "msg": "You turn off the combat chainsaw." },
+    "revert_msg": "Your combat chainsaw goes quiet.",
+    "use_action": [
+      { "type": "transform", "target": "combatsaw_off", "msg": "You turn off the combat chainsaw." },
+      {
+        "type": "passivenoise",
+        "noise": 110,
+        "noise_chance": 10,
+        "held_message": "The combat chainsaw growls.",
+        "noise_message": "a chainsaw growling.",
+        "noise_variant": "chainsaw"
+      }
+    ],
     "flags": [
       "MESSY",
       "DURABLE_MELEE",
@@ -1821,7 +1929,7 @@
       "type": "transform",
       "active": true,
       "target": "e_combatsaw_on",
-      "msg": "You turn on the combat chainsaw.",
+      "msg": "With a snarl, the electric combat chainsaw screams to life!",
       "moves": 60,
       "transform_charges": 1,
       "need_dry": true
@@ -1843,8 +1951,18 @@
     "charges_per_use": 0,
     "revert_to": "e_combatsaw_off",
     "qualities": [ [ "AXE", 4 ], [ "BUTCHER", -120 ] ],
-    "revert_msg": "Your combat chainsaw goes quiet",
-    "use_action": { "type": "transform", "target": "e_combatsaw_off", "msg": "You turn off the combat chainsaw." },
+    "revert_msg": "Your combat chainsaw goes quiet.",
+    "use_action": [
+      { "type": "transform", "target": "e_combatsaw_off", "msg": "You turn off the combat chainsaw." },
+      {
+        "type": "passivenoise",
+        "noise": 90,
+        "noise_chance": 10,
+        "held_message": "The electric combat chainsaw buzzes.",
+        "noise_message": "a chainsaw buzzing.",
+        "noise_variant": "circsaw"
+      }
+    ],
     "flags": [
       "MESSY",
       "DURABLE_MELEE",
@@ -2038,7 +2156,7 @@
     "copy-from": "machete",
     "looks_like": "makeshift_machete",
     "name": { "str": "bone cleaver" },
-    "description": "This shortsword is carved from a large chunk of bone set in a wooden haft, and is capable of slicing foes in with swiftness and efficiency.",
+    "description": "This shortsword is carved from a large chunk of bone set in a wooden haft, and is capable of slicing foes with swiftness and efficiency.",
     "material": [ "bone_heavy", "wood" ],
     "proportional": { "weight": 0.8, "cutting": 0.9 }
   },
@@ -2093,12 +2211,13 @@
       {
         "type": "fireweapon_on",
         "noise_chance": 25,
-        "noise_message": "The shishkebab crackles as flames whip along its edge.",
+        "held_message": "The shishkebab crackles as flames whip along its edge.",
         "auto_extinguish_chance": 300,
         "auto_extinguish_message": "The flame sputters, then dies with a faint hiss.",
         "voluntary_extinguish_message": "You shut it down. The flame gutters out.",
         "charges_extinguish_message": "The fuel runs dry. The flame gutters and dies in an instant.",
-        "water_extinguish_message": "Your shishkebab hisses in the water and goes out."
+        "water_extinguish_message": "Your shishkebab hisses in the water and goes out.",
+        "noise_variant": "fireweapon_lit"
       },
       { "type": "firestarter", "moves": 30 }
     ],
@@ -2152,10 +2271,11 @@
       {
         "type": "fireweapon_on",
         "noise_chance": 35,
-        "noise_message": "The Sun shines brightly.",
+        "held_message": "The Sun shines brightly.",
         "voluntary_extinguish_message": "The Sun sets.",
         "charges_extinguish_message": "The Light Fades.",
-        "water_extinguish_message": "Your sword hisses in the water and goes out."
+        "water_extinguish_message": "Your sword hisses in the water and goes out.",
+        "noise_variant": "fireweapon_lit"
       },
       { "type": "firestarter", "moves": 30 }
     ],
@@ -2209,10 +2329,11 @@
       {
         "type": "fireweapon_on",
         "noise_chance": 35,
-        "noise_message": "Your blade burns for combat!",
+        "held_message": "Your blade burns for combat!",
         "voluntary_extinguish_message": "Run away!",
         "charges_extinguish_message": "Thy strength fades!",
-        "water_extinguish_message": "Your sword hisses in the water and goes out."
+        "water_extinguish_message": "Your sword hisses in the water and goes out.",
+        "noise_variant": "fireweapon_lit"
       },
       { "type": "firestarter", "moves": 30 }
     ],
@@ -2253,12 +2374,25 @@
     "//2": "Roughly +25% fire damage",
     "attacks": [
       {
-        "id": "SLASH",
+        "id": "CUT",
         "to_hit": 2,
+        "max_range": 1,
         "damage": {
           "values": [
             { "damage_type": "bash", "amount": 18 },
             { "damage_type": "cut", "amount": 39 },
+            { "damage_type": "heat", "amount": 15 }
+          ]
+        }
+      },
+      {
+        "id": "THRUST_REACH",
+        "to_hit": 2,
+        "min_range": 2,
+        "damage": {
+          "values": [
+            { "damage_type": "bash", "amount": 18 },
+            { "damage_type": "stab", "amount": 31 },
             { "damage_type": "heat", "amount": 15 }
           ]
         }
@@ -2268,10 +2402,11 @@
       {
         "type": "fireweapon_on",
         "noise_chance": 35,
-        "noise_message": "Das Feuer um deine Schwertklinge leuchtet hell!",
+        "held_message": "Das Feuer um deine Schwertklinge leuchtet hell!",
         "voluntary_extinguish_message": "Die Flamme deines Schwertes erlischt.",
         "charges_extinguish_message": "Deinem Flammenschwert ist der Brennstoff ausgegangen!",
-        "water_extinguish_message": "Dein Schwert zischt und erlischt."
+        "water_extinguish_message": "Dein Schwert zischt und erlischt.",
+        "noise_variant": "fireweapon_lit"
       },
       { "type": "firestarter", "moves": 30 }
     ],

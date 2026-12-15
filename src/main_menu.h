@@ -7,7 +7,7 @@
 #include "cuboid_rectangle.h"
 #include "cursesdef.h"
 #include "input.h"
-#include "point.h"
+#include "math/point.h"
 #include "worldfactory.h"
 #include "enums.h"
 

@@ -1,5 +1,5 @@
 #include "catch/catch.hpp"
-#include "path_info.h"
+#include "utils/path_info.h"
 
 TEST_CASE("test harness config directory is isolated under user directory", "[path_info]") {
     const auto expected = PATH_INFO::user_dir() + "config/";

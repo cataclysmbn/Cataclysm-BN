@@ -353,7 +353,7 @@ luna::set_fx( lib, "get_map",
 DOC( "Spawns a monster at the given position" );
 DOC_PARAMS(
     "pos: Tripoint - The position to spawn at",
-    "id: MtypeId - The monster type to spawn",
+    "id: MonsterTypeId - The monster type to spawn",
     "returns: Monster - The spawned monster"
 );
 luna::set_fx( lib, "spawn_monster", &spawn_monster );

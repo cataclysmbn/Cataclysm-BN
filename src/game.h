@@ -15,7 +15,7 @@
 #include "map/submap_load_manager.h"
 #include "memory_fast.h"
 #include "pimpl.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 #include "zone_draw_options.h"
 
@@ -163,6 +163,9 @@ struct w_map {
 };
 
 bool is_valid_in_w_terrain( point p );
+
+/// Submaps that a skip window processes every tick.
+using activity_skip_fire_submap_list = std::vector<std::pair<dimension_id, tripoint_abs_sm>>;
 
 // There is only one game instance, so losing a few bytes of memory
 // due to padding is not much of a concern.
@@ -587,12 +590,12 @@ class game : public submap_load_listener
         npc *find_npc( character_id id );
         /** Makes any nearby NPCs on the overmap active. */
         void load_npcs();
-    private:
         /** Resizes the reality bubble to an explicit target size.
          *  Safe to call mid-session: despawns out-of-range entities, flushes the
          *  submap load-manager work, rebuilds map grid and all dependent caches.
          */
         void resize_reality_bubble_to( int new_size );
+    private:
 
         /** Resizes the reality bubble to match the current REALITY_BUBBLE_SIZE option.
          *  Also clears in_activity_bubble_ so the normal size takes effect immediately.
@@ -950,7 +953,6 @@ class game : public submap_load_listener
         bool grabbed_veh_move( const tripoint_rel_ms &dp );
         auto grabbed_furn_move( const tripoint_rel_ms &dp ) -> bool;
 
-        void control_vehicle(); // Use vehicle controls  '^'
         void examine( const tripoint_bub_ms &p ); // Examine nearby terrain  'e'
         void examine();
 
@@ -965,11 +967,14 @@ class game : public submap_load_listener
         void butcher(); // Butcher a corpse  'B'
         void dissect(); // dissect a corpse
     public:
+        void control_vehicle(); // Use vehicle controls  '^'
         // Places the player at the specified point; hurts feet, lists items etc.
         auto place_player( const tripoint_bub_ms &dest ) -> point_rel_sm;
         void place_player_overmap( const tripoint_abs_omt &om_dest );
 
         unsigned int get_seed() const;
+        /// The number of map rerolls. Overmap and map seeds include it.
+        auto get_map_rerolls() const -> int;
 
         /** If invoked, NPCs will be reloaded before next turn. */
         void set_npcs_dirty();
@@ -1034,6 +1039,9 @@ class game : public submap_load_listener
          */
         void win();
 
+        /// Clears the skip window state, so the next do_turn may start a skip window. Tests use it.
+        auto reset_activity_fixed_window() -> void;
+
     private:
         void perhaps_add_random_npc();
 
@@ -1057,8 +1065,8 @@ class game : public submap_load_listener
         auto can_activity_fixed_window_skip( const time_duration &duration ) -> bool;
         auto has_activity_skip_blocking_npc_state() -> bool;
         auto has_activity_skip_relevant_vehicle() -> bool;
-        auto has_activity_skip_active_fire() -> bool;
-        auto run_activity_skip_batch_turns( int skipped_turns ) -> void;
+        auto run_activity_skip_batch_turns( int skipped_turns,
+                                            const activity_skip_fire_submap_list &fire_submaps ) -> void;
         auto handle_wait_activity_redraw( bool force = false ) -> void;
         auto run_activity_cadence_boundary() -> void;
         void handle_key_blocking_activity(); // Abort reading etc.
@@ -1218,7 +1226,7 @@ class game : public submap_load_listener
 
         auto clear_turn_los_blocker_cache() -> void;
         // True means terrain LOS is blocked between these two positions.
-        // The key is canonicalized, so a check from either end warms both directions.
+        // Each direction has its own cache entry, because the answer can differ by direction.
         // It is not a creature visibility or perception result.
         auto terrain_los_blocks_sight_between( const tripoint_bub_ms &from,
                                                const tripoint_bub_ms &to ) -> bool;
@@ -1283,6 +1291,9 @@ class game : public submap_load_listener
 
         /** Seed for all the random numbers that should have consistent randomness (weather). */
         unsigned int seed = 0;
+        /// Counts the new-game retries and the Lua dimension resets and deletes. Overmap and map
+        /// seeds include this count, so that a reroll generates another map.
+        int map_rerolls_ = 0;
 
         // Preview for auto move route
         std::vector<tripoint_bub_ms> destination_preview;
@@ -1323,6 +1334,9 @@ class game : public submap_load_listener
         // Set during dimension transitions to prevent temperature/weather code from
         // accessing partially-loaded map data. Reset to false at the start of the next turn.
         bool swapping_dimensions = false;
+        /// Releases the load requests of the reality bubble and its pre-load border.
+        /// Call it before the map is replaced, as load() does.
+        auto release_active_load_regions() -> void;
     private:
         /// Sets both current_dimension_id_ and g_active_dimension_id to @p dim_id.
         /// Always use this instead of assigning the two fields separately.
@@ -1336,7 +1350,6 @@ class game : public submap_load_listener
         /// is set and before bind_dimension().
         auto activate_dimension_state( const dimension_id &new_dim_id,
                                        const dimension_id &old_dim_id ) -> void;
-        auto release_active_load_regions() -> void;
         auto update_active_load_regions( const dimension_id &dim_id,
                                          const point_abs_sm &begin,
                                          const point_abs_sm &end ) -> void;
@@ -1365,6 +1378,11 @@ class game : public submap_load_listener
         // Avoid paying the fixed-window proof cost every turn when a long activity is
         // currently ineligible because of nearby simulation state.
         time_point next_activity_fixed_window_check_ = calendar::turn_zero;
+        /// Daylight in steps of 0.25 at the last lightmap build of a skip window boundary, or -1
+        /// after a normal turn.
+        int activity_skip_daylight_step_ = -1;
+        /// The activity whose refusal set next_activity_fixed_window_check_.
+        activity_id activity_fixed_window_refused_;
         bool activity_fixed_window_force_normal_turn_ = false;
 
         // Consecutive turns each dynamic condition has been continuously met.

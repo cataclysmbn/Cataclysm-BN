@@ -36,7 +36,7 @@
 #include "color.h"
 #include "cursesdef.h"
 #include "enum_bitset.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "filesystem.h"
 #include "get_version.h"
 #include "input.h"
@@ -44,9 +44,9 @@
 #include "mod_manager.h"
 #include "options.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
-#include "string_utils.h"
+#include "utils/path_info.h"
+#include "math/point.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui_manager.h"
@@ -83,7 +83,7 @@
 #endif
 
 #if defined(TILES)
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 #endif // TILES
 
 #if defined(__ANDROID__)
@@ -365,10 +365,11 @@ static void debug_error_prompt(
                                     , _( "Press <color_white>C</color> (or <color_white>c</color>) to copy this message to the clipboard." )
 #endif // TILES
                                 );
+    auto copy_status = std::string{};
     ui.on_redraw( [&]( const ui_adaptor & ) {
         catacurses::erase();
         fold_and_print( catacurses::stdscr, point_zero, getmaxx( catacurses::stdscr ), c_light_red,
-                        "%s", message );
+                        "%s%s", message, copy_status );
         wnoutrefresh( catacurses::stdscr );
     } );
 
@@ -380,11 +381,17 @@ static void debug_error_prompt(
 #endif
     for( bool stop = false; !stop && !dont_debugmsg; ) {
         ui_manager::redraw();
-        switch( inp_mngr.get_input_event().get_first_input() ) {
+        const auto event = inp_mngr.get_input_event();
+        switch( event.get_first_input() ) {
 #if defined(TILES)
             case 'c':
             case 'C':
-                SDL_SetClipboardText( formatted_report.c_str() );
+                if( event.type == input_event_t::keyboard ) {
+                    copy_status = SDL_SetClipboardText( formatted_report.c_str() )
+                                  ? _( "\n Copied to clipboard." )
+                                  : string_format( _( "\n Could not copy to clipboard: %s" ), SDL_GetError() );
+                    ui.invalidate_ui();
+                }
                 break;
 #endif // TILES
             case 'i':

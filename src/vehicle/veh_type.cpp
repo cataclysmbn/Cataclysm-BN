@@ -1,7 +1,5 @@
 #include "veh_type.h"
 
-#include "ammo.h"
-#include "assign.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "character_functions.h"
@@ -9,26 +7,29 @@
 #include "debug.h"
 #include "flag.h"
 #include "game_constants.h"
-#include "generic_factory.h"
 #include "generic_readers.h"
 #include "hsv_color.h"
 #include "init.h"
 #include "item.h"
+#include "item/ammo.h"
 #include "item_group.h"
 #include "itype.h"
 #include "json.h"
 #include "map/mapdata.h"
+#include "options.h"
 #include "output.h"
 #include "player.h"
 #include "requirements.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "type_id_implement.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "value_ptr.h"
 #include "vehicle.h"
 #include "vehicle_group.h"
@@ -39,7 +40,9 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
+#include <limits>
 #include <memory>
 #include <numeric>
 #include <string>
@@ -53,7 +56,7 @@ std::unordered_map<vproto_id, vehicle_prototype> vtypes;
 std::unordered_set<vproto_id> vtypes_blacklisted;
 
 namespace {
-generic_factory<vpart_info> all_vparts("Vehicle Parts");
+generic_factory<vpart_info> all_vparts("Vehicle Parts", "vehicle_part");
 }
 
 IMPLEMENT_STRING_AND_INT_IDS(vpart_info, all_vparts);
@@ -398,14 +401,10 @@ void vpart_info::load_converter(std::optional<vpslot_converter>& convertptr, con
     assert(convertptr);
 }
 
-void vpart_info::load_vehicle_parts(const JsonObject& jo, const std::string& src) {
-    all_vparts.load(jo, src);
-}
-
 /**
  * Reads in a vehicle part from a JsonObject.
  */
-void vpart_info::load(const JsonObject& jo, const std::string& src) {
+void vpart_info::load(const JsonObject& jo, const std::string& /*src*/) {
 
     assign(jo, "name", name_);
     assign(jo, "item", item);
@@ -556,13 +555,6 @@ void vpart_info::set_flag(const std::string& flag) {
     if (iter != vpart_bitflag_map.end()) { bitflags.set(iter->second); }
 }
 
-void vpart_info::finalize_all() {
-    all_vparts.finalize();
-    for (const vpart_info& vp_info : all_vparts.get_all()) {
-        const_cast<vpart_info&>(vp_info).finalize();
-    }
-}
-
 void vpart_info::finalize() {
     if (folded_volume > 0_ml) { set_flag("FOLDABLE"); }
 
@@ -625,8 +617,6 @@ void vpart_info::finalize() {
 
     if (removal_moves < 0) { removal_moves = install_moves / 2; }
 }
-
-void vpart_info::check_consistency() { all_vparts.check(); }
 
 void vpart_info::check() const {
     for (const auto& [skill, level] : install_skills) {
@@ -774,8 +764,6 @@ void vpart_info::check() const {
     }
 }
 
-void vpart_info::reset() { all_vparts.reset(); }
-
 auto vpart_info::get_all() -> const std::vector<vpart_info>& { return all_vparts.get_all(); }
 
 auto vpart_info::name() const -> std::string {
@@ -876,23 +864,31 @@ auto vpart_info::repair_requirements() const -> requirement_data {
 
 auto vpart_info::is_repairable() const -> bool { return !repair_requirements().is_empty(); }
 
-static auto scale_time(const std::map<skill_id, int>& sk, int mv, const Character& who) -> int {
-    if (sk.empty()) { return mv; }
+namespace {
+auto scale_time(const std::map<skill_id, int>& sk, int mv, const Character& who) -> int {
+    const auto scaling = get_option<int>("VEHICLE_WORK_SCALING");
+    if (scaling == 0) { return mv > 0 ? 1 : 0; }
 
-    const int lvl = std::
-        accumulate(sk.begin(), sk.end(), 0, [&who](int lhs, const std::pair<skill_id, int>& rhs) {
+    auto time_norm = mv;
+    if (!sk.empty()) {
+        const auto lvl = std::accumulate(sk.begin(), sk.end(), 0, [&who](int lhs, const auto& rhs) {
             return lhs
                  + std::max(std::min(who.get_skill_level(rhs.first), MAX_SKILL) - rhs.second, 0);
         });
-    // 10% per excess level (reduced proportionally if >1 skill required) with max 50% reduction
-    // 10% reduction per assisting NPC
-    int time_norm =
-        mv * (1.0 - std::min(static_cast<double>(lvl) / sk.size() / 10.0, 0.5))
-        * (10 - character_funcs::get_crafting_helpers(who, 3).size()) / 10;
-    time_norm +=
-        who.bonus_from_enchantments(time_norm, enchantment_value_id("CONSTRUCTION_SPEED_VEH"));
-    return time_norm;
+        // 10% per excess level (reduced proportionally if >1 skill required) with max 50% reduction
+        // 10% reduction per assisting NPC
+        time_norm =
+            mv * (1.0 - std::min(static_cast<double>(lvl) / sk.size() / 10.0, 0.5))
+            * (10 - character_funcs::get_crafting_helpers(who, 3).size()) / 10;
+        time_norm +=
+            who.bonus_from_enchantments(time_norm, enchantment_value_id("CONSTRUCTION_SPEED_VEH"));
+    }
+
+    const auto scaled = static_cast<int64_t>(time_norm) * scaling / 100;
+    time_norm = static_cast<int>(std::min<int64_t>(scaled, std::numeric_limits<int>::max()));
+    return mv > 0 ? std::max(1, time_norm) : time_norm;
 }
+} // namespace
 
 auto vpart_info::install_time(const Character& who) const -> int {
     return scale_time(install_skills, install_moves, who);

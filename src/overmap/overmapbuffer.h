@@ -6,8 +6,8 @@
 #include "json.h"
 #include "memory_fast.h"
 #include "overmap_types.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <array>
 #include <functional>
@@ -166,9 +166,7 @@ public:
      * registry when creating the slot; used to route I/O to the correct
      * dimension subdirectory without reading global state.
      */
-    auto get_dimension_id() const -> const dimension_id& { // *NOPAD*
-        return dimension_id_;
-    }
+    auto get_dimension_id() const -> const dimension_id& { return dimension_id_; }
     auto set_dimension_id(const dimension_id& id) -> void { dimension_id_ = id; }
 
     /**
@@ -179,10 +177,13 @@ public:
 
     /**
      * Save every loaded overmap to disk using @p dim_id for path resolution.
-     * Thread-safe when different dimensions save concurrently: distinct paths
-     * guarantee no file-level contention.
+     * Drain the lazy loads first: a worker that loads an overmap during the save
+     * changes overmaps that the save reads.
      */
     auto save(const dimension_id& dim_id) -> void;
+
+    /// The loaded overmaps, copied under the lock.
+    auto loaded_overmaps() -> std::vector<overmap*>;
 
     void clear();
     void create_custom_overmap(const point_abs_om&, overmap_special_batch& specials);

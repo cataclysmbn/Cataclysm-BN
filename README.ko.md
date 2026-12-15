@@ -54,11 +54,11 @@
 
 - [makefile](docs/en/dev/guides/building/makefile.md)로 빌드하기: Linux, macOS,
   BSD를 지원합니다.
-- [MSYS2](docs/en/dev/guides/building/msys.md)
-- [vcpkjg](docs/en/dev/guides/building/vs_vcpkg.md)
-- [cmake](docs/en/dev/guides/building/cmake.md)
+- [MSYS2](docs/en/dev/building/cmake.md#windows-environment-msys2)
+- [vcpkjg](docs/en/dev/building/vs_vcpkg.md)
+- [cmake](docs/en/dev/building/cmake.md)
 
-자세한 내용은 [공식 문서](https://docs.cataclysmbn.org/dev/guides/building/cmake/)를
+자세한 내용은 [공식 문서](https://docs.cataclysmbn.org/dev/building/cmake.html)를
 참고해주세요.
 
 ## 기여하기

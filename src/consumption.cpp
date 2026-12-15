@@ -8,7 +8,8 @@
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/consume_callbacks.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "craft_command.h"
@@ -21,7 +22,7 @@
 #include "item_contents.h"
 #include "itype.h"
 #include "map/map.h"
-#include "material.h"
+#include "item/material.h"
 #include "messages.h"
 #include "monster.h"
 #include "morale_types.h"
@@ -31,18 +32,19 @@
 #include "options.h"
 #include "pickup.h"
 #include "player.h" // IWYU pragma: associated
+#include "player_activity.h"
 #include "pldata.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "requirements.h"
 #include "rng.h"
 #include "rot.h"
-#include "stomach.h"
-#include "string_formatter.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 
 #include <algorithm>
@@ -58,6 +60,8 @@ static const std::string comesttype_FOOD( "FOOD" );
 
 static const skill_id skill_cooking( "cooking" );
 static const skill_id skill_survival( "survival" );
+
+static const auto ACT_SPELLCASTING = activity_id( "ACT_SPELLCASTING" );
 
 static const mtype_id mon_player_blob( "mon_player_blob" );
 
@@ -88,6 +92,7 @@ static const trait_id trait_AMORPHOUS( "AMORPHOUS" );
 static const trait_id trait_ANTIFRUIT( "ANTIFRUIT" );
 static const trait_id trait_ANTIJUNK( "ANTIJUNK" );
 static const trait_id trait_ANTIWHEAT( "ANTIWHEAT" );
+static const trait_id trait_ANTINUT( "ANTINUT" );
 static const trait_id trait_BEAK_HUM( "BEAK_HUM" );
 static const trait_id trait_CANNIBAL( "CANNIBAL" );
 static const trait_id trait_CARNIVORE( "CARNIVORE" );
@@ -139,7 +144,6 @@ static const vitamin_id vitamin_wheat_allergen( "wheat_allergen" );
 
 static const trait_flag_str_id trait_flag_CANNIBAL( "CANNIBAL" );
 
-static const enchantment_value_id ench_val_FOOD_FUN( "FOOD_FUN" );
 static const enchantment_value_id ench_val_METABOLISM( "METABOLISM" );
 
 static const enchantment_flag_id ench_flag_EAT_ROTTEN( "EAT_ROTTEN" );
@@ -338,6 +342,7 @@ nutrients Character::compute_effective_nutrients( const item &comest ) const
     }
 
     // if item has components, will derive calories from that instead.
+    // Keep this component sum in sync with vitamin_amount in item.cpp.
     const std::vector<item *> &components = comest.get_components().as_vector();
     if( !components.empty() && !comest.has_flag( flag_NUTRIENT_OVERRIDE ) ) {
         nutrients tally{};
@@ -635,7 +640,8 @@ morale_type Character::allergy_type( const item &food ) const
             std::make_tuple( trait_LACTOSE, vitamin_milk_allergen, MORALE_LACTOSE ),
             std::make_tuple( trait_ANTIFRUIT, vitamin_fruit_allergen, MORALE_ANTIFRUIT ),
             std::make_tuple( trait_ANTIJUNK, vitamin_junk_allergen, MORALE_ANTIJUNK ),
-            std::make_tuple( trait_ANTIWHEAT, vitamin_wheat_allergen, MORALE_ANTIWHEAT )
+            std::make_tuple( trait_ANTIWHEAT, vitamin_wheat_allergen, MORALE_ANTIWHEAT ),
+            std::make_tuple( trait_ANTINUT, vitamin_nut_allergen, MORALE_ANTINUT )
         }
     };
 
@@ -773,8 +779,9 @@ ret_val<edible_rating> Character::will_eat( const item &food, bool interactive,
 
     const bool edible = comest->comesttype == comesttype_FOOD || food.has_flag( flag_USE_EAT_VERB );
 
-    int food_kcal = overrides.kcal ? *overrides.kcal : compute_effective_nutrients( food ).kcal;
-    const int quench = overrides.thirst ? *overrides.thirst : comest->quench;
+    const auto values = resolve_consume_values( *this, food, overrides );
+    const int food_kcal = values.kcal;
+    const int quench = values.thirst;
     if( food_kcal > 0 && has_effect( effect_nausea ) ) {
         add_consequence( _( "You still feel nauseous and will probably puke it all up again." ),
                          edible_rating::nausea );
@@ -836,6 +843,30 @@ ret_val<edible_rating> Character::will_eat( const item &food, bool interactive,
     return ret_val<edible_rating>::make_success();
 }
 
+namespace
+{
+
+auto apply_med_effects( Character &who, item &med, const consume_overrides &overrides ) -> void
+{
+    // TODO: Get the target it was used on
+    // Otherwise injecting someone will give us addictions etc.
+    if( med.has_flag( flag_NO_INGEST ) ) {
+        const auto &comest = *med.get_comestible();
+        // Assume that parenteral meds don't spoil, so don't apply rot
+        who.modify_health( comest );
+        who.modify_stimulation( comest );
+        who.modify_fatigue( comest );
+        who.modify_radiation( comest );
+        who.modify_addiction( comest );
+        who.modify_morale( med, 0, overrides );
+    } else {
+        // Take by mouth
+        who.consume_effects( med, overrides );
+    }
+}
+
+} // namespace
+
 bool Character::eat( item &food, bool force )
 {
     if( !food.is_food() ) {
@@ -847,76 +878,49 @@ bool Character::eat( item &food, bool force )
     // the "eat anyway?" consequences, and the cannibalism check can be
     // skipped per item. Callback side effects therefore happen even if
     // the checks fail or the player declines.
-    consume_overrides lua_overrides;
-    if( cata::has_hooks( "on_character_try_consume" ) ) {
-        const auto &hook_results = cata::run_hooks( "on_character_try_consume",
-        [ &, this ]( sol::table & params ) {
-            params["char"] = this;
-            params["item"] = &food;
-            params["nutrition"] = compute_effective_nutrients( food ).kcal;
-            params["thirst"] = food.get_comestible()->quench;
-            const auto fun = fun_for( food );
-            params["fun"] = fun.first;
-            params["fun_max"] = fun.second;
-        }, { .exit_early = true } );
-        if( !hook_results.get_or( "allowed", true ) ) {
-            return false;
-        }
-        if( const auto kcal = hook_results.get<sol::optional<int>>( "nutrition" ) ) {
-            lua_overrides.kcal = kcal.value();
-        }
-        if( const auto quench = hook_results.get<sol::optional<int>>( "thirst" ) ) {
-            lua_overrides.thirst = quench.value();
-        }
-        if( const auto fun = hook_results.get<sol::optional<int>>( "fun" ) ) {
-            lua_overrides.fun = fun.value();
-        }
-        if( const auto fun_max = hook_results.get<sol::optional<int>>( "fun_max" ) ) {
-            lua_overrides.fun_max = fun_max.value();
-        }
-        if( const auto skip = hook_results.get<sol::optional<bool>>( "skip_cannibalism" ) ) {
-            lua_overrides.skip_cannibalism = skip.value();
-        }
+    const auto try_result = run_try_consume_callbacks( *this, food );
+    if( !try_result ) {
+        return false;
     }
-
-    if( const lua_iconsume_actor *iconsume_cb = food.type->iconsume_callbacks ) {
-        if( !iconsume_cb->call_on_try_consume( *this, food, lua_overrides ) ) {
-            return false;
-        }
-    }
+    const auto &lua_overrides = *try_result;
 
     const auto ret = force ? can_eat( food ) : will_eat( food, is_player(), lua_overrides );
     if( !ret.success() ) {
         return false;
     }
 
-    const auto food_kcal = lua_overrides.kcal ? *lua_overrides.kcal
-                           : compute_effective_nutrients( food ).kcal;
-    const auto quench = lua_overrides.thirst ? *lua_overrides.thirst
-                        : food.get_comestible()->quench;
+    const auto values = resolve_consume_values( *this, food, lua_overrides );
     if( has_effect( effect_bloated ) &&
-        ( food_kcal > 0 || quench > 0 ) &&
+        ( values.kcal > 0 || values.thirst > 0 ) &&
         !food.has_flag( flag_NO_BLOAT ) ) {
         add_msg_if_player( _( "You force yourself to vomit to make space for %s." ), food.tname() );
         vomit();
     }
 
     int charges_used = 0;
-    if( food.has_use() ) {
-        if( !food.type->can_use( "PETFOOD" ) ) {
-            charges_used = food.type->invoke( *this->as_player(), food, bub_pos() );
-            if( charges_used <= 0 ) {
-                return false;
-            }
+    // PETFOOD is for feeding animals. Run the first other use action, such as MYCUS.
+    const auto &uses = food.type->use_methods;
+    const auto use = std::ranges::find_if( uses, []( const auto & m ) {
+        return m.first != "PETFOOD";
+    } );
+    if( use != uses.end() ) {
+        charges_used = food.type->invoke( *this->as_player(), food, bub_pos(), use->first );
+        // Use the food now when its use action starts a spell cast. Clear the cast target so that
+        // the end of the cast does not use the food again.
+        if( charges_used <= 0 && activity && activity->id() == ACT_SPELLCASTING &&
+            !activity->targets.empty() && activity->targets.front() == &food ) {
+            activity->targets.clear();
+            charges_used = food.type->charges_to_use();
+        }
+        if( charges_used <= 0 ) {
+            return false;
         }
     }
 
     // Note: the block below assumes we decided to eat it
     // No coming back from here
 
-    const auto nutr = lua_overrides.kcal
-                      ? static_cast<int>( *lua_overrides.kcal / islot_comestible::kcal_per_nutr )
-                      : nutrition_for( food );
+    const auto nutr = static_cast<int>( values.kcal / islot_comestible::kcal_per_nutr );
     const bool spoiled = food.rotten();
 
     // The item is solid food
@@ -938,6 +942,9 @@ bool Character::eat( item &food, bool force )
         }
     }
 
+    // Captured before the meal enters the consumption history (monotony
+    // penalty), so it matches the fun that modify_morale applies.
+    const auto applied_fun = applied_fun_for( *this, food, lua_overrides );
     if( !consume_effects( food, lua_overrides ) ) {
         // Already consumed by using `food.type->invoke`?
         if( charges_used > 0 ) {
@@ -1042,6 +1049,13 @@ bool Character::eat( item &food, bool force )
         consumption_history->elems.pop_front();
     }
 
+    run_consume_callbacks( *this, food, {
+        .kcal = values.kcal,
+        .thirst = values.thirst,
+        .fun = applied_fun.fun,
+        .fun_max = applied_fun.fun_max,
+    } );
+
     return true;
 }
 
@@ -1065,9 +1079,12 @@ void Character::modify_stimulation( const islot_comestible &comest )
             set_stim( std::min( comest.stim * 3, current_stim + comest.stim ) );
         }
     }
+    const add_type comest_add_legacy = legacy_add_type( comest.add );
     if( has_trait( trait_STIMBOOST ) && ( current_stim > 30 ) &&
-        ( ( comest.add == add_type::CAFFEINE ) || ( comest.add == add_type::SPEED ) ||
-          ( comest.add == add_type::COKE ) || ( comest.add == add_type::CRACK ) ) ) {
+        ( ( comest_add_legacy == add_type::CAFFEINE ) ||
+          ( comest_add_legacy == add_type::SPEED ) ||
+          ( comest_add_legacy == add_type::COKE ) ||
+          ( comest_add_legacy == add_type::CRACK ) ) ) {
         int hallu_duration = ( current_stim - comest.stim < 30 ) ? current_stim - 30 : comest.stim;
         add_effect( effect_visuals, hallu_duration * 30_minutes );
         std::vector<std::string> stimboost_msg{ _( "The shadows are getting ever closer." ),
@@ -1154,26 +1171,17 @@ void Character::modify_morale( item &food, int nutr, const consume_overrides &ov
 
 
 
-    std::pair<int, int> fun = fun_for( food );
-    if( overrides.fun ) {
-        fun.first = *overrides.fun;
-    }
-    if( overrides.fun_max ) {
-        fun.second = *overrides.fun_max;
-    }
-
-    fun.first += bonus_from_enchantments( fun.first, ench_val_FOOD_FUN );
-
-    if( fun.first < 0 ) {
+    const auto fun = applied_fun_for( *this, food, overrides );
+    if( fun.fun < 0 ) {
         if( has_active_bionic( bio_taste_blocker ) &&
-            get_power_level() > units::from_kilojoule( -fun.first ) ) {
-            mod_power_level( units::from_kilojoule( std::min( 0, fun.first ) ) );
+            get_power_level() > units::from_kilojoule( -fun.fun ) ) {
+            mod_power_level( units::from_kilojoule( std::min( 0, fun.fun ) ) );
         } else {
-            add_morale( MORALE_FOOD_BAD, fun.first, fun.second, morale_time, morale_time / 2, false,
+            add_morale( MORALE_FOOD_BAD, fun.fun, fun.fun_max, morale_time, morale_time / 2, false,
                         food.type );
         }
-    } else if( fun.first > 0 ) {
-        add_morale( MORALE_FOOD_GOOD, fun.first, fun.second, morale_time, morale_time / 2, false,
+    } else if( fun.fun > 0 ) {
+        add_morale( MORALE_FOOD_GOOD, fun.fun, fun.fun_max, morale_time, morale_time / 2, false,
                     food.type );
     }
 
@@ -1282,9 +1290,8 @@ bool Character::consume_effects( item &food, const consume_overrides &overrides 
     }
 
     // Used in hibernation messages.
-    const auto nutr = overrides.kcal
-                      ? static_cast<int>( *overrides.kcal / islot_comestible::kcal_per_nutr )
-                      : nutrition_for( food );
+    const auto nutr = static_cast<int>( resolve_consume_values( *this, food, overrides ).kcal /
+                                        islot_comestible::kcal_per_nutr );
     const bool skip_health = has_trait( trait_PROJUNK2 ) && comest.healthy < 0;
     // We can handle junk just fine
     if( !skip_health ) {
@@ -1734,6 +1741,12 @@ bool Character::consume_med( item &target )
         return false;
     }
 
+    const auto try_result = run_try_consume_callbacks( *this, target );
+    if( !try_result ) {
+        return false;
+    }
+    const auto &lua_overrides = *try_result;
+
     const itype_id tool_type = target.get_comestible()->tool;
     const itype *req_tool = &*tool_type;
     bool check_tool = true;
@@ -1759,24 +1772,12 @@ bool Character::consume_med( item &target )
         }
     }
 
-    // TODO: Get the target it was used on
-    // Otherwise injecting someone will give us addictions etc.
-    if( target.has_flag( flag_NO_INGEST ) ) {
-        const auto &comest = *target.get_comestible();
-        // Assume that parenteral meds don't spoil, so don't apply rot
-        modify_health( comest );
-        modify_stimulation( comest );
-        modify_fatigue( comest );
-        modify_radiation( comest );
-        modify_addiction( comest );
-        modify_morale( target );
-    } else {
-        // Take by mouth
-        consume_effects( target );
-    }
+    const auto applied = consumed_med_values( *this, target, lua_overrides );
+    apply_med_effects( *this, target, lua_overrides );
 
     mod_moves( -250 );
     target.charges -= amount_used;
+    run_consume_callbacks( *this, target, applied );
     return target.charges <= 0;
 }
 

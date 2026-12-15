@@ -94,7 +94,7 @@ class character_martial_arts
         /** Returns true if the player has a grab breaking technique available */
         bool has_grab_break_tec() const;
         /** Returns true if the player has a weapon or martial arts skill available with the entered technique */
-        bool has_technique( const Character &guy, const matec_id &id, const item &weap ) const;
+        bool has_technique( const Character &person, const matec_id &id, const item &weap ) const;
         /** Returns the grab breaking technique if available */
         ma_technique get_grab_break_tec( const item &weap ) const;
 

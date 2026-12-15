@@ -43,8 +43,10 @@ TEST_CASE("npc_book_activity_safe_reference_cleanup", "[npc][safe_reference]") {
     REQUIRE(!reader.activity->targets.empty());
     REQUIRE(reader.activity->targets.front().is_accessible());
 
-    // Clear overmapbuffers so the NPC is only held by active_npc.
-    for_each_overmapbuffer([](const dimension_id&, overmapbuffer& buf) { buf.clear(); });
+    // Remove only this NPC from its overmapbuffer, so that only active_npc holds the NPC. Do not
+    // clear the buffers: after a clear, later tests can get new overmap terrain with map extra
+    // vehicles, such as roadblock police cars, next to the bubble.
+    get_overmapbuffer(reader.get_dimension()).remove_npc(reader.getID());
 
     // Unload NPCs — reload_npcs() calls unload_npcs() (clearing active_npc,
     // which destroys the NPC and releases its safe_reference) then load_npcs()

@@ -6,7 +6,10 @@ cd "$repo_root"
 
 usage() {
     cat >&2 <<'USAGE'
-usage: build-scripts/fmt.sh [--all|cpp [--all|files...]|json [--all|files...]|docs|lua]
+usage: build-scripts/fmt.sh [--all|--stdin path|files...]
+  no arguments  format the staged files
+  --all         format every file
+  files...      format these files
 USAGE
 }
 
@@ -18,49 +21,60 @@ case "${1:-}" in
         mode=all
         shift
         ;;
-    cpp|json|docs|lua)
-        mode="$1"
+    --stdin)
+        mode=stdin
         shift
         ;;
-    *)
+    -*)
         usage
         exit 2
         ;;
+    *)
+        mode=files
+        ;;
 esac
 
-if (( $# > 0 )) && [[ "$mode" != cpp && "$mode" != json ]]; then
+if (( $# > 0 )) && [[ "$mode" == all ]]; then
     usage
     exit 2
 fi
 
-if [[ "$mode" == cpp ]]; then
-    if (( $# == 1 )) && [[ "${1:-}" == "--all" ]]; then
-        shift
+# Print stdin formatted as the repository file at the given path.
+if [[ "$mode" == stdin ]]; then
+    if (( $# != 1 )); then
+        usage
+        exit 2
     fi
-    build-scripts/format-cpp.sh "$@"
-    exit 0
-fi
-
-if [[ "$mode" == json ]]; then
-    if (( $# == 1 )) && [[ "${1:-}" == "--all" ]]; then
-        shift
+    file="$1"
+    if [[ "$file" == *.cpp || "$file" == *.h || "$file" == *.hpp ]]; then
+        exec build-scripts/format-cpp.sh --stdin "$file"
     fi
-    build-scripts/format-json.sh "$@"
-    exit 0
+    # dprint applies its excludes only to the absolute path of a file that exists.
+    if [[ -e "$file" ]]; then
+        file="$(realpath -- "$file")"
+    fi
+    exec dprint fmt --stdin "$file"
 fi
 
-if [[ "$mode" == docs ]]; then
-    deno fmt
-    exit 0
-fi
-
-if [[ "$mode" == lua ]]; then
-    deno task dprint fmt
+if [[ "$mode" == files ]]; then
+    cpp_files=()
+    other_files=()
+    for file in "$@"; do
+        case "$file" in
+            *.cpp|*.h|*.hpp) cpp_files+=( "$file" ) ;;
+            *) other_files+=( "$file" ) ;;
+        esac
+    done
+    if (( ${#cpp_files[@]} > 0 )); then
+        build-scripts/format-cpp.sh "${cpp_files[@]}"
+    fi
+    if (( ${#other_files[@]} > 0 )); then
+        dprint fmt --allow-no-files "${other_files[@]}"
+    fi
     exit 0
 fi
 
 cpp_files=()
-json_files=()
 stage_files=()
 
 append_stage_file() {
@@ -73,7 +87,21 @@ append_stage_file() {
     stage_files+=( "$file" )
 }
 
+# Print staged files. In a merge, skip files that match a parent.
+staged_files() {
+    if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+        git diff --cached --name-only --diff-filter=ACMR -z
+        return
+    fi
+    comm -z -12 \
+        <(git diff --cached --name-only --diff-filter=ACMR -z | sort -z) \
+        <(git diff --cached --name-only --diff-filter=ACMR -z MERGE_HEAD | sort -z)
+}
+
 if [[ "$mode" == staged ]]; then
+    if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+        build-scripts/rename-new-json.sh --cached
+    fi
     while IFS= read -r -d '' file; do
         file="${file#./}"
         if [[ ! -f "$file" ]]; then
@@ -85,31 +113,20 @@ if [[ "$mode" == staged ]]; then
                 cpp_files+=( "$file" )
                 append_stage_file "$file"
                 ;;
-            *.json)
-                if [[ "$file" != data/names/* ]]; then
-                    json_files+=( "$file" )
-                    append_stage_file "$file"
-                fi
-                ;;
-            *.md|*.ts|*.lua)
+            *.css|*.js|*.json|*.jsonc|*.lua|*.md|*.ts|*.yml)
                 append_stage_file "$file"
                 ;;
         esac
-    done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+    done < <(staged_files)
 fi
 
-deno fmt
-deno task dprint fmt
-
 if [[ "$mode" == all ]]; then
+    dprint fmt
     build-scripts/format-cpp.sh
-    build-scripts/format-json.sh
 else
+    dprint fmt --staged --allow-no-files
     if (( ${#cpp_files[@]} > 0 )); then
         build-scripts/format-cpp.sh "${cpp_files[@]}"
-    fi
-    if (( ${#json_files[@]} > 0 )); then
-        build-scripts/format-json.sh "${json_files[@]}"
     fi
     if (( ${#stage_files[@]} > 0 )); then
         git add -f -- "${stage_files[@]}"

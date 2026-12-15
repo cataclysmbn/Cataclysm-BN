@@ -205,7 +205,7 @@
         " -.=..................- ",
         " -----------------##### ",
         "                  ##>## ",
-        "                  ####  ",
+        "                  ##### ",
         "                        "
       ],
       "palettes": [ "roof_palette" ],
@@ -301,7 +301,6 @@
     "method": "json",
     "om_terrain": "s_garage_roof_1",
     "object": {
-      "fill_ter": "t_tar_flat_roof",
       "rows": [
         "                        ",
         "                        ",
@@ -440,33 +439,48 @@
         " -....***************.- ",
         " -....8......x..xx..*.- ",
         " -....*xxx..........*.- ",
-        " -....%%%%%%%%%%%+%%%%% ",
-        " -....%yfff%'rr''''%ST% ",
-        " -....WI'''W'''''''%''% ",
-        " -....WIh''W'''CC''%+%% ",
-        " -....WI'''+''C'C''''C% ",
-        " -....%''''W'''''''Y''% ",
-        " -...4%tsst%'rrrrr''''% ",
-        " -....%%%%%%%%%%%%%%+%% ",
-        " -................%>''% ",
-        " -...............5%%%%% ",
+        " -....|||||||||||+||||| ",
+        " -....|yfff|_rr____|ST| ",
+        " -....WI___W_______|__| ",
+        " -....WIh__W___CC__|+|| ",
+        " -....WI___+__C_C____C| ",
+        " -....|____W_______Y__| ",
+        " -...4|tsst|_rrrrr____| ",
+        " -....||||||||||||||+|| ",
+        " -................|>__| ",
+        " -...............5||||| ",
         " -...............-      ",
         " -..........------      ",
         " ------------           ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
       "terrain": {
-        "%": "t_wall_b",
+        ".": "t_flat_roof",
+        " ": "t_open_air",
+        "-": "t_gutter",
+        "4": "t_gutter_downspout",
+        "5": "t_gutter_drop",
+        "|": "t_wall_b",
         "+": "t_door_locked",
         ">": "t_stairs_down",
-        "'": "t_thconc_floor",
+        "_": "t_thconc_floor",
         "W": "t_window_domestic",
         "*": "t_chainfence",
         "8": "t_chaingate_c",
         "x": [ "t_machinery_light", "t_machinery_heavy", "t_machinery_old", "t_machinery_electronic" ]
       },
-      "furniture": { "I": "f_desk", "h": "f_chair", "f": "f_filing_cabinet" },
+      "furniture": {
+        "I": "f_desk",
+        "h": "f_chair",
+        "f": "f_filing_cabinet",
+        "C": [ "f_crate_c", "f_cardboard_box" ],
+        "s": "f_sofa",
+        "t": "f_table",
+        "r": "f_rack",
+        "Y": "f_stool",
+        "y": [ "f_indoor_plant_y", "f_indoor_plant" ]
+      },
+      "toilets": { "T": {  } },
       "items": {
         "I": { "item": "office", "chance": 30 },
         "f": { "item": "office_paper", "chance": 30 },
@@ -524,8 +538,7 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "furniture": { ":": "f_cellphone_booster", "X": "f_small_satelitte_dish" }
+      "palettes": [ "roof_palette" ]
     }
   }
 ]

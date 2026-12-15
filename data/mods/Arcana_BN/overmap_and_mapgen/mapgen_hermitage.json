@@ -152,6 +152,7 @@
     "om_terrain": [ "arcana_hermitage_roof" ],
     "weight": 300,
     "object": {
+      "fill_ter": "t_flat_roof",
       "rows": [
         "                        ",
         "                        ",
@@ -163,7 +164,7 @@
         "   -................-   ",
         "   -................-   ",
         "   -................-   ",
-        "   -..9.............-   ",
+        "   -..M.............-   ",
         "   -................-   ",
         "   -................-   ",
         "   -................-   ",
@@ -178,9 +179,7 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { "9": "t_flat_roof" },
-      "furniture": { "9": "f_solar_unit" }
+      "palettes": [ "arcana_roof_palette" ]
     }
   }
 ]

@@ -1,12 +1,12 @@
 #include "overmap_location.h"
 
 #include "debug.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "omdata.h"
 #include "overmap.h"
 #include "rng.h"
 #include "type_id_implement.h"
+#include "utils/generic_factory.h"
 
 #include <algorithm>
 #include <map>
@@ -15,7 +15,7 @@
 
 namespace {
 
-generic_factory<overmap_location> locations("overmap location");
+generic_factory<overmap_location> locations("Overmap locations", "overmap_location");
 
 } // namespace
 
@@ -61,20 +61,5 @@ void overmap_location::finalize() {
         for (const oter_t& ter_elem : overmap_terrains::get_all()) {
             if (ter_elem.has_flag(check_flag)) { terrains.push_back(ter_elem.get_type_id()); }
         }
-    }
-}
-
-void overmap_locations::load(const JsonObject& jo, const std::string& src) {
-    locations.load(jo, src);
-}
-
-void overmap_locations::check_consistency() { locations.check(); }
-
-void overmap_locations::reset() { locations.reset(); }
-
-void overmap_locations::finalize() {
-    locations.finalize();
-    for (const overmap_location& elem : locations.get_all()) {
-        const_cast<overmap_location&>(elem).finalize(); // This cast is ugly, but safe.
     }
 }

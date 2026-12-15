@@ -1,7 +1,7 @@
 // RUN: %check_clang_tidy %s cata-simplify-point-constructors %t -- --load=%cata_plugin -- -isystem %cata_include
 
 #define CATA_NO_STL
-#include "point.h"
+#include "math/point.h"
 
 point p0;
 point p0a( p0.x, p0.y );

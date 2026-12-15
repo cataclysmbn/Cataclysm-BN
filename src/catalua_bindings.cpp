@@ -2,29 +2,30 @@
 
 #include "action.h"
 #include "artifact.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
+#include "weather/weather_type.h"
 #include "catalua.h"
 #include "catalua_bindings_utils.h"
-#include "catalua_log.h"
+#include "catalua/catalua_log.h"
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 #include "character.h"
 #include "creature.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "distribution_grid.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h"
 #include "game.h"
 #include "hsv_color.h"
 #include "itype.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "martialarts.h"
-#include "material.h"
-#include "mission.h"
-#include "monfaction.h"
+#include "item/material.h"
+#include "game/mission.h"
+#include "game/monfaction.h"
 #include "monster.h"
 #include "mtype.h"
 #include "name.h"
@@ -42,7 +43,7 @@
 #include "units_mass.h"
 #include "units_temperature.h"
 #include "units_volume.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 
 #include <chrono>
 #include <cstdint>
@@ -551,6 +552,8 @@ void cata::detail::reg_enums( sol::state &lua )
     reg_enum<art_effect_passive>( lua );
     reg_enum<vitamin_type>( lua );
     reg_enum<moon_phase>( lua );
+    reg_enum<precip_class>( lua );
+    reg_enum<sun_intensity_type>( lua );
 }
 
 static const auto lowercase = []( std::string t )
@@ -620,11 +623,12 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
 
     DOC( "Called when the weather has changed.  " );
     DOC( "The hook receives a table with keys:  " );
+    DOC( "* `weather` (WeatherState): Current weather, same as `gapi.get_weather()`  " );
     DOC( "* `weather_id` (string): Current weather ID  " );
     DOC( "* `old_weather_id` (string): Previous weather ID  " );
-    DOC( "* `temperature` (float): Current temperature in Celsius  " );
-    DOC( "* `temperature_f` (float): Current temperature in Fahrenheit  " );
-    DOC( "* `windspeed` (float): Wind speed  " );
+    DOC( "* `temperature` (integer): Current temperature in Celsius, whole degrees  " );
+    DOC( "* `temperature_f` (integer): Current temperature in Fahrenheit, whole degrees  " );
+    DOC( "* `windspeed` (float): Wind speed in km/h  " );
     DOC( "* `winddirection` (integer): Wind direction in degrees  " );
     DOC( "* `humidity` (float): Humidity percentage  " );
     DOC( "* `pressure` (float): Atmospheric pressure  " );
@@ -634,10 +638,11 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
 
     DOC( "Called every 5 minutes when weather data is updated.  " );
     DOC( "The hook receives a table with keys:  " );
+    DOC( "* `weather` (WeatherState): Current weather, same as `gapi.get_weather()`  " );
     DOC( "* `weather_id` (string): Current weather ID  " );
-    DOC( "* `temperature` (float): Current temperature in Celsius  " );
-    DOC( "* `temperature_f` (float): Current temperature in Fahrenheit  " );
-    DOC( "* `windspeed` (float): Wind speed  " );
+    DOC( "* `temperature` (integer): Current temperature in Celsius, whole degrees  " );
+    DOC( "* `temperature_f` (integer): Current temperature in Fahrenheit, whole degrees  " );
+    DOC( "* `windspeed` (float): Wind speed in km/h  " );
     DOC( "* `winddirection` (integer): Wind direction in degrees  " );
     DOC( "* `humidity` (float): Humidity percentage  " );
     DOC( "* `pressure` (float): Atmospheric pressure  " );
@@ -820,6 +825,18 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     DOC_PARAMS( "params" );
     luna::set_fx( lib, "on_monster_try_move", []( const sol::table & ) {} );
 
+    DOC( "Called before a monster upgrades into another type over time.  " );
+    DOC( "Return false to deny it. The upgrade stays due and is tried again later.  " );
+    DOC( "Return a table with an `into` field (MonsterTypeId) to pick another type.  " );
+    DOC( "One catch-up can upgrade a monster several times, with one call per step.  " );
+    DOC( "Not called for monsters that monster groups spawn already evolved.  " );
+    DOC( "The hook receives a table with keys:  " );
+    DOC( "* `monster` (Monster)  " );
+    DOC( "* `from` (MonsterTypeId)  " );
+    DOC( "* `into` (MonsterTypeId): The type the game picked  " );
+    DOC_PARAMS( "params" );
+    luna::set_fx( lib, "on_monster_try_evolve", []( const sol::table & ) {} );
+
     DOC( "Called before the player uses elevator controls.  " );
     DOC( "All registered callbacks run; if any returns false, elevator use is blocked.  " );
     DOC( "Return false to block elevator use.  " );
@@ -902,6 +919,15 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     DOC( "* `crafting_menu` (bool): True if called for the crafting menu preview  " );
     DOC_PARAMS( "params" );
     luna::set_fx( lib, "on_craft_result", []( const sol::table & ) {} );
+
+    DOC( "Called after a construction is finished and its terrain, furniture and items are in place.  " );
+    DOC( "To react to one construction only, set `on_complete` in `game.construction_functions` instead. It gets a table with the same keys and runs after this hook.  " );
+    DOC( "The hook receives a table with keys:  " );
+    DOC( "* `char` (Character): The builder, which can be an NPC  " );
+    DOC( "* `pos` (TripointBubMs)  " );
+    DOC( "* `construction` (ConstructionId)  " );
+    DOC_PARAMS( "params" );
+    luna::set_fx( lib, "on_construction_complete", []( const sol::table & ) {} );
 
     DOC( "Called when the player tries to cast a spell, before the casting activity starts.  " );
     DOC( "Return false to block casting.  " );
@@ -1248,6 +1274,7 @@ void cata::reg_all_bindings( sol::state &lua )
     reg_mission( lua );
     reg_mission_type( lua );
     reg_recipe( lua );
+    reg_construction( lua );
     reg_coords_library( lua );
     reg_monster_type_ids( lua );
     reg_monster_groups( lua );

@@ -1,7 +1,8 @@
 #include "iuse.h"
-#include "book_scanning.h"
+#include "item/book_scanning.h"
 
 #include "action.h"
+#include "addiction.h"
 #include "action_time_scale.h"
 #include "active_tile_data_def.h"
 #include "activity_actor.h"
@@ -12,7 +13,7 @@
 #include "avatar_action.h"
 #include "avatar_functions.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "character.h"
@@ -22,16 +23,16 @@
 #include "coordinates.h"
 #include "crafting.h"
 #include "creature.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
-#include "digital_media.h"
-#include "digital_recipes.h"
-#include "photo_morale.h"
+#include "item/digital_media.h"
+#include "item/digital_recipes.h"
+#include "game/photo_morale.h"
 #include "distribution_grid.h"
 #include "effect.h" // for weed_msg
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "explosion.h"
 #include "flag.h"
 #include "flat_set.h"
@@ -39,20 +40,21 @@
 #include "fstream_utils.h"
 #include "fungal_effects.h"
 #include "game.h"
+#include "game/monster_food_lure.h"
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "handle_liquid.h"
-#include "harvest.h"
+#include "item/harvest.h"
 #include "iexamine.h"
 #include "int_id.h"
 #include "inventory.h"
 #include "item.h"
 #include "item_contents.h"
-#include "iteminfo_query.h"
+#include "item/iteminfo_query.h"
 #include "itype.h"
 #include "iuse_actor.h" // For firestarter
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "map/field.h"
 #include "map/field_type.h"
@@ -61,7 +63,7 @@
 #include "map/mapdata.h"
 #include "map_iterator.h"
 #include "martialarts.h"
-#include "memorial_logger.h"
+#include "event/memorial_logger.h"
 #include "memory_fast.h"
 #include "messages.h"
 #include "monattack.h"
@@ -80,19 +82,19 @@
 #include "player.h"
 #include "player_activity.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
 #include "speech.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "teleport.h"
 #include "text_snippets.h"
 #include "timed_event.h"
@@ -100,7 +102,7 @@
 #include "trap.h"
 #include "type_id.h"
 #include "ui.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -369,7 +371,8 @@ static const std::string flag_PLOWABLE( "PLOWABLE" );
 // how many characters per turn of radio
 static constexpr int RADIO_PER_TURN = 25;
 
-#include "iuse_software.h"
+#include "game/iuse_software.h"
+#include "utils/success_chance.h"
 
 
 struct object_names_collection;
@@ -396,7 +399,7 @@ struct extended_photo_def : public JsonDeserializer, public JsonSerializer {
     }
 };
 
-static std::vector<std::string> describe_character( Character *guy );
+static std::vector<std::string> describe_character( Character *you );
 static void item_save_monsters( player &p, item &it, const std::vector<monster *> &monster_vec,
                                 int photo_quality );
 static bool show_photo_selection( player &p, item &it, const std::string &var_name );
@@ -1178,8 +1181,8 @@ static void spawn_spores( const player &p )
 
 static void marloss_common( player &p, item &it, const trait_id &current_color )
 {
-    static const std::map<trait_id, add_type> mycus_colors = {{
-            { trait_MARLOSS_BLUE, add_type::MARLOSS_B }, { trait_MARLOSS_YELLOW, add_type::MARLOSS_Y }, { trait_MARLOSS, add_type::MARLOSS_R }
+    static const std::map<trait_id, addiction_type_id> mycus_colors = {{
+            { trait_MARLOSS_BLUE, addiction_id_from_legacy( add_type::MARLOSS_B ) }, { trait_MARLOSS_YELLOW, addiction_id_from_legacy( add_type::MARLOSS_Y ) }, { trait_MARLOSS, addiction_id_from_legacy( add_type::MARLOSS_R ) }
         }
     };
 
@@ -1188,7 +1191,7 @@ static void marloss_common( player &p, item &it, const trait_id &current_color )
                              _( "As you eat the %s, you have a near-religious experience, feeling at one with your surroundings…" ),
                              it.tname() );
         p.add_morale( MORALE_MARLOSS, 100, 1000 );
-        for( const std::pair<const trait_id, add_type> &pr : mycus_colors ) {
+        for( const std::pair<const trait_id, addiction_type_id> &pr : mycus_colors ) {
             if( pr.first != current_color ) {
                 p.add_addiction( pr.second, 50 );
             }
@@ -1200,7 +1203,7 @@ static void marloss_common( player &p, item &it, const trait_id &current_color )
     }
 
     int marloss_count = std::count_if( mycus_colors.begin(), mycus_colors.end(),
-    [&p]( const std::pair<trait_id, add_type> &pr ) {
+    [&p]( const std::pair<trait_id, addiction_type_id> &pr ) {
         return p.has_trait( pr.first );
     } );
 
@@ -1252,7 +1255,7 @@ static void marloss_common( player &p, item &it, const trait_id &current_color )
         /** @EFFECT_INT slightly reduces sleep duration when eating mycus+goo */
         p.fall_asleep( 10_hours - p.int_cur *
                        1_minutes ); // Hope you were eating someplace safe.  Mycus v. Goo in your guts is no joke.
-        for( const std::pair<const trait_id, add_type> &pr : mycus_colors ) {
+        for( const std::pair<const trait_id, addiction_type_id> &pr : mycus_colors ) {
             p.unset_mutation( pr.first );
             p.rem_addiction( pr.second );
         }
@@ -1263,7 +1266,7 @@ static void marloss_common( player &p, item &it, const trait_id &current_color )
                              _( "You feel a familiar warmth, but suddenly it surges into painful burning as you convulse and collapse to the ground…" ) );
         /** @EFFECT_INT reduces sleep duration when eating wrong color marloss */
         p.fall_asleep( 40_minutes - 1_minutes * p.int_cur / 2 );
-        for( const std::pair<const trait_id, add_type> &pr : mycus_colors ) {
+        for( const std::pair<const trait_id, addiction_type_id> &pr : mycus_colors ) {
             p.unset_mutation( pr.first );
             p.rem_addiction( pr.second );
         }
@@ -1280,7 +1283,7 @@ static void marloss_common( player &p, item &it, const trait_id &current_color )
         p.add_msg_if_player( _( "You feel a strange warmth spreading throughout your body…" ) );
         p.set_mutation( current_color );
         // Give us addictions to the other two colors, but cure one for current color
-        for( const std::pair<const trait_id, add_type> &pr : mycus_colors ) {
+        for( const std::pair<const trait_id, addiction_type_id> &pr : mycus_colors ) {
             if( pr.first == current_color ) {
                 p.rem_addiction( pr.second );
             } else {
@@ -1416,9 +1419,9 @@ int iuse::mycus( player *p, item *it, bool t, const tripoint_bub_ms &pos )
         for( const tripoint_bub_ms &nearby_pos : g->m.points_in_radius( p->bub_pos(), 3 ) ) {
             fe.marlossify( nearby_pos );
         }
-        p->rem_addiction( add_type::MARLOSS_R );
-        p->rem_addiction( add_type::MARLOSS_B );
-        p->rem_addiction( add_type::MARLOSS_Y );
+        p->rem_addiction( addiction_id_from_legacy( add_type::MARLOSS_R ) );
+        p->rem_addiction( addiction_id_from_legacy( add_type::MARLOSS_B ) );
+        p->rem_addiction( addiction_id_from_legacy( add_type::MARLOSS_Y ) );
     } else if( p->has_trait( trait_THRESH_MYCUS ) &&
                !p->has_trait( trait_M_DEPENDENT ) ) { // OK, now set the hook.
         if( !one_in( 3 ) ) {
@@ -1506,18 +1509,8 @@ int iuse::petfood( player *p, item *it, bool, const tripoint_bub_ms & )
             return 0;
         }
 
-        //check to see if the item has a petfood data entry deterimine if the item can be fed to a bet
-        bool can_feed = false;
         const pet_food_data &petfood = mon.type->petfood;
-        const std::set<std::string> &itemfood = it->get_comestible()->petfood;
-        if( !petfood.food.empty() ) {
-            for( const std::string &food : petfood.food ) {
-                if( itemfood.contains( food ) ) {
-                    can_feed = true;
-                    break;
-                }
-            }
-        }
+        auto can_feed = food_lure::matches_pet_food( *mon.type, *it );
 
         //if the item cannot be fed, give a message to the player and return
         if( !can_feed ) {
@@ -1539,6 +1532,12 @@ int iuse::petfood( player *p, item *it, bool, const tripoint_bub_ms & )
                                       mon.type->nname() );
                 return 0;
             }
+        }
+
+        if( !petfood.tame_skill_requirement_met( *p ) ) {
+            p->add_msg_if_player( _( "You are not skilled enough to tame the %s (requires %s %d)." ),
+                                  mon.get_name(), petfood.tame_skill->name(), petfood.tame_min_skill );
+            return 0;
         }
 
         if( mon.type->id == mon_dog_thing ) {
@@ -1826,7 +1825,14 @@ int iuse::fish_trap( player *p, item *it, bool t, const tripoint_bub_ms &pos )
             p->add_msg_if_player( m_info, _( "You can't fish there!" ) );
             return 0;
         }
-        if( good_fishing_spot( pnt ) == 0 ) {
+        const auto spot = good_fishing_spot( pnt );
+        if( spot == 0 ) {
+            return 0;
+        }
+        if( success_chance::fish_trap( { .spot = spot, .bait = it->charges, .survival = p->get_skill_level( skill_survival ) } )
+            < 0 &&
+            !query_yn(
+                _( "With your survival skill and this much bait, you will never catch a fish here.  Set it anyway?" ) ) ) {
             return 0;
         }
         it->activate();
@@ -1849,12 +1855,7 @@ int iuse::fish_trap( player *p, item *it, bool t, const tripoint_bub_ms &pos )
             if( !g->m.has_flag( "FISHABLE", pos ) ) {
                 return 0;
             }
-            int fish = good_fishing_spot( pos );
-            int success = -250 + ( good_fishing_spot( pos ) * 15 );
-            const int surv_mod = p->get_skill_level( skill_survival ) + ( fish );
-            for( int i = 0; i < it->charges; i++ ) {
-                success += surv_mod + fish;
-            }
+            const auto success = success_chance::fish_trap( { .spot = good_fishing_spot( pos ), .bait = it->charges, .survival = p->get_skill_level( skill_survival ) } );
 
             it->charges = 0;
 
@@ -2278,7 +2279,7 @@ int iuse::note_bionics( player *p, item *it, bool t, const tripoint_bub_ms &pos 
             }
         }
         if( charges ) {
-            p->add_msg_if_player( m_bad, "Your %s doesn't have enough power for the %s", it->tname(),
+            p->add_msg_if_player( m_bad, _( "Your %s doesn't have enough power for the %s" ), it->tname(),
                                   corpse->display_name().c_str() );
             no_charges = true;
             break;
@@ -2967,7 +2968,7 @@ int iuse::pick_lock( player *p, item *it, bool, const tripoint_bub_ms &pos )
     } else {
         target = pos;
     }
-    if( !target.has_value() ) {
+    if( !target.has_value() || !lockpick_activity_actor::is_pickable( target.value() ) ) {
         return 0;
     }
 
@@ -3619,7 +3620,7 @@ int iuse::molotov_lit( player *p, item *it, bool t, const tripoint_bub_ms &pos )
         return 0;
     } else if( !t ) {
         if( p->has_item( *it ) ) {
-            if( !query_yn( "Really smash it on yourself?" ) ) {
+            if( !query_yn( _( "Really smash it on yourself?" ) ) ) {
                 p->add_msg_if_player( m_info, _( "You should probably throw it instead." ) );
                 return 0;
             }
@@ -4019,18 +4020,18 @@ int iuse::dive_tank( player *p, item *it, bool t, const tripoint_bub_ms & )
             if( one_in( 15 ) ) {
                 p->add_msg_if_player( m_bad, _( "You take a deep breath from your %s." ), it->tname() );
             }
-            if( it->charges == 0 ) {
+            if( it->charges == 0 && it->get_var( "overwrite_env_resist", -1.0 ) != 0.0 ) {
                 p->add_msg_if_player( m_bad, _( "Air in your %s runs out." ), it->tname() );
+                // Item processing reverts the empty tank to its off version after the last tick.
                 it->set_var( "overwrite_env_resist", 0 );
+            }
+        } else if( it->is_active() ) { // not worn = off thanks to on-demand regulator
+            it->set_var( "overwrite_env_resist", 0 );
+            if( it->charges > 0 ) { // Item processing reverts an empty tank.
                 it->convert( itype_id( it->typeId().str().substr( 0,
                                        it->typeId().str().size() - 3 ) ) );
                 it->deactivate(); // 3 = "_on"
             }
-        } else { // not worn = off thanks to on-demand regulator
-            it->set_var( "overwrite_env_resist", 0 );
-            it->convert( itype_id( it->typeId().str().substr( 0,
-                                   it->typeId().str().size() - 3 ) ) );
-            it->deactivate(); // 3 = "_on"
         }
 
     } else { // Turning it on/off
@@ -4052,12 +4053,6 @@ int iuse::dive_tank( player *p, item *it, bool t, const tripoint_bub_ms & )
                 it->activate();
             }
         }
-    }
-    if( it->charges == 0 ) {
-        it->set_var( "overwrite_env_resist", 0 );
-        it->convert( itype_id( it->typeId().str().substr( 0,
-                               it->typeId().str().size() - 3 ) ) );
-        it->deactivate(); // 3 = "_on"
     }
     return it->type->charges_to_use();
 }
@@ -5686,6 +5681,7 @@ int iuse::toolmod_attach( player *p, item *it, bool, const tripoint_bub_ms & )
 
         // can only attach to unmodified tools that use compatible ammo
         return e.is_tool() && e.toolmods().empty() && !e.magazine_current() &&
+               !( e.has_flag( flag_NO_RELOAD ) && !it->type->mod->magazine_adaptor.empty() ) &&
                std::any_of( it->type->mod->acceptable_ammo.begin(),
         it->type->mod->acceptable_ammo.end(), [&]( const ammotype & at ) {
             return e.ammo_types( false ).count( at );
@@ -5854,6 +5850,15 @@ int iuse::robotcontrol( player *p, item *it, bool, const tripoint_bub_ms & )
             }
             const size_t mondex = pick_robot.ret;
             shared_ptr_fast< monster > z = mons[mondex];
+            const auto best = success_chance::hacker{ .computer = p->get_skill_level( skill_computer ), .intelligence = p->int_cur, .best = true };
+            if( success_chance::robot_override( best, { .difficulty = z->type->difficulty, .mech = z->has_flag( MF_RIDEABLE_MECH ) } )
+                < -2 &&
+                !query_yn(
+                    _( "Your computer skill and intelligence are too low to ever override the %s.  Try anyway?" ),
+                    z->name() ) ) {
+                p->add_msg_if_player( m_info, _( "Never mind" ) );
+                return it->type->charges_to_use();
+            }
             p->add_msg_if_player( _( "You start reprogramming the %s into an ally." ), z->name() );
 
             /** @EFFECT_INT speeds up hacking preperation */
@@ -6043,7 +6048,8 @@ auto show_monster_collection( player &who, const item &reader ) -> void
     for( const auto &[id, quality] : photos ) {
         const auto specimen = monster( id );
         menu.addentry( static_cast<int>( descriptions.size() ), true, MENU_AUTOASSIGN,
-                       string_format( "%s [%s]", specimen.name(), photo_quality_name( quality ) ) );
+                       string_format( "%s [%s]", specimen.name(),
+                                      quality < 0 ? _( "genome sample" ) : photo_quality_name( quality ) ) );
         descriptions.push_back( specimen.type->get_description() );
     }
     while( true ) {
@@ -6103,6 +6109,50 @@ auto delete_files_from_storage( player &who, item &reader ) -> void
     }
 }
 
+auto wipe_storage_media( player &who, item &reader ) -> bool
+{
+    auto *you = who.as_avatar();
+    if( you == nullptr ) {
+        return false;
+    }
+    const auto filter = [&reader]( const auto & media ) {
+        return &media != &reader && is_digital_storage_media( media );
+    };
+    auto *storage = game_menus::inv::titled_filter_menu( filter, *you,
+                    _( "Select storage media to wipe" ) );
+    if( storage == nullptr ) {
+        return false;
+    }
+    if( !digital_reader_can_access_storage( reader, *storage ) ) {
+        who.add_msg_if_player( m_info, _( "This reader is not compatible with that storage device." ) );
+        return false;
+    }
+    if( !who.query_yn( _( "Wipe %s?  All files and encrypted data on it will be deleted." ),
+                       storage->tname() ) ) {
+        return false;
+    }
+    if( !wipe_digital_storage( *storage ) ) {
+        return false;
+    }
+    who.mod_moves( -to_moves<int>( 2_seconds ) );
+    who.add_msg_if_player( m_good, _( "You wipe the %s." ), storage->tname() );
+    return true;
+}
+
+auto wipe_reader_storage( player &who, item &reader ) -> bool
+{
+    if( !who.query_yn( _( "Wipe %s?  All files and saved data on it will be deleted." ),
+                       reader.tname() ) ) {
+        return false;
+    }
+    if( !wipe_digital_storage( reader ) ) {
+        return false;
+    }
+    who.mod_moves( -to_moves<int>( 2_seconds ) );
+    who.add_msg_if_player( m_good, _( "You wipe the %s." ), reader.tname() );
+    return true;
+}
+
 auto browse_digital_files( player &who, item &reader ) -> void
 {
     auto files = std::vector<item *> {};
@@ -6134,7 +6184,8 @@ auto browse_digital_files( player &who, item &reader ) -> void
     actions.text = file->type->description.translated();
     actions.hilight_disabled = true;
     actions.title = file->display_name();
-    if( !file->type->snippet_category.empty() || file->has_var( "description" ) ) {
+    if( !file->snip_id.is_null() || !file->type->snippet_category.empty() ||
+        file->has_var( "description" ) ) {
         actions.addentry( read_text, true, 't', _( "Read saved text" ) );
     }
     if( file->is_book() ) {
@@ -6220,6 +6271,75 @@ auto browse_digital_files( player &who, item &reader ) -> void
 int iuse::einktabletpc( player *p, item *it, bool t, const tripoint_bub_ms &pos )
 {
     initialize_digital_media( *it );
+    const bool is_eink_tablet = it->get_var( "digital_reader_mode" ) == "books_and_snippets";
+    if( is_eink_tablet && t ) { return 0; }
+    if( is_eink_tablet && !p->is_mounted() && !p->is_npc() ) {
+        auto files = std::vector<item *> {};
+        auto menu = uilist{};
+        menu.text = _( "Books and saved text on the tablet:" );
+        for( auto *file : it->contents.all_items_top() ) {
+            if( is_digital_reading_material( *file ) ) {
+                menu.addentry( static_cast<int>( files.size() ), true, MENU_AUTOASSIGN,
+                               file->display_name() );
+                files.push_back( file );
+            }
+        }
+        menu.addentry( static_cast<int>( files.size() ), true, 'l',
+                       _( "Load books and saved text from SD card" ) );
+        if( files.empty() ) {
+            menu.text = _( "The tablet has no books or saved text." );
+        }
+        menu.query();
+        if( menu.ret < 0 ) {
+            return 0;
+        }
+        if( menu.ret == static_cast<int>( files.size() ) ) {
+            auto *you = p->as_avatar();
+            if( you == nullptr ) { return 0; }
+            const auto compatible_sd = [it]( const auto & storage ) {
+                return is_digital_storage_media( storage )
+                       && digital_reader_can_access_storage( *it, storage );
+            };
+            auto *storage = game_menus::inv::titled_filter_menu( compatible_sd, *you,
+                            _( "Select SD card" ) );
+            if( storage == nullptr ) { return 0; }
+            const auto copied = download_digital_reading_material( *it, *storage, *p );
+            if( copied > 0 ) {
+                p->add_msg_if_player( m_good, vgettext( "You load %d book or saved text file onto the tablet.",
+                                                        "You load %d books or saved text files onto the tablet.",
+                                                        copied ), copied );
+                p->mod_moves( -to_moves<int>( 2_seconds ) );
+            } else {
+                p->add_msg_if_player( m_info, _( "That SD card has no new books or saved text." ) );
+            }
+            return copied > 0 ? it->type->charges_to_use() : 0;
+        }
+        auto *file = files[menu.ret];
+        auto actions = uilist{};
+        actions.title = file->display_name();
+        actions.addentry( 0, true, 'r', file->is_book() ? _( "Read book" ) : _( "Read saved text" ) );
+        actions.addentry( 1, true, 'd', _( "Delete file" ) );
+        actions.query();
+        if( actions.ret == 0 ) {
+            if( file->is_book() ) {
+                if( auto *you = p->as_avatar() ) {
+                    you->read( file );
+                }
+            } else {
+                const auto description = iteminfo_query( std::vector{ iteminfo_parts::DESCRIPTION } );
+                popup( "%s", file->info_string( description, 1, temperature_flag::TEMP_NORMAL ) );
+            }
+            return it->type->charges_to_use();
+        }
+        if( actions.ret == 1 && p->query_yn( _( "Delete %s from the tablet?" ), file->display_name() ) ) {
+            const auto name = file->display_name();
+            it->contents.remove_top( file );
+            p->mod_moves( -to_moves<int>( 2_seconds ) );
+            p->add_msg_if_player( m_info, _( "You delete %s from the tablet." ), name );
+            return it->type->charges_to_use();
+        }
+        return 0;
+    }
     if( t ) {
         if( it->type->can_use( "MP3_ON" ) || it->get_var( "EIPC_MUSIC_ON" ).empty() ) {
             return 0;
@@ -6249,7 +6369,8 @@ int iuse::einktabletpc( player *p, item *it, bool t, const tripoint_bub_ms &pos 
 
         enum {
             ei_invalid, ei_recipe, ei_books, ei_uploaded_photos, ei_monsters, ei_download, ei_decrypt,
-            ei_files, ei_export, ei_encrypt, ei_delete_storage, ei_scan_book
+            ei_files, ei_export, ei_encrypt, ei_delete_storage, ei_wipe_storage, ei_wipe_reader,
+            ei_scan_book
         };
 
         if( p->is_underwater() ) {
@@ -6266,6 +6387,8 @@ int iuse::einktabletpc( player *p, item *it, bool t, const tripoint_bub_ms &pos 
                                   _( "You'll need to put on reading glasses before you can see the screen." ) );
             return 0;
         }
+
+        record_digital_genome_samples( *p, *it );
 
         uilist amenu;
 
@@ -6300,12 +6423,14 @@ int iuse::einktabletpc( player *p, item *it, bool t, const tripoint_bub_ms &pos 
         }
 
         amenu.addentry( ei_files, true, 'f', _( "Browse digital files" ) );
-        amenu.addentry( ei_scan_book, true, 'a', _( "Scan book" ) );
+        amenu.addentry( ei_scan_book, true, 'a', _( "Scan book or text" ) );
         amenu.addentry( ei_download, true, 'w', _( "Download data from storage media" ) );
         const auto has_files = std::ranges::any_of( it->contents.all_items_top(),
         []( const auto * file ) { return is_digital_file( *file ); } );
         amenu.addentry( ei_export, has_files, 'e', _( "Copy files to storage media" ) );
         amenu.addentry( ei_delete_storage, true, 'x', _( "Delete files from storage media" ) );
+        amenu.addentry( ei_wipe_storage, true, 'z', _( "Wipe storage media" ) );
+        amenu.addentry( ei_wipe_reader, true, 'v', _( "Wipe this device's storage" ) );
 
         amenu.addentry( ei_encrypt, true, 's', _( "Encrypt storage media" ) );
 
@@ -6322,8 +6447,8 @@ int iuse::einktabletpc( player *p, item *it, bool t, const tripoint_bub_ms &pos 
 
         if( choice == ei_scan_book ) {
             if( auto *you = p->as_avatar() ) {
-                const auto filter = []( const auto & book ) { return book.is_book() && !is_digital_file( book ); };
-                if( auto *book = game_menus::inv::titled_filter_menu( filter, *you, _( "Scan which book?" ) ) ) {
+                if( auto *book = game_menus::inv::titled_filter_menu( is_scannable_text, *you,
+                                 _( "Scan which book or text?" ) ) ) {
                     start_book_scan( *p, *it, *book );
                 }
             }
@@ -6337,6 +6462,14 @@ int iuse::einktabletpc( player *p, item *it, bool t, const tripoint_bub_ms &pos 
         if( choice == ei_delete_storage ) {
             delete_files_from_storage( *p, *it );
             return it->type->charges_to_use();
+        }
+
+        if( choice == ei_wipe_storage ) {
+            return wipe_storage_media( *p, *it ) ? it->type->charges_to_use() : 0;
+        }
+
+        if( choice == ei_wipe_reader ) {
+            return wipe_reader_storage( *p, *it ) ? it->type->charges_to_use() : 0;
         }
 
         if( choice == ei_files ) {
@@ -6469,14 +6602,16 @@ int iuse::einktabletpc( player *p, item *it, bool t, const tripoint_bub_ms &pos 
                 return it->type->charges_to_use();
             }
 
+            if( success_chance::decrypt_memory_card( { .computer = p->get_skill_level( skill_computer ), .intelligence = p->int_cur, .best = true } )
+                <= 0 &&
+                !query_yn(
+                    _( "Your computer skill and intelligence are too low to ever decrypt this, and a failed try can erase it.  Try anyway?" ) ) ) {
+                return it->type->charges_to_use();
+            }
+
             p->practice( skill_computer, rng( 2, 5 ) );
 
-            /** @EFFECT_INT increases chance of safely decrypting memory card */
-
-            /** @EFFECT_COMPUTER increases chance of safely decrypting memory card */
-            const int success = p->get_skill_level( skill_computer ) * rng( 1,
-                                p->get_skill_level( skill_computer ) ) *
-                                rng( 1, p->int_cur ) - rng( 30, 80 );
+            const auto success = success_chance::decrypt_memory_card( { .computer = p->get_skill_level( skill_computer ), .intelligence = p->int_cur } );
             if( success > 0 ) {
                 p->practice( skill_computer, rng( 5, 10 ) );
                 p->add_msg_if_player( m_good, _( "You successfully decrypted content on %s!" ),
@@ -6914,7 +7049,7 @@ static extended_photo_def photo_def_for_camera_point( const tripoint_bub_ms &aim
             continue; // disallow photos with non-visible objects
         }
         monster *const mon = g->critter_at<monster>( current, false );
-        Character *guy = g->critter_at<Character>( current );
+        Character *you = g->critter_at<Character>( current );
 
         total_tiles_num++;
         if( g->m.is_outside( current ) ) {
@@ -6922,30 +7057,30 @@ static extended_photo_def photo_def_for_camera_point( const tripoint_bub_ms &aim
             outside_tiles_num++;
         }
 
-        if( guy || mon ) {
+        if( you || mon ) {
             std::string figure_appearance, figure_name, pose, pronoun_sex, figure_effects;
             Creature *creature;
             if( mon && mon->has_effect( effect_ridden ) ) {
                 // only player can ride, see monexamine::mount_pet
-                guy = &g->u;
+                you = &g->u;
                 description_figures_appearance[ mon->name() ] = "\"" + mon->type->get_description() + "\"";
             }
 
-            if( guy ) {
-                if( guy->is_hallucination() ) {
+            if( you ) {
+                if( you->is_hallucination() ) {
                     continue; // do not include hallucinations
                 }
-                if( guy->movement_mode_is( CMM_CROUCH ) ) {
+                if( you->movement_mode_is( CMM_CROUCH ) ) {
                     pose = _( "is sitting" );
                 } else {
                     pose = _( "is standing" );
                 }
-                const std::vector<std::string> vec = describe_character( guy );
+                const std::vector<std::string> vec = describe_character( you );
                 figure_appearance = join( vec, "\n\n" );
-                figure_name = guy->name;
-                pronoun_sex = guy->male ? _( "He" ) : _( "She" );
-                creature = guy;
-                character_vec.push_back( guy );
+                figure_name = you->name;
+                pronoun_sex = you->male ? _( "He" ) : _( "She" );
+                creature = you;
+                character_vec.push_back( you );
             } else {
                 if( mon->is_hallucination() || mon->type->in_species( HALLUCINATION ) ) {
                     continue; // do not include hallucinations
@@ -7161,21 +7296,21 @@ static extended_photo_def photo_def_for_camera_point( const tripoint_bub_ms &aim
     return photo;
 }
 
-static std::vector<std::string> describe_character( Character *guy )
+static std::vector<std::string> describe_character( Character *you )
 {
     std::vector<std::string> result;
-    std::string pronoun = guy->male ? _( "He" ) : _( "She" );
+    std::string pronoun = you->male ? _( "He" ) : _( "She" );
 
-    std::vector<std::string> apperance_desc = guy->get_apperance_description();
+    std::vector<std::string> apperance_desc = you->get_apperance_description();
     if( !apperance_desc.empty() ) {
         result.push_back( pronoun + _( " has " ) + enumerate_as_string( apperance_desc ) + "." );
     }
 
-    if( guy->is_armed() ) {
-        result.push_back( pronoun + _( " is wielding a " ) + guy->primary_weapon().tname() + "." );
+    if( you->is_armed() ) {
+        result.push_back( pronoun + _( " is wielding a " ) + you->primary_weapon().tname() + "." );
     }
 
-    const std::string worn_str = enumerate_as_string( guy->worn.begin(), guy->worn.end(),
+    const std::string worn_str = enumerate_as_string( you->worn.begin(), you->worn.end(),
     []( const item * const & it ) {
         return it->tname();
     } );
@@ -7185,7 +7320,7 @@ static std::vector<std::string> describe_character( Character *guy )
         result.push_back( pronoun + " " + _( "is not wearing anything." ) );
     }
     const int visibility_cap = 0;
-    const auto trait_str = guy->visible_mutations( visibility_cap );
+    const auto trait_str = you->visible_mutations( visibility_cap );
     if( !trait_str.empty() ) {
         result.push_back( _( "Traits: " ) + trait_str );
     }
@@ -7365,7 +7500,7 @@ int iuse::camera( player *p, item *it, bool, const tripoint_bub_ms & )
     migrate_legacy_digital_media( *it );
     const auto saved_collection = find_camera_photo_collection( *it );
     auto *collection = saved_collection ? &saved_collection->get() : nullptr;
-    enum {c_shot, c_photos, c_monsters, c_upload};
+    enum {c_shot, c_photos, c_monsters, c_upload, c_wipe};
 
     // CAMERA_NPC_PHOTOS is old save variable
     const auto found_extended_photos = collection &&
@@ -7388,12 +7523,17 @@ int iuse::camera( player *p, item *it, bool, const tripoint_bub_ms & )
         }
         amenu.addentry( c_upload, true, 'u', _( "Upload photos to memory card" ) );
     }
+    amenu.addentry( c_wipe, true, 'w', _( "Wipe this camera's storage" ) );
 
     amenu.query();
     const int choice = amenu.ret;
 
     if( choice < 0 ) {
         return 0;
+    }
+
+    if( c_wipe == choice ) {
+        return wipe_reader_storage( *p, *it ) ? it->type->charges_to_use() : 0;
     }
 
     if( c_shot == choice ) {
@@ -7434,8 +7574,8 @@ int iuse::camera( player *p, item *it, bool, const tripoint_bub_ms & )
             }
 
             monster *const mon = g->critter_at<monster>( trajectory_point, true );
-            player *const guy = g->critter_at<player>( trajectory_point );
-            if( mon || guy || trajectory_point == aim_point ) {
+            player *const you = g->critter_at<player>( trajectory_point );
+            if( mon || you || trajectory_point == aim_point ) {
                 int dist = rl_dist( p->bub_pos(), trajectory_point );
 
                 int camera_bonus = it->has_flag( flag_CAMERA_PRO ) ? 10 : 0;
@@ -7471,14 +7611,14 @@ int iuse::camera( player *p, item *it, bool, const tripoint_bub_ms & )
                                                            z.type->in_species( HALLUCINATION ) ) ) {
                         p->add_msg_if_player( _( "Strange… there's nothing in the center of picture?" ) );
                     }
-                } else if( guy ) {
-                    if( trajectory_point == aim_point && guy->is_hallucination() ) {
-                        p->add_msg_if_player( _( "Strange… %s's not visible on the picture?" ), guy->name );
+                } else if( you ) {
+                    if( trajectory_point == aim_point && you->is_hallucination() ) {
+                        p->add_msg_if_player( _( "Strange… %s's not visible on the picture?" ), you->name );
                     } else if( !aim_bounds.is_point_inside( trajectory_point ) ) {
                         // take a photo of the monster that's in the way
-                        p->add_msg_if_player( m_warning, _( "%s got in the way of your photo." ), guy->name );
+                        p->add_msg_if_player( m_warning, _( "%s got in the way of your photo." ), you->name );
                         incorrect_focus = true;
-                    } else if( trajectory_point != aim_point ) {  // shoot past guy that will be in photo anyway
+                    } else if( trajectory_point != aim_point ) {  // shoot past someone who will be in photo anyway
                         continue;
                     }
                 }
@@ -7706,7 +7846,7 @@ int iuse::foodperson( player *p, item *it, bool t, const tripoint_bub_ms &pos )
     }
 
     time_duration shift = time_duration::from_turns( it->magazine_current()->ammo_remaining() *
-                          it->type->tool->turns_per_charge - it->type->tool->turns_active );
+                          it->type->tool->turns_per_charge - it->turns_active );
 
     p->add_msg_if_player( m_info, _( "Your HUD lights-up: \"Your shift ends in %s\"." ),
                           to_string( shift ) );
@@ -8003,11 +8143,9 @@ static bool hackveh( player &p, item &it, vehicle &veh )
         p.add_msg_if_player( m_bad, _( "This vehicle's security system has locked you out!" ) );
         return false;
     }
-
-    /** @EFFECT_INT increases chance of bypassing vehicle security system */
-
-    /** @EFFECT_COMPUTER increases chance of bypassing vehicle security system */
-    int roll = dice( p.get_skill_level( skill_computer ) + 2, p.int_cur ) - ( 50 );
+    auto hacker = success_chance::hacker{ .computer = p.get_skill_level( skill_computer ), .intelligence = p.int_cur };
+    const auto roll = success_chance::vehicle_hack( hacker );
+    hacker.best = true;
     int effort = 0;
     bool success = false;
     if( roll < -20 ) { // Really bad rolls will trigger the alarm before you know it exists
@@ -8020,7 +8158,9 @@ static bool hackveh( player &p, item &it, vehicle &veh )
         success = true;
     }
 
-    if( effort == 0 && !query_yn( _( "Try to hack this car's security system?" ) ) ) {
+    if( effort == 0 && !query_yn( success_chance::vehicle_hack( hacker ) < 0 ?
+                                  _( "Your computer skill and intelligence are too low to ever bypass this car's security system.  Try anyway?" )
+                                  : _( "Try to hack this car's security system?" ) ) ) {
         // Scanning for security systems isn't free
         p.moves -= to_moves<int>( 1_seconds );
         it.charges -= 1;
@@ -8049,7 +8189,7 @@ static bool hackveh( player &p, item &it, vehicle &veh )
     return success;
 }
 
-static vehicle *pickveh( const tripoint_bub_ms &center )
+static vehicle *pickveh( const tripoint_bub_ms &/*center*/ )
 {
     static const std::string ctrl = "REMOTE_CONTROLS";
     uilist pmenu;
@@ -8672,7 +8812,6 @@ int iuse::weather_tool( player *p, item *it, bool, const tripoint_bub_ms & )
     /* Possibly used twice. Worth spending the time to precalculate. */
     const auto player_local_temp = weather.get_temperature( p->abs_pos() );
 
-    map &here = get_map();
     if( it->typeId() == itype_weather_reader ) {
         p->add_msg_if_player( m_neutral, _( "The %s's monitor slowly outputs the data…" ),
                               it->tname() );
@@ -8728,23 +8867,30 @@ int iuse::weather_tool( player *p, item *it, bool, const tripoint_bub_ms & )
         }
     }
     if( it->has_flag( flag_WINDMETER ) ) {
-        int vehwindspeed = 0;
+        auto vehwindspeed = units::speed{};
         if( optional_vpart_position vp = g->m.veh_at( p->bub_pos() ) ) {
-            vehwindspeed = std::lround( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) * 2.23694 );
+            vehwindspeed = units::from_meters_per_second( cmps_to_mps( std::abs( vp->vehicle().velocity ) ) );
         }
         const oter_id &cur_om_ter = get_overmapbuffer( p->get_dimension() ).ter( p->abs_omt_pos() );
-        /* windpower defined in internal velocity units (=.01 mph) */
-        const double windpower = 100 * get_local_windpower( weather.windspeed + vehwindspeed, cur_om_ter,
-                                 p->abs_pos(), weather.winddirection, g->is_sheltered( p->bub_pos() ) );
-        const int windpower_vehicle_units = std::lround( windpower * 0.44704 );
+        const auto windpower = get_local_windpower( {
+            .windpower = weather.windspeed + vehwindspeed,
+            .omter = cur_om_ter,
+            .location = p->abs_pos(),
+            .winddirection = weather.winddirection,
+            .sheltered = g->is_sheltered( p->bub_pos() ),
+        } );
+        const auto windpower_vehicle_units = static_cast<int>( std::lround( 100 *
+                                             units::to_meters_per_second( windpower ) ) );
         std::string dirstring = get_dirstring( weather.winddirection );
+        const auto windchill = get_local_windchill( {
+            .temperature_f = static_cast<double>( units::to_fahrenheit( weatherPoint.temperature ) ),
+            .humidity = weatherPoint.humidity,
+            .wind = windpower,
+        } );
         p->add_msg_if_player( m_neutral, _( "Wind: %.1f %2$s from the %3$s.\nFeels like: %4$s." ),
                               convert_velocity( windpower_vehicle_units, VU_VEHICLE ),
-                              velocity_units( VU_VEHICLE ), dirstring, print_temperature(
-                                  get_local_windchill( units::to_fahrenheit( weatherPoint.temperature ),
-                                          weatherPoint.humidity,
-                                          windpower / 100 ) +
-                                  units::to_fahrenheit( player_local_temp ) ) );
+                              velocity_units( VU_VEHICLE ), dirstring,
+                              print_temperature( windchill + units::to_fahrenheit( player_local_temp ) ) );
     }
 
     return 0;
@@ -8829,7 +8975,7 @@ int item::contain_monster( const tripoint_bub_ms &target )
     set_var( "name", string_format( _( "%s holding %s" ), type->nname( 1 ),
                                     f.type->nname() ) );
     // Need to add the weight of the empty container because item::weight uses the "weight" variable directly.
-    set_var( "weight", to_milligram( type->weight + f.get_weight() ) );
+    set_var( "weight", to_milligram( type->weight + f.get_weight() + f.get_carried_weight() ) );
     g->remove_zombie( f );
     return 0;
 }

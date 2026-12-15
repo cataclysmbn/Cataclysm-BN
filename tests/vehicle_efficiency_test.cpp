@@ -2,22 +2,22 @@
 #include "../src/vehicle/vehicle_part.h"
 #include "../src/vehicle/vpart_position.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "enums.h"
 #include "game.h"
+#include "game/bodypart.h"
 #include "item.h"
 #include "itype.h"
-#include "line.h"
 #include "map_helpers.h"
+#include "math/line.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
-#include "string_formatter.h"
 #include "test_statistics.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/string_formatter.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vpart_range.h"
@@ -49,6 +49,8 @@ static auto reset_efficiency_state() -> void {
     // Move player somewhere safe
     REQUIRE_FALSE(g->u.in_vehicle);
     g->u.setpos(tripoint_bub_ms(g_half_mapsize_x + SEEX - 1, g_half_mapsize_y + SEEY - 1, -2));
+    // Moving the player can spawn monsters from overmap groups on the test track. Remove them.
+    clear_creatures();
     // Blind the player to avoid needless drawing-related overhead
     g->u.add_effect(effect_blind, 365_days, bodypart_str_id::NULL_ID());
 }

@@ -3,7 +3,8 @@
 #include "action_time_scale.h"
 #include "auto_pickup.h"
 #include "avatar.h"
-#include "bodypart.h"
+#include "catalua/consume_callbacks.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "catalua_hooks.h"
@@ -13,13 +14,13 @@
 #include "character_id.h"
 #include "character_martial_arts.h"
 #include "clzones.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "effect.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "faction.h"
 #include "flag.h"
 #include "flat_set.h"
@@ -44,11 +45,12 @@
 #include "map_iterator.h"
 #include "math_defines.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "monster.h"
 #include "morale_types.h"
 #include "mtype.h"
 #include "mutation.h"
+#include "npc_attitude_message.h"
 #include "npc_class.h"
 #include "options.h"
 #include "output.h"
@@ -62,10 +64,10 @@
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
-#include "tileray.h"
+#include "math/tileray.h"
 #include "trait_group.h"
 #include "translations.h"
 #include "units.h"
@@ -233,10 +235,10 @@ npc &npc::operator=( npc && ) noexcept = default;
 void npc_template::load( const JsonObject &jsobj )
 {
     npc_template tem;
-    tem.guy = std::make_unique<npc>();
-    npc &guy = *tem.guy;
-    guy.idz = jsobj.get_string( "id" );
-    guy.name.clear();
+    tem.npc_ = std::make_unique<npc>();
+    npc &npc_ = *tem.npc_;
+    npc_.idz = jsobj.get_string( "id" );
+    npc_.name.clear();
     jsobj.read( "name_unique", tem.name_unique );
     jsobj.read( "name_suffix", tem.name_suffix );
     if( jsobj.has_string( "gender" ) ) {
@@ -249,26 +251,26 @@ void npc_template::load( const JsonObject &jsobj )
         tem.gender_override = gender::random;
     }
     if( jsobj.has_string( "faction" ) ) {
-        guy.set_fac_id( jsobj.get_string( "faction" ) );
+        npc_.set_fac_id( jsobj.get_string( "faction" ) );
     }
 
     if( jsobj.has_int( "class" ) ) {
-        guy.myclass = npc_class::from_legacy_int( jsobj.get_int( "class" ) );
+        npc_.myclass = npc_class::from_legacy_int( jsobj.get_int( "class" ) );
     } else if( jsobj.has_string( "class" ) ) {
-        guy.myclass = npc_class_id( jsobj.get_string( "class" ) );
+        npc_.myclass = npc_class_id( jsobj.get_string( "class" ) );
     }
 
-    guy.set_attitude( static_cast<npc_attitude>( jsobj.get_int( "attitude" ) ) );
-    guy.mission = static_cast<npc_mission>( jsobj.get_int( "mission" ) );
-    guy.chatbin.first_topic = jsobj.get_string( "chat" );
+    npc_.set_attitude( static_cast<npc_attitude>( jsobj.get_int( "attitude" ) ) );
+    npc_.mission = static_cast<npc_mission>( jsobj.get_int( "mission" ) );
+    npc_.chatbin.first_topic = jsobj.get_string( "chat" );
     if( jsobj.has_string( "mission_offered" ) ) {
-        guy.miss_ids.emplace_back( jsobj.get_string( "mission_offered" ) );
+        npc_.miss_ids.emplace_back( jsobj.get_string( "mission_offered" ) );
     } else if( jsobj.has_array( "mission_offered" ) ) {
         for( const std::string line : jsobj.get_array( "mission_offered" ) ) {
-            guy.miss_ids.emplace_back( line );
+            npc_.miss_ids.emplace_back( line );
         }
     }
-    npc_templates.emplace( string_id<npc_template>( guy.idz ), std::move( tem ) );
+    npc_templates.emplace( string_id<npc_template>( npc_.idz ), std::move( tem ) );
 }
 
 void npc_template::reset()
@@ -279,9 +281,9 @@ void npc_template::reset()
 void npc_template::check_consistency()
 {
     for( const auto &e : npc_templates ) {
-        const auto &guy = e.second.guy;
-        if( !guy->myclass.is_valid() ) {
-            debugmsg( "Invalid NPC class %s", guy->myclass.c_str() );
+        const auto &npc_ = e.second.npc_;
+        if( !npc_->myclass.is_valid() ) {
+            debugmsg( "Invalid NPC class %s", npc_->myclass.c_str() );
         }
     }
 }
@@ -312,10 +314,10 @@ void npc::load_npc_template( const string_id<npc_template> &ident )
         return;
     }
     const npc_template &tem = found->second;
-    const npc &tguy = *tem.guy;
+    const npc &tnpc = *tem.npc_;
 
-    idz = tguy.idz;
-    myclass = npc_class_id( tguy.myclass );
+    idz = tnpc.idz;
+    myclass = npc_class_id( tnpc.myclass );
     randomize( myclass );
     if( !tem.name_unique.empty() ) {
         name = tem.name_unique.translated();
@@ -327,10 +329,10 @@ void npc::load_npc_template( const string_id<npc_template> &ident )
     if( tem.gender_override != npc_template::gender::random ) {
         male = tem.gender_override == npc_template::gender::male;
     }
-    fac_id = tguy.fac_id;
+    fac_id = tnpc.fac_id;
     set_fac( fac_id );
-    attitude = tguy.attitude;
-    mission = tguy.mission;
+    attitude = tnpc.attitude;
+    mission = tnpc.mission;
     // If we're a shopkeeper force spawn of shopkeeper items here
     if( is_shopkeeper() ) {
         const item_group_id &from = myclass->get_shopkeeper_items();
@@ -341,8 +343,8 @@ void npc::load_npc_template( const string_id<npc_template> &ident )
             }
         }
     }
-    chatbin.first_topic = tguy.chatbin.first_topic;
-    for( const mission_type_id &miss_id : tguy.miss_ids ) {
+    chatbin.first_topic = tnpc.chatbin.first_topic;
+    for( const mission_type_id &miss_id : tnpc.miss_ids ) {
         add_new_mission( mission::reserve_new( miss_id, getID() ) );
     }
 }
@@ -1735,8 +1737,10 @@ void npc::decide_needs()
     for( auto &i : slice ) {
         item &inventory_item = *i->front();
         if( const item *food = inventory_item.get_food() ) {
-            needrank[ need_food ] += nutrition_for( *food ) / 4.0;
-            needrank[ need_drink ] += food->get_comestible()->quench / 4.0;
+            const auto values = effective_consume_values( *this, *food );
+            needrank[ need_food ] += static_cast<int>( values.kcal / islot_comestible::kcal_per_nutr ) /
+                                     4.0;
+            needrank[ need_drink ] += values.thirst / 4.0;
         }
     }
     needs.clear();
@@ -2040,17 +2044,19 @@ int npc::value( const item &it, int market_price ) const
 
     if( it.is_food() ) {
         int comestval = 0;
-        if( nutrition_for( it ) > 0 || it.get_comestible()->quench > 0 ) {
+        const auto values = effective_consume_values( *this, it );
+        const auto nutr = static_cast<int>( values.kcal / islot_comestible::kcal_per_nutr );
+        if( nutr > 0 || values.thirst > 0 ) {
             comestval++;
         }
         if( max_stored_kcal() - get_stored_kcal() > 500 ) {
-            comestval += ( nutrition_for( it ) +
+            comestval += ( nutr +
                            ( max_stored_kcal() - get_stored_kcal() - 500 ) / 10 ) / 6;
         }
         if( get_thirst() > thirst_levels::thirsty ) {
-            comestval += ( it.get_comestible()->quench + get_thirst() - thirst_levels::thirsty ) / 4;
+            comestval += ( values.thirst + get_thirst() - thirst_levels::thirsty ) / 4;
         }
-        if( comestval > 0 && will_eat( it ).success() ) {
+        if( comestval > 0 && will_eat( it, false, values.overrides ).success() ) {
             ret += comestval;
         }
     }
@@ -2253,15 +2259,15 @@ bool npc::is_ally( const Character &p ) const
             }
         }
     } else {
-        const npc &guy = dynamic_cast<const npc &>( p );
-        if( my_fac && guy.get_faction() && my_fac->id == guy.get_faction()->id ) {
+        const npc &npc_ = dynamic_cast<const npc &>( p );
+        if( my_fac && npc_.get_faction() && my_fac->id == npc_.get_faction()->id ) {
             return true;
         }
         if( faction_api_version < 2 ) {
-            if( is_ally( g->u ) && guy.is_ally( g->u ) ) {
+            if( is_ally( g->u ) && npc_.is_ally( g->u ) ) {
                 return true;
             } else if( get_attitude_group( get_attitude() ) ==
-                       guy.get_attitude_group( guy.get_attitude() ) ) {
+                       npc_.get_attitude_group( npc_.get_attitude() ) ) {
                 return true;
             }
         }
@@ -2347,11 +2353,11 @@ bool npc::is_travelling() const
 Attitude npc::attitude_to( const Creature &other ) const
 {
     if( other.is_npc() || other.is_player() ) {
-        const player &guy = dynamic_cast<const player &>( other );
+        const player &you = dynamic_cast<const player &>( other );
         // check faction relationships first
-        const auto *guy_fac = guy.get_faction();
-        if( my_fac != nullptr && guy_fac != nullptr ) {
-            const auto rel_data = my_fac->relationship_flags_with( guy_fac->id );
+        const auto *other_fac = you.get_faction();
+        if( my_fac != nullptr && other_fac != nullptr ) {
+            const auto rel_data = my_fac->relationship_flags_with( other_fac->id );
             if( rel_data != nullptr ) {
                 if( rel_data->test( npc_factions::kill_on_sight ) ) {
                     return Attitude::A_HOSTILE;
@@ -2476,8 +2482,8 @@ bool npc::emergency( float danger ) const
 //Active npcs are the npcs near the player that are actively simulated.
 bool npc::is_active() const
 {
-    return std::ranges::any_of( g->raw_npcs(), [&]( const shared_ptr_fast<npc> &guy ) {
-        return guy.get() == this;
+    return std::ranges::any_of( g->raw_npcs(), [&]( const shared_ptr_fast<npc> &npc_ ) {
+        return npc_.get() == this;
     } );
 }
 
@@ -3381,7 +3387,8 @@ bool npc::will_accept_from_player( const item &it ) const
 
     const auto &comest = it.is_container() ? it.get_contained() : it;
     if( comest.is_comestible() ) {
-        if( it.get_comestible_fun() < 0 || it.poison > 0 ) {
+        const auto fun = query_consume_overrides( *this, comest ).fun;
+        if( fun.value_or( it.get_comestible_fun() ) < 0 || it.poison > 0 ) {
             return false;
         }
     }
@@ -3684,11 +3691,29 @@ npc_attitude npc::get_attitude() const
     return attitude;
 }
 
+auto visible_attitude_change( const npc &npc_,
+                              const attitude_change &change ) -> std::optional<attitude_group_change>
+{
+    if( change.to == NPCATT_ACTIVITY ) {
+        return std::nullopt;
+    }
+    const auto from = change.from == NPCATT_ACTIVITY ? change.before_activity : change.from;
+    const auto groups = attitude_group_change{
+        .from = npc_.get_attitude_group( from ),
+        .to = npc_.get_attitude_group( change.to ),
+    };
+    if( groups.from == groups.to ) {
+        return std::nullopt;
+    }
+    return groups;
+}
+
 void npc::set_attitude( npc_attitude new_attitude )
 {
     if( new_attitude == attitude ) {
         return;
     }
+    const auto before_activity = previous_attitude;
     previous_attitude = attitude;
     if( new_attitude == NPCATT_FLEE ) {
         new_attitude = NPCATT_FLEE_TEMP;
@@ -3699,10 +3724,13 @@ void npc::set_attitude( npc_attitude new_attitude )
 
     add_msg( m_debug, "%s changes attitude from %s to %s",
              name, npc_attitude_id( attitude ), npc_attitude_id( new_attitude ) );
-    attitude_group new_group = get_attitude_group( new_attitude );
-    attitude_group old_group = get_attitude_group( attitude );
-    if( new_group != old_group && !is_fake() && g->u.sees( *this ) ) {
-        switch( new_group ) {
+    const auto change = visible_attitude_change( *this, {
+        .from = attitude,
+        .to = new_attitude,
+        .before_activity = before_activity,
+    } );
+    if( change && !is_fake() && g->u.sees( *this ) ) {
+        switch( change->to ) {
             case attitude_group::hostile:
                 add_msg_if_npc( m_bad, _( "<npcname> gets angry!" ) );
                 break;
@@ -3710,9 +3738,9 @@ void npc::set_attitude( npc_attitude new_attitude )
                 add_msg_if_npc( m_warning, _( "<npcname> gets scared!" ) );
                 break;
             default:
-                if( old_group == attitude_group::hostile ) {
+                if( change->from == attitude_group::hostile ) {
                     add_msg_if_npc( m_good, _( "<npcname> calms down." ) );
-                } else if( old_group == attitude_group::fearful ) {
+                } else if( change->from == attitude_group::fearful ) {
                     add_msg_if_npc( _( "<npcname> is no longer afraid." ) );
                 }
                 break;

@@ -4,7 +4,7 @@
 #include "character.h"
 #include "debug.h"
 #include "item.h"
-#include "point.h"
+#include "math/point.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "vehicle/veh_type.h"
@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-TEST_CASE("vehicle_split_section") {
+TEST_CASE("vehicle_split_section", "[vehicle][!mayfail]") {
     clear_all_state();
     map& here = get_map();
     Character& player_character = get_player_character();

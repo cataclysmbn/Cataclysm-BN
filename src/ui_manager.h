@@ -3,7 +3,7 @@
 #include <functional>
 
 #include "cuboid_rectangle.h"
-#include "point.h"
+#include "math/point.h"
 
 namespace catacurses
 {

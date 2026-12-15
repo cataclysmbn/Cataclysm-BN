@@ -596,7 +596,7 @@
       ],
       "terrain": { "#": "t_rock" },
       "place_nested": [
-        { "chunks": [ "ant_up_to_surface" ], "joins": { "above": "tunnel_to_surface" }, "x": 11, "y": 11 },
+        { "chunks": [ "ant_up_to_surface" ], "neighbors": { "above": [ "anthill" ] }, "x": 11, "y": 11 },
         { "chunks": [ "ant_tunnel_bounds_h" ], "x": [ 4, 6 ], "y": 0 },
         { "chunks": [ "ant_tunnel_bounds_h" ], "x": [ 4, 6 ], "y": 1 },
         { "chunks": [ "ant_tunnel_bounds_h" ], "x": [ 4, 6 ], "y": 2 },
@@ -1074,7 +1074,7 @@
       ],
       "terrain": { "#": "t_rock" },
       "place_nested": [
-        { "chunks": [ "ant_up_to_surface" ], "joins": { "above": "tunnel_to_surface" }, "x": 11, "y": 11 },
+        { "chunks": [ "ant_up_to_surface" ], "neighbors": { "above": [ "anthill" ] }, "x": 11, "y": 11 },
         { "chunks": [ "ant_tunnel_bounds_h" ], "x": [ 4, 6 ], "y": 0 },
         { "chunks": [ "ant_tunnel_bounds_h" ], "x": [ 4, 6 ], "y": 1 },
         { "chunks": [ "ant_tunnel_bounds_h" ], "x": [ 4, 6 ], "y": 2 },

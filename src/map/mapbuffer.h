@@ -5,10 +5,11 @@
 #include "creature_tracker.h"
 #include "dimension_info.h"
 #include "game_constants.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/point.h"
 #include "memory_fast.h"
-#include "point.h"
+#include "profile.h"
 #include "submap_load_manager.h"
 #include "type_id.h"
 #include "vehicle/vpart_position.h"
@@ -76,63 +77,63 @@ struct mapbuffer_valid_move_options {
     bool flying = false;
     bool via_ramp = false;
     bool zlevels = true;
-    mapbuffer_lookup_options lookup;
+    mapbuffer_lookup_options lookup = {};
 };
 
 struct mapbuffer_field_age_options {
     field_type_id type;
     time_duration age = 0_turns;
     bool isoffset = false;
-    mapbuffer_lookup_options lookup;
+    mapbuffer_lookup_options lookup = {};
 };
 
 struct mapbuffer_field_intensity_options {
     field_type_id type;
     int intensity = 0;
     bool isoffset = false;
-    mapbuffer_lookup_options lookup;
+    mapbuffer_lookup_options lookup = {};
 };
 
 struct mapbuffer_add_field_options {
     field_type_id type;
     int intensity = std::numeric_limits<int>::max();
     time_duration age = 0_turns;
-    mapbuffer_lookup_options lookup;
+    mapbuffer_lookup_options lookup = {};
 };
 
 struct mapbuffer_add_computer_options {
     std::string name;
     int security = 0;
-    mapbuffer_lookup_options lookup;
+    mapbuffer_lookup_options lookup = {};
 };
 
 struct mapbuffer_set_furn_options {
     furn_id furniture;
     const cata::poly_serialized<active_tile_data>* active = nullptr;
-    mapbuffer_lookup_options lookup;
+    mapbuffer_lookup_options lookup = {};
 };
 
 struct mapbuffer_item_lum_options {
     bool add_luminance = false;
-    mapbuffer_lookup_options lookup;
+    mapbuffer_lookup_options lookup = {};
 };
 
 class mapbuffer;
 
 struct mapbuffer_add_item_or_charges_options {
     bool overflow = true;
-    mapbuffer_lookup_options lookup;
+    mapbuffer_lookup_options lookup = {};
 };
 
 struct mapbuffer_erase_item_options {
     location_vector<item>::const_iterator it;
     detached_ptr<item>* out = nullptr;
-    mapbuffer_lookup_options lookup;
+    mapbuffer_lookup_options lookup = {};
 };
 
 struct mapbuffer_mark_submap_caches_dirty_options {
-    point_abs_sm begin;
-    point_abs_sm end;
+    point_abs_sm begin = {};
+    point_abs_sm end = {};
     int zlev = 0;
     bool transparency = false;
     bool floor = false;
@@ -199,6 +200,7 @@ public:
     auto passable_ter_furn() const -> bool;
     auto move_cost_with_vehicle(const optional_vpart_position& vp) const -> int;
     auto passable_with_vehicle(const optional_vpart_position& vp) const -> bool;
+    auto has_flag(ter_bitflags flag) const -> bool;
 
 private:
     tripoint_abs_sm abs_sm_;
@@ -279,6 +281,8 @@ public:
         -> std::optional<mapbuffer_abs_submap_view>;
     auto get_submap_view(const point_rel_sm& offset, int zlev) const
         -> std::optional<mapbuffer_abs_submap_view>;
+    /// Returns the submap at @p pos for writing, or nullptr when no submap is loaded there.
+    auto get_submap(const tripoint_abs_sm& pos) -> submap*;
     auto is_complete() const -> bool;
     auto update(const point_abs_sm& begin, const point_abs_sm& end, mapbuffer* buffer = nullptr)
         -> void;
@@ -295,7 +299,7 @@ private:
     point_abs_sm end_;
     std::vector<mapbuffer_abs_submap_view> submaps_;
     std::array<std::vector<mapbuffer_abs_submap_view>, OVERMAP_LAYERS> submaps_by_zlev_;
-    std::vector<const submap*> indexed_submaps_;
+    std::vector<submap*> indexed_submaps_;
 };
 
 class mapbuffer_load_region {
@@ -431,9 +435,9 @@ public:
     auto make_abs_tile_reader(mapbuffer_lookup_options options = {}) -> mapbuffer_abs_tile_reader;
     auto creature_tracker() -> Creature_tracker&;
     auto creature_tracker() const -> const Creature_tracker&;
-    auto add_active_npc(const shared_ptr_fast<npc>& guy) -> bool;
-    auto update_active_npc_pos(const npc& guy, const tripoint_abs_ms& new_pos) -> bool;
-    auto remove_active_npc(const npc& guy) -> void;
+    auto add_active_npc(const shared_ptr_fast<npc>& npc_) -> bool;
+    auto update_active_npc_pos(const npc& npc_, const tripoint_abs_ms& new_pos) -> bool;
+    auto remove_active_npc(const npc& npc_) -> void;
     auto find_active_npc(const tripoint_abs_ms& p) const -> shared_ptr_fast<npc>;
     auto creature_at(const tripoint_abs_ms& p, bool allow_hallucination = false) const
         -> const Creature*;
@@ -641,6 +645,7 @@ public:
      * Thread-safe: may be called from background worker threads (under gen_mutex).
      */
     auto lookup_submap_in_memory(const tripoint_abs_sm& p) -> submap* {
+        ZoneScoped;
         std::lock_guard<std::recursive_mutex> lk(submaps_mutex_);
         const auto iter = submaps.find(p);
         return iter != submaps.end() ? iter->second.get() : nullptr;
@@ -773,7 +778,7 @@ private:
     auto unindex_vehicle_footprint_unlocked(const vehicle* veh) -> void;
     auto indexed_vehicle_part_at_unlocked(const tripoint_abs_ms& p) -> optional_vpart_position;
     auto vehicle_part_at_loaded_tile(const tripoint_abs_ms& p) -> optional_vpart_position;
-    auto remove_active_npc_from_location_map(const npc& guy) -> void;
+    auto remove_active_npc_from_location_map(const npc& npc_) -> void;
     auto run_omt_pillar_post_pass_if_complete(const point_abs_omt& omt_pos) -> bool;
 
     /// Guards all accesses to `submaps` that may overlap with background
@@ -798,6 +803,10 @@ private:
     std::map<tripoint_abs_omt, std::string> pending_writes_;
     /// Evicted OMTs flushed by the current save, retained until its transaction finishes.
     std::map<tripoint_abs_omt, std::string> transaction_pending_writes_;
+    /// OMTs that lookup_submap() did not find in memory, in pending writes or on disk.
+    /// lookup_submap() returns nullptr for them without reading the disk again.
+    /// Guarded by @c pending_writes_mutex_. Cleared at the end of save() and finish_save_tx().
+    std::set<tripoint_abs_omt> missing_omts_;
 
 public:
     auto begin() -> submap_map_t::iterator { return submaps.begin(); }

@@ -14,12 +14,12 @@
 #include "construction_partial.h"
 #include "craft_command.h"
 #include "crafting.h"
-#include "crafting_quality.h"
+#include "craft/crafting_quality.h"
 #include "debug.h"
 #include "enchantments/enchanter.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "flag.h"
 #include "game.h"
 #include "gates.h"
@@ -27,9 +27,9 @@
 #include "int_id.h"
 #include "item.h"
 #include "item_group.h"
-#include "item_hauling.h"
+#include "item/item_hauling.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "map/field_type.h"
 #include "map/map.h"
@@ -42,12 +42,12 @@
 #include "pickup.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "ranged.h"
 #include "reload/reload.h"
 #include "reload/reload_ui.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "rng.h"
 #include "sounds.h"
 #include "timed_event.h"
@@ -248,8 +248,7 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
         }
     }
 
-    if( !get_option<bool>( "AIM_AFTER_FIRING" ) ||
-        who.recoil <= ranged::calculate_aim_cap( who, fin_trajectory.back() ) ) {
+    if( !get_option<bool>( "AIM_AFTER_FIRING" ) || who.get_power_level() < bp_cost_per_shot ) {
         restore_view();
         return;
     }
@@ -257,6 +256,7 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
     // re-enter aiming UI with same parameters
     std::unique_ptr<aim_activity_actor> aim_actor = std::make_unique<aim_activity_actor>();
     aim_actor->abort_if_no_targets = true;
+    aim_actor->keep_last_target = true;
     aim_actor->fake_weapon = std::move( this->fake_weapon );
     aim_actor->bp_cost_per_shot = this->bp_cost_per_shot;
     aim_actor->initial_view_offset = this->initial_view_offset;
@@ -293,6 +293,7 @@ void aim_activity_actor::serialize( JsonOut &jsout ) const
     jsout.member( "aborted", aborted );
     jsout.member( "reload_requested", reload_requested );
     jsout.member( "abort_if_no_targets", abort_if_no_targets );
+    jsout.member( "keep_last_target", keep_last_target );
 
     jsout.end_object();
 }
@@ -318,6 +319,7 @@ std::unique_ptr<activity_actor> aim_activity_actor::deserialize( JsonIn &jsin )
     data.read( "aborted", actor->aborted );
     data.read( "reload_requested", actor->reload_requested );
     data.read( "abort_if_no_targets", actor->abort_if_no_targets );
+    data.read( "keep_last_target", actor->keep_last_target );
 
     return actor;
 }
@@ -1012,11 +1014,7 @@ void hacking_activity_actor::finish( player_activity &act, Character &who )
                 who.add_msg_if_player( _( "You activate the panel!" ) );
                 who.add_msg_if_player( m_good, _( "The nearby doors unlock." ) );
                 here.ter_set( examp, t_card_reader_broken );
-                for( const tripoint_bub_ms &tmp : here.points_in_radius( ( examp ), 3 ) ) {
-                    if( here.ter( tmp ) == t_door_metal_locked ) {
-                        here.ter_set( tmp, t_door_metal_c );
-                    }
-                }
+                doors::open_locked_door_rows( here, examp );
             }
             break;
     }
@@ -1060,8 +1058,10 @@ void move_items_activity_actor::do_turn( player_activity &act, Character &who )
         quantities.pop_back();
 
         if( !target ) {
-            //TODO!: might not be appropriate to debugmsg just because something was destroyed/unloaded
-            debugmsg( "Lost target item of ACT_MOVE_ITEMS" );
+            // Skip a destroyed item, such as food that rotted away during the move.
+            if( !target.is_destroyed() ) {
+                debugmsg( "Lost target item of ACT_MOVE_ITEMS" );
+            }
             continue;
         }
 
@@ -1157,9 +1157,9 @@ void pickup_activity_actor::do_turn( player_activity &act, Character &who )
     // Check thievey witness
     npc *witness = nullptr;
     if( !act.str_values.empty() && act.str_values[0] == has_thievery_witness ) {
-        for( npc &guy : g->all_npcs() ) {
-            if( guy.get_attitude() == NPCATT_RECOVER_GOODS ) {
-                witness = &guy;
+        for( npc &npc_ : g->all_npcs() ) {
+            if( npc_.get_attitude() == NPCATT_RECOVER_GOODS ) {
+                witness = &npc_;
                 break;
             }
         }
@@ -1782,7 +1782,7 @@ void lockpick_activity_actor::serialize( JsonOut &jsout ) const
     jsout.member( "progress", progress );
     jsout.member( "moves_total", moves_total );
     jsout.member( "lockpick", lockpick );
-    jsout.member( "fake_lockpick", fake_lockpick );
+    jsout.member( "fake_lockpick", fake_lockpick ? *fake_lockpick : null_item_reference() );
     jsout.member( "target", target );
 
     jsout.end_object();
@@ -1928,13 +1928,19 @@ void oxytorch_activity_actor::finish( player_activity &act, Character &who )
         return;
     }
 
+    // A cut wall can reject items with no free tile nearby; drop the rest at the worker's feet then.
+    const auto drop = [&]( detached_ptr<item> &&it ) {
+        if( auto rest = here.add_item_or_charges( target, std::move( it ) ) ) {
+            here.add_item( who.bub_pos(), std::move( rest ) );
+        }
+    };
     for( const activity_byproduct &byproduct : data->byproducts() ) {
         const int amount = byproduct.roll();
         if( byproduct.item->count_by_charges() ) {
-            here.add_item_or_charges( target, item::spawn( byproduct.item, calendar::turn, amount ) );
+            drop( item::spawn( byproduct.item, calendar::turn, amount ) );
         } else {
             for( int i = 0; i < amount; ++i ) {
-                here.add_item_or_charges( target, item::spawn( byproduct.item, calendar::turn ) );
+                drop( item::spawn( byproduct.item, calendar::turn ) );
             }
         }
     }
@@ -2216,10 +2222,12 @@ void craft_activity_actor::calc_all_moves( player_activity &act, Character &who 
 
     // Catch-up: apply time elapsed while NPC was outside the reality bubble.
     // last_turn_nr >= 0 means start() already ran in a previous session.
-    if( last_turn_nr >= 0 && current_turn > last_turn_nr ) {
+    // The turns of this tick are not elapsed time: do_turn adds their progress from moves.
+    const auto elapsed_turns = current_turn - last_turn_nr -
+                               action_time_scale::calendar_turns_this_tick();
+    if( last_turn_nr >= 0 && elapsed_turns > 0 ) {
         item *craft_item = find_in_progress_craft( act, who );
         if( craft_item ) {
-            const int elapsed_turns = current_turn - last_turn_nr;
             const double base_total_moves = std::max( 1, rec->batch_time( batch_size, 1.0f, 0 ) );
             // No live crafting modifiers are applied while outside the reality bubble.
             const auto moves_elapsed = action_time_scale::activity_progress_for_turns( elapsed_turns );
@@ -2382,7 +2390,9 @@ void craft_activity_actor::do_turn( player_activity &act, Character &who )
     if( five_percent_steps > 0 ) {
         who.craft_skill_gain( *craft_item, five_percent_steps );
 
-        if( !tools_prepaid && !who.craft_consume_tools( *craft_item, five_percent_steps, false ) ) {
+        // Read the var each step: can_continue_craft clears it when the player selects a new charged tool
+        if( craft_item->get_var( "craft_tools_fully_prepaid", 0 ) != 1 &&
+            !who.craft_consume_tools( *craft_item, five_percent_steps, false ) ) {
             act.set_to_null();
             return;
         }

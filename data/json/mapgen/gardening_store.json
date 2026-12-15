@@ -102,7 +102,6 @@
     "method": "json",
     "om_terrain": "s_gardening_roof",
     "object": {
-      "fill_ter": "t_flat_roof",
       "rows": [
         "                        ",
         "                        ",

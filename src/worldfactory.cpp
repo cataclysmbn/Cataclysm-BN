@@ -26,12 +26,12 @@
 #include "json.h"
 #include "mod_manager.h"
 #include "output.h"
-#include "path_info.h"
-#include "point.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/path_info.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "ui_manager.h"
 #include "name.h"
@@ -161,6 +161,7 @@ void worldfactory::set_active_world( WORLDINFO *new_world )
         active_world = std::make_unique<world>( new_world );
     } else {
         get_options().set_world_options( nullptr );
+        get_options().external_overrides.clear();
         active_world = nullptr;
     }
 }
@@ -180,7 +181,8 @@ void worldfactory::init()
     // create worlds
     for( const auto &world_dir : get_directories_with( qualifiers, PATH_INFO::savedir(), true ) ) {
         // get the save files
-        auto world_sav_files = get_files_from_path( SAVE_EXTENSION, world_dir, false );
+        // Match only the extension. A crash can leave "*.sav.<pid>.temp" files next to the saves.
+        auto world_sav_files = get_files_from_path( SAVE_EXTENSION, world_dir, false, true );
         // split the save file names between the directory and the extension
         for( auto &world_sav_file : world_sav_files ) {
             size_t save_index = world_sav_file.find( SAVE_EXTENSION );
@@ -192,10 +194,7 @@ void worldfactory::init()
         size_t name_index = world_dir.find_last_of( "/\\" );
         worldname = world_dir.substr( name_index + 1 );
 
-        // create and store the world
-        all_worlds[worldname] = std::make_unique<WORLDINFO>();
-        // give the world a name
-        all_worlds[worldname]->world_name = worldname;
+        all_worlds[worldname] = std::make_unique<WORLDINFO>( worldname );
         // Record the world save format. V2 is identified by the presence of a map.sqlite3 file.
         if( file_exist( world_dir + "/map.sqlite3" ) ) {
             all_worlds[worldname]->world_save_format = save_format::V2_COMPRESSED_SQLITE3;

@@ -7,6 +7,10 @@ void reinitialize_framebuffer( const bool /*force_invalidate*/ )
     return;
 }
 
+auto cache_window_pixels( const catacurses::window & ) -> void
+{
+}
+
 void to_map_font_dim_width( int & )
 {
     return;

@@ -4,9 +4,7 @@
 #include "../overmap/overmapbuffer.h"
 #include "action_time_scale.h"
 #include "activity_time_cadence.h"
-#include "assign.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "cata_cartesian_product.h"
 #include "cata_utility.h"
@@ -16,30 +14,33 @@
 #include "dimension_info.h"
 #include "enums.h"
 #include "game.h"
+#include "game/bodypart.h"
+#include "game/world_type.h"
 #include "game_constants.h"
 #include "item.h"
 #include "item_contents.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/submap.h"
+#include "math/point.h"
 #include "math_defines.h"
 #include "messages.h"
 #include "options.h"
-#include "point.h"
 #include "point_float.h"
 #include "profile.h"
 #include "regional_settings.h"
 #include "rng.h"
 #include "sounds.h"
-#include "string_formatter.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
 #include "units.h"
 #include "units_temperature.h"
+#include "utils/assign.h"
+#include "utils/string_formatter.h"
 #include "vehicle/vpart_position.h"
 #include "weather_gen.h"
-#include "world_type.h"
+#include "wind_power.h"
 
 #include <algorithm>
 #include <array>
@@ -183,12 +184,14 @@ auto sum_conditions(const time_point& start, const time_point& end, const tripoi
         proc_weather_sum(wtype, data, t, tick_size);
         const weather_manager& weather = get_weather();
         data.wind_amount +=
-            get_local_windpower(
-                weather.windspeed,
+            std::lround(units::to_kmh(get_local_windpower({
+                .windpower = weather.windspeed,
                 // TODO: fix point types
-                get_overmapbuffer(get_avatar().get_dimension())
-                    .ter(tripoint_abs_omt(project_to<coords::omt>(location))),
-                location, weather.winddirection, false)
+                .omter = get_overmapbuffer(get_avatar().get_dimension())
+                             .ter(tripoint_abs_omt(project_to<coords::omt>(location))),
+                .location = location,
+                .winddirection = weather.winddirection,
+            })))
             * to_turns<int>(tick_size);
     }
     return data;
@@ -297,7 +300,8 @@ auto funnel_charges_per_turn(const double surface_area_mm2, const double rain_de
     return charges_per_turn;
 }
 
-auto trap::funnel_turns_per_charge(double rain_depth_mm_per_hour) const -> double {
+static auto trap_funnel_turns_per_charge(double rain_depth_mm_per_hour, int funnel_radius_mm)
+    -> double {
     // 1mm rain on 1m^2 == 1 liter water == 1000ml
     // 1 liter == 4 volume
     // 1 volume == 250ml: containers
@@ -315,43 +319,119 @@ auto trap::funnel_turns_per_charge(double rain_depth_mm_per_hour) const -> doubl
     return 0.0;
 }
 
+auto trap::funnel_turns_per_charge(double rain_depth_mm_per_hour) const -> double {
+    return trap_funnel_turns_per_charge(rain_depth_mm_per_hour, funnel_radius_mm);
+}
+
+/**
+ * Terrain-trap and Map-trap funnel caches.
+ */
+std::vector<std::pair<ter_id, int>> terrain_funnel_cache;
+std::vector<std::pair<trap_id, int>> trap_funnel_cache;
+
+/**
+ * Generates a 144-bit scan using ter_id and trap_id funnel caches
+ */
+static std::array<uint64_t, 3> scan_submap_funnels(
+    std::span<const ter_id, 144> terrain, std::span<const trap_id, 144> traps) {
+    std::array<uint64_t, 3> mask = {0, 0, 0};
+
+    constexpr size_t offsets[3] = {0, 64, 128}; // 0..63, 64..127, 128..143
+    constexpr size_t counts[3] = {64, 64, 16};
+
+    for (size_t w = 0; w < 3; ++w) {
+        uint64_t wmask = 0;
+        const size_t base = offsets[w];
+        const size_t len = counts[w];
+
+        for (size_t bit = 0; bit < len; ++bit) {
+            const size_t idx = base + bit;
+            const auto t_id = terrain[idx];
+            const auto tr_id = traps[idx];
+
+            bool hit = false;
+            for (const auto& v : terrain_funnel_cache) { hit |= (v.first == t_id); }
+            for (const auto& v : trap_funnel_cache) { hit |= (v.first == tr_id); }
+
+            wmask |= (uint64_t{hit} << bit);
+        }
+        mask[w] = wmask;
+    }
+    return mask;
+}
+
 /**
  * Main routine for filling funnels from weather effects.
  */
 /**
  * Fill funnels and makeshift funnels from weather effects.
- * Iterates map::funnel_locations_ — a persistent list of known funnel positions —
+ * Iterates map::funnel_locations_ — a persistent list of known funnel-containing submaps —
  * so no mapbuffer scan is required. Covers funnels at player bases and other
  * loaded-but-out-of-bubble locations.
+ * Removes submap locations if they no longer contain a funnel.
  */
 static void fill_water_collectors(int mmPerHour, bool acid) {
     ZoneScopedN("fill_water_collectors");
     auto& mbuf = MAPBUFFER_REGISTRY.get(g->m.get_bound_dimension());
-    std::ranges::for_each(
-        g->m.get_funnel_locations(), [&](const std::pair<tripoint_abs_sm, point_sm_ms>& entry) {
-            const auto sm_abs = tripoint_abs_sm(entry.first);
-            const auto& lp = point_sm_ms(entry.second);
-            auto* sm = mbuf.lookup_submap_in_memory(sm_abs);
-            if (!sm) { return; }
-            // Resolve the effective trap: terrain-attached funnels (e.g. gutter
-            // downspouts) live in ter_t::trap, not the standalone trp array.
-            const trap& tr = sm->get_effective_trap(lp).obj();
-            if (!tr.is_funnel()) { return; }
-            if (!one_in(tr.funnel_turns_per_charge(mmPerHour))) { return; }
-            const auto loc = project_combine(sm_abs, lp);
-            // Put the rain in the largest container here which is either empty or
-            // contains some mixture of impure water and acid.
-            units::volume maxcontains = 0_ml;
-            map_stack items = g->m.i_at(abs_to_bub(loc));
-            auto container = items.end();
-            for (auto candidate = items.begin(); candidate != items.end(); ++candidate) {
-                if ((*candidate)->is_funnel_container(maxcontains)) { container = candidate; }
+    std::erase_if(g->m.get_funnel_locations(), [&](const tripoint_abs_sm sm_location) -> bool {
+        auto* sm = mbuf.lookup_submap_in_memory(sm_location);
+        if (!sm) { return true; } // Remove unloaded submaps
+        // scan terrain and trap spans for funnels
+
+        auto ter_view = sm->get_ter_view();
+        auto trap_view = sm->get_trap_view();
+        auto funnel_mask = scan_submap_funnels(ter_view, trap_view);
+
+        if ((funnel_mask[0] | funnel_mask[1] | funnel_mask[2]) == 0) { return true; }
+
+        // We've gotten here so now we have to process each tile with a [terrain] trap on it!
+        // We have at least one so no matter what happens we're going to keep the chunk
+        for (size_t w = 0; w < 3; ++w) {
+            uint64_t funnels = funnel_mask[w];
+            while (funnels != 0) {
+                const size_t bit = std::countr_zero(funnels);
+                const size_t tile_idx = w * 64 + bit;
+                const int lx = static_cast<int>(tile_idx / 12);
+                const int ly = static_cast<int>(tile_idx % 12);
+                const point_sm_ms lp(lx, ly);
+                funnels &= (funnels - 1); // Clear lowest set bit
+
+                // Process the single tile
+                // 1. Figure out funnel's radius
+                const auto ter = ter_view[tile_idx];
+                const auto tr = trap_view[tile_idx];
+                int funnel_radius_mm = 0;
+                for (const auto& t : terrain_funnel_cache) {
+                    funnel_radius_mm += (t.first == ter) * t.second;
+                }
+                for (const auto& t : trap_funnel_cache) {
+                    funnel_radius_mm += (t.first == tr) * t.second;
+                }
+
+                if (funnel_radius_mm == 0) {
+                    continue;
+                } // paranoia check: for some reason this one did not have a valid funnel?
+                if (!one_in(trap_funnel_turns_per_charge(mmPerHour, funnel_radius_mm))) {
+                    continue;
+                }
+                const auto loc = project_combine(sm_location, lp);
+                // Put the rain in the largest container here which is either empty or
+                // contains some mixture of impure water and acid.
+                units::volume maxcontains = 0_ml;
+                map_stack items = g->m.i_at(abs_to_bub(loc));
+                auto container = items.end();
+                for (auto candidate = items.begin(); candidate != items.end(); ++candidate) {
+                    if ((*candidate)->is_funnel_container(maxcontains)) { container = candidate; }
+                }
+                if (container != items.end()) {
+                    (*container)->add_rain_to_container(acid, 1);
+                    (*container)->set_age(0_turns);
+                }
             }
-            if (container != items.end()) {
-                (*container)->add_rain_to_container(acid, 1);
-                (*container)->set_age(0_turns);
-            }
-        });
+        }
+
+        return false;
+    });
 }
 
 /**
@@ -557,20 +637,15 @@ void handle_bulk_weather_field_decay(const weather_type_id& w, int turns) {
     ZoneScoped;
     if (w->rains && w->precip != precip_class::none) {
         fill_water_collectors(precip_mm_per_hour(w->precip), w->acidic);
-        int wetness = 0;
         time_duration decay_time = 60_turns;
         if (w->precip == precip_class::very_light) {
-            wetness = 5;
             decay_time = 5_turns;
         } else if (w->precip == precip_class::light) {
-            wetness = 30;
             decay_time = 15_turns;
         } else if (w->precip == precip_class::medium) {
-            wetness = 45;
             decay_time = 30_turns;
         } else if (w->precip == precip_class::heavy) {
             decay_time = 45_turns;
-            wetness = 60;
         }
         g->m.decay_fields_and_scent(decay_time * turns);
     }
@@ -781,28 +856,32 @@ auto print_pressure(double pressure, int decimals) -> std::string {
     return string_format(pgettext("air pressure in kPa", "%s kPa"), ret);
 }
 
-static auto local_windchill_lowtemp(double temperature_f, double, double wind_mph) -> double {
+namespace {
+
+auto local_windchill_lowtemp(const windchill_options& opts) -> double {
     /// Model 1, cold wind chill (only valid for temps below 50F)
     /// Is also used as a standard in North America.
 
-    // This model fails when wind is less than 3 mph
-    double wind_mph_lowcapped = std::max(3.0, wind_mph);
+    // This model fails when wind is less than 4.8 km/h
+    const auto wind_kmh = std::max(4.8, units::to_kmh(opts.wind));
+    const auto temperature_c = units::fahrenheit_to_celsius(opts.temperature_f);
 
     // Temperature is removed at the end, because get_local_windchill is meant to calculate the
     // difference. Source :
     // http://en.wikipedia.org/wiki/Wind_chill#North_American_and_United_Kingdom_wind_chill_index
-    return 35.74 + 0.6215 * temperature_f - 35.75 * std::pow(wind_mph_lowcapped, 0.16)
-         + 0.4275 * temperature_f * std::pow(wind_mph_lowcapped, 0.16) - temperature_f;
+    const auto windchill_c =
+        13.12 + 0.6215 * temperature_c - 11.37 * std::pow(wind_kmh, 0.16)
+        + 0.3965 * temperature_c * std::pow(wind_kmh, 0.16) - temperature_c;
+    // Convert the difference to Fahrenheit.
+    return windchill_c * 9 / 5;
 }
 
-static auto local_windchill_hightemp(double temperature_f, double humidity, double wind_mph)
-    -> double {
+auto local_windchill_hightemp(const windchill_options& opts) -> double {
     /// Model 2, warm wind chill
 
     // Source : http://en.wikipedia.org/wiki/Wind_chill#Australian_Apparent_Temperature
-    // Convert to meters per second.
-    double wind_meters_per_sec = wind_mph * 0.44704;
-    double temperature_c = units::fahrenheit_to_celsius(temperature_f);
+    const auto wind_meters_per_sec = units::to_meters_per_second(opts.wind);
+    const auto temperature_c = units::fahrenheit_to_celsius(opts.temperature_f);
 
     // Cap the vapor pressure term to 50C of extra heat, as this term
     // otherwise grows logistically to an asymptotic value of about 2e7
@@ -812,7 +891,7 @@ static auto local_windchill_hightemp(double temperature_f, double humidity, doub
     double windchill_c =
         0.33
             * std::min<float>(
-                150.00, humidity / 100.00 * 6.105
+                150.00, opts.humidity / 100.00 * 6.105
                             * std::exp(17.27 * temperature_c / (237.70 + temperature_c)))
         - 0.70 * wind_meters_per_sec - 4.00;
     // Convert to Fahrenheit, but omit the '+ 32' because we are only dealing with a piece of the
@@ -820,51 +899,54 @@ static auto local_windchill_hightemp(double temperature_f, double humidity, doub
     return windchill_c * 9 / 5;
 }
 
-auto get_local_windchill(double temperature_f, double humidity, double wind_mph) -> int {
+} // namespace
+
+auto get_local_windchill(const windchill_options& opts) -> int {
     // The function must be continuous and strictly non-decreasing with temperature
     constexpr double low_temp = 30.0;
     constexpr double high_temp = 70.0;
-    if (temperature_f >= high_temp) {
-        return std::ceil(local_windchill_hightemp(temperature_f, humidity, wind_mph));
-    }
+    if (opts.temperature_f >= high_temp) { return std::ceil(local_windchill_hightemp(opts)); }
 
     // lerp-ing both functions results in a non-monotonous function
-    double windchill_f_hightemp = local_windchill_hightemp(high_temp, humidity, wind_mph);
-    double windchill_f_lowtemp =
-        std::min(windchill_f_hightemp, local_windchill_lowtemp(low_temp, humidity, wind_mph));
+    const auto windchill_f_hightemp = local_windchill_hightemp(
+        {.temperature_f = high_temp, .humidity = opts.humidity, .wind = opts.wind});
+    const auto lowtemp = local_windchill_lowtemp({.temperature_f = low_temp, .wind = opts.wind});
+    const auto windchill_f_lowtemp = std::min(windchill_f_hightemp, lowtemp);
 
-    double t = (temperature_f - low_temp) / (high_temp - low_temp);
-    return std::ceil(
-        lerp(std::min(windchill_f_lowtemp, windchill_f_hightemp), windchill_f_hightemp, t));
+    const auto t = (opts.temperature_f - low_temp) / (high_temp - low_temp);
+    // Do not use `lerp`: with equal ends a, (1 - t) * a + t * a is not exactly a. If a is a whole
+    // number, e.g. -10 at 8 km/h, `ceil` then jumps between -10 and -9 as t changes.
+    return std::ceil(windchill_f_lowtemp + (windchill_f_hightemp - windchill_f_lowtemp) * t);
 }
 
-auto get_wind_color(double windpower) -> nc_color {
+auto get_wind_color(units::speed wind) -> nc_color {
+    const auto windpower = std::lround(units::to_kmh(wind));
     nc_color windcolor;
     if (windpower < 1) {
         windcolor = c_dark_gray;
-    } else if (windpower < 3) {
+    } else if (windpower < 6) {
         windcolor = c_dark_gray;
-    } else if (windpower < 7) {
-        windcolor = c_light_gray;
     } else if (windpower < 12) {
         windcolor = c_light_gray;
-    } else if (windpower < 18) {
+    } else if (windpower < 20) {
+        windcolor = c_light_gray;
+    } else if (windpower < 29) {
         windcolor = c_blue;
-    } else if (windpower < 24) {
+    } else if (windpower < 39) {
         windcolor = c_blue;
-    } else if (windpower < 31) {
+    } else if (windpower < 50) {
         windcolor = c_light_blue;
-    } else if (windpower < 38) {
+    } else if (windpower < 62) {
         windcolor = c_light_blue;
-    } else if (windpower < 46) {
+    } else if (windpower < 75) {
         windcolor = c_cyan;
-    } else if (windpower < 54) {
+    } else if (windpower < 89) {
         windcolor = c_cyan;
-    } else if (windpower < 63) {
+    } else if (windpower < 103) {
         windcolor = c_light_cyan;
-    } else if (windpower < 72) {
+    } else if (windpower < 118) {
         windcolor = c_light_cyan;
-    } else if (windpower > 72) {
+    } else {
         windcolor = c_white;
     }
     return windcolor;
@@ -953,59 +1035,51 @@ auto get_local_humidity(double humidity, const weather_type_id& weather, bool sh
     return tmphumidity;
 }
 
-auto get_local_windpower(
-    double windpower, const oter_id& omter, const tripoint_abs_ms& location,
-    const int& winddirection, bool sheltered) -> double {
+auto get_local_windpower(const local_wind_options& opts) -> units::speed {
     /**
      *  A player is sheltered if he is underground, in a car, or indoors.
      **/
-    if (sheltered) { return 0; }
-    rl_vec2d windvec = convert_wind_to_coord(winddirection);
-    int tmpwind = static_cast<int>(windpower);
-    tripoint_abs_ms triblocker(location + point(windvec.x, windvec.y));
-    // Over map terrain may modify the effect of wind.
-    if (is_ot_match("forest", omter, ot_match_type::type)
-        || is_ot_match("forest_water", omter, ot_match_type::type)) {
-        tmpwind = tmpwind / 2;
-    }
-    if (location.z() > 0) { tmpwind = tmpwind + (location.z() * std::min(5, tmpwind)); }
-    // An adjacent wall will block wind
-    if (is_wind_blocker(abs_to_bub(triblocker))) { tmpwind = tmpwind / 10; }
-    return static_cast<double>(tmpwind);
+    if (opts.sheltered) { return {}; }
+    const auto wind = open_windpower(opts);
+    const auto blocked = is_wind_blocker(
+        abs_to_bub(wind_blocker_pos(opts.location, opts.winddirection)));
+    return blocked ? wind / 10 : wind;
 }
 
 auto is_wind_blocker(const tripoint_bub_ms& location) -> bool {
     return g->m.has_flag("BLOCK_WIND", location);
 }
 
-// Description of Wind Speed - https://en.wikipedia.org/wiki/Beaufort_scale
-auto get_wind_desc(double windpower) -> std::string {
+// Beaufort scale in km/h:
+// https://www.canada.ca/en/environment-climate-change/services/general-marine-weather-information/understanding-forecasts/beaufort-wind-scale-table.html
+auto get_wind_desc(units::speed wind) -> std::string {
+    const auto windpower = std::lround(units::to_kmh(wind));
     std::string winddesc;
     if (windpower < 1) {
         winddesc = _("Calm Air");
-    } else if (windpower <= 3) {
+    } else if (windpower <= 5) {
         winddesc = _("Light Air");
-    } else if (windpower <= 7) {
+    } else if (windpower <= 11) {
         winddesc = _("Light Breeze");
-    } else if (windpower <= 12) {
+    } else if (windpower <= 19) {
         winddesc = _("Gentle Breeze");
-    } else if (windpower <= 18) {
+    } else if (windpower <= 28) {
         winddesc = _("Moderate Breeze");
-    } else if (windpower <= 24) {
-        winddesc = _("Fresh Breeze");
-    } else if (windpower <= 31) {
-        winddesc = _("Strong Breeze");
     } else if (windpower <= 38) {
+        winddesc = _("Fresh Breeze");
+    } else if (windpower <= 49) {
+        winddesc = _("Strong Breeze");
+    } else if (windpower <= 61) {
         winddesc = _("Moderate Gale");
-    } else if (windpower <= 46) {
+    } else if (windpower <= 74) {
         winddesc = _("Gale");
-    } else if (windpower <= 54) {
+    } else if (windpower <= 88) {
         winddesc = _("Strong Gale");
-    } else if (windpower <= 63) {
+    } else if (windpower <= 102) {
         winddesc = _("Whole Gale");
-    } else if (windpower <= 72) {
+    } else if (windpower <= 117) {
         winddesc = _("Violent Storm");
-    } else if (windpower > 72) {
+    } else {
         // Anything above Whole Gale is very unlikely to happen and has no additional effects.
         winddesc = _("Hurricane");
     }
@@ -1056,9 +1130,7 @@ auto weather_manager::get_cur_weather_gen() const -> const weather_generator& {
 }
 
 auto weather_manager::get_omt_weather_override(
-    const tripoint_abs_omt& location,
-    const time_point& when) const -> const weather_type_id* // *NOPAD*
-{
+    const tripoint_abs_omt& location, const time_point& when) const -> const weather_type_id* {
     const auto iter = omt_weather_overrides.find(location.xy());
     if (iter == omt_weather_overrides.end()) { return nullptr; }
     if (is_omt_weather_override_expired(iter->second, when)) { return nullptr; }
@@ -1128,7 +1200,7 @@ void weather_manager::update_weather() {
     prune_expired_omt_weather_overrides();
     w_point& w = weather_precise;
     winddirection = wind_direction_override.value_or(w.winddirection);
-    windspeed = windspeed_override.value_or(w.windpower);
+    windspeed = windspeed_override.value_or(units::from_kmh(static_cast<int>(w.windpower)));
     if (weather_id && calendar::turn < nextweather && !needs_forced_position_refresh(current_pos)) {
         return;
     }
@@ -1183,31 +1255,44 @@ void weather_manager::update_weather() {
     // Only call on_weather_changed if old_weather was a valid weather type (not initial state)
     if (weather_id != old_weather && old_weather != weather_type_id::NULL_ID()) {
         cata::run_hooks("on_weather_changed", [&, this](auto& params) {
-            params["weather_id"] = weather_id.str();
-            params["old_weather_id"] = old_weather.str();
-            params["temperature"] = units::to_celsius(temperature);
-            params["temperature_f"] = units::to_fahrenheit(temperature);
-            params["windspeed"] = windspeed;
-            params["winddirection"] = winddirection; // 360 degrees
-            params["humidity"] = w.humidity;
-            params["pressure"] = w.pressure;
-            params["is_sheltered"] = !is_player_outside();
+            fill_lua_params(params, old_weather);
         });
     }
 
     // Only call on_weather_updated if old_weather was valid (not initial state)
     if (old_weather != weather_type_id::NULL_ID()) {
-        cata::run_hooks("on_weather_updated", [&, this](auto& params) {
-            params["weather_id"] = weather_id.str();
-            params["temperature"] = units::to_celsius(temperature);
-            params["temperature_f"] = units::to_fahrenheit(temperature);
-            params["windspeed"] = windspeed;
-            params["winddirection"] = winddirection;
-            params["humidity"] = w.humidity;
-            params["pressure"] = w.pressure;
-            params["is_sheltered"] = !is_player_outside();
-        });
+        cata::run_hooks("on_weather_updated", [this](auto& params) { fill_lua_params(params); });
     }
+}
+
+auto weather_manager::get_state() const -> weather_state {
+    return {
+        .weather_id = weather_id,
+        .temperature = units::to_celsius<double>(temperature),
+        .temperature_f = units::to_fahrenheit<double>(temperature),
+        .windspeed = static_cast<int>(std::lround(units::to_kmh(windspeed))),
+        .winddirection = winddirection,
+        .humidity = weather_precise.humidity,
+        .pressure = weather_precise.pressure,
+        .is_sheltered = !is_player_outside(),
+    };
+}
+
+auto weather_manager::fill_lua_params(
+    sol::table& params, const std::optional<weather_type_id>& old_weather_id) const -> void {
+    const auto s = get_state();
+    // The flat keys are kept as they were, so existing mods keep working: ids are strings and
+    // the temperatures are whole degrees. `weather` has the exact values.
+    params["weather_id"] = s.weather_id.str();
+    params["temperature"] = units::to_celsius(temperature);
+    params["temperature_f"] = units::to_fahrenheit(temperature);
+    params["windspeed"] = s.windspeed;
+    params["winddirection"] = s.winddirection;
+    params["humidity"] = s.humidity;
+    params["pressure"] = s.pressure;
+    params["is_sheltered"] = s.is_sheltered;
+    params["weather"] = s;
+    if (old_weather_id) { params["old_weather_id"] = old_weather_id->str(); }
 }
 
 void weather_manager::set_nextweather(time_point t) {

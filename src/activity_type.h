@@ -5,7 +5,7 @@
 
 #include "catalua_type_operators.h"
 #include "enum_traits.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "character_stat.h"
 #include "type_id.h"
@@ -82,6 +82,7 @@ class activity_type
         bool refuel_fires = false;
         bool auto_needs = false;
         bool special_ = false;
+        bool time_skip_ = false;
         bool complex_moves_ = false;
         bool bench_affected_ = false;
         bool light_affected_ = false;
@@ -128,6 +129,10 @@ class activity_type
         */
         inline bool special() const {
             return special_;
+        }
+        /// Whether a skip window may run this activity, see game::can_activity_fixed_window_skip.
+        auto time_skip() const -> bool {
+            return time_skip_;
         }
         inline bool complex_moves() const {
             return complex_moves_;

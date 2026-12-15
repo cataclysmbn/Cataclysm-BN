@@ -9,11 +9,12 @@
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
+#include "math/point.h"
+#include "math/tileray.h"
 #include "messages.h"
 #include "options.h"
-#include "point.h"
-#include "tileray.h"
 #include "translations.h"
+#include "trap.h"
 #include "type_id.h"
 #include "veh_type.h"
 #include "vehicle.h"
@@ -609,9 +610,6 @@ auto vehicle::autodrive_controller::check_drivable(tripoint_bub_ms pt) const -> 
     Creature* critter = g->critter_at(pt, true);
     if (critter && driver.sees(*critter)) { return false; }
 
-    // don't drive over visible traps
-    if (here.can_see_trap_at(pt, driver)) { return false; }
-
     // check for furniture that hinders movement; furniture with 0 move cost
     // can be driven on
     const furn_id furniture = here.furn(pt);
@@ -622,11 +620,16 @@ auto vehicle::autodrive_controller::check_drivable(tripoint_bub_ms pt) const -> 
     // open air is an obstacle to non-flying vehicles; it is drivable
     // for flying vehicles
     if (terrain == t_open_air) { return data.air_ok; }
+    // Do not drive over visible traps. Check them after open air, because every open air
+    // tile has a ledge trap that is always visible.
+    if (here.can_see_trap_at(pt, driver)) { return false; }
     const ter_t& terrain_type = terrain.obj();
     // watercraft can drive on water
     if (data.water_ok && terrain_type.has_flag(TFLAG_SWIMMABLE)) { return true; }
     // remaining checks are for land-based navigation
     if (!data.land_ok) { return false; }
+    // avoid pits and other traps in the terrain. The driver sees them with the terrain.
+    if (terrain_type.trap != tr_null) { return false; }
     // NOLINTNEXTLINE(bugprone-branch-clone)
     if (terrain_type.movecost <= 0) {
         // walls and other impassable terrain
@@ -647,7 +650,6 @@ auto vehicle::autodrive_controller::check_drivable(tripoint_bub_ms pt) const -> 
 }
 
 void vehicle::autodrive_controller::compute_obstacles() {
-    const map& here = get_map();
     for (int dx = 0; dx < NAV_VIEW_SIZE_X; dx++) {
         for (int dy = 0; dy < NAV_VIEW_SIZE_Y; dy++) {
             // TODO: store z-values in the nav map and retrieve here (needed for ramp navigation)
@@ -958,9 +960,13 @@ auto vehicle::autodrive_controller::check_collision_zone(orientation turn_dir)
         offset += point(tdir.dx(), tdir.dy());
         for (point p : profile.collision_points) { collision_zone.insert(p + offset); }
     }
+    const map& here = get_map();
     for (point p : collision_zone) {
-        if (!driver.sees(veh_pos + p)) { return collision_check_result::slow_down; }
-        if (!check_drivable(veh_pos + p)) { return collision_check_result::slow_down; }
+        const auto pt = veh_pos + p;
+        const auto ovp = here.veh_at(pt);
+        if (ovp && &ovp->vehicle() == &driven_veh) { continue; }
+        if (!driver.sees(pt)) { return collision_check_result::slow_down; }
+        if (!check_drivable(pt)) { return collision_check_result::slow_down; }
     }
     return collision_check_result::ok;
 }
