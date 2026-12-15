@@ -256,7 +256,6 @@ void aim_activity_actor::finish( player_activity &act, Character &who )
     // re-enter aiming UI with same parameters
     std::unique_ptr<aim_activity_actor> aim_actor = std::make_unique<aim_activity_actor>();
     aim_actor->abort_if_no_targets = true;
-    aim_actor->keep_last_target = true;
     aim_actor->fake_weapon = std::move( this->fake_weapon );
     aim_actor->bp_cost_per_shot = this->bp_cost_per_shot;
     aim_actor->initial_view_offset = this->initial_view_offset;
@@ -293,7 +292,6 @@ void aim_activity_actor::serialize( JsonOut &jsout ) const
     jsout.member( "aborted", aborted );
     jsout.member( "reload_requested", reload_requested );
     jsout.member( "abort_if_no_targets", abort_if_no_targets );
-    jsout.member( "keep_last_target", keep_last_target );
 
     jsout.end_object();
 }
@@ -319,7 +317,6 @@ std::unique_ptr<activity_actor> aim_activity_actor::deserialize( JsonIn &jsin )
     data.read( "aborted", actor->aborted );
     data.read( "reload_requested", actor->reload_requested );
     data.read( "abort_if_no_targets", actor->abort_if_no_targets );
-    data.read( "keep_last_target", actor->keep_last_target );
 
     return actor;
 }
@@ -2099,11 +2096,10 @@ void throw_activity_actor::do_turn( player_activity &act, Character &who )
     item *it = &*target;
     std::optional<tripoint_bub_ms> blind_throw_pos = blind_throw_from_pos;
 
-    // Stop the activity. Whether we will or will not throw doesn't matter.
-    act.set_to_null();
     if( !who.is_avatar() ) {
         // Sanity check
         debugmsg( "ACT_THROW is not applicable for NPCs." );
+        act.set_to_null();
         return;
     }
 
@@ -2122,6 +2118,8 @@ void throw_activity_actor::do_turn( player_activity &act, Character &who )
     }
 
     if( trajectory.empty() ) {
+        // Player cancelled the targeting UI — stop throwing.
+        act.set_to_null();
         return;
     }
 
@@ -2132,6 +2130,18 @@ void throw_activity_actor::do_turn( player_activity &act, Character &who )
     }
     detached_ptr<item> det = target->split( 1 );
     ranged::throw_item( who, trajectory.back(), std::move( det ), blind_throw_pos );
+
+    if( !target ) {
+        // Stack exhausted — nothing left to throw.
+        act.set_to_null();
+    } else {
+        // Keep the activity alive for the next throw. moves_left = 1 was too small:
+        // the activity system deducts one move per turn, so 1 → 0 and the activity
+        // completes. Give the activity a full turn's worth of moves so it survives
+        // the tick-over and re-opens the targeting UI next turn.
+        act.moves_left = std::max( 1, static_cast<int>( who.get_speed() ) );
+        act.interruptable_with_kb = false;
+    }
 }
 
 void throw_activity_actor::serialize( JsonOut &jsout ) const
@@ -2390,9 +2400,7 @@ void craft_activity_actor::do_turn( player_activity &act, Character &who )
     if( five_percent_steps > 0 ) {
         who.craft_skill_gain( *craft_item, five_percent_steps );
 
-        // Read the var each step: can_continue_craft clears it when the player selects a new charged tool
-        if( craft_item->get_var( "craft_tools_fully_prepaid", 0 ) != 1 &&
-            !who.craft_consume_tools( *craft_item, five_percent_steps, false ) ) {
+        if( !tools_prepaid && !who.craft_consume_tools( *craft_item, five_percent_steps, false ) ) {
             act.set_to_null();
             return;
         }
