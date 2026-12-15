@@ -72,7 +72,7 @@ auto take_parts(
 
 } // namespace
 
-IMPLEMENT_STRING_ID(trigger_zone_type, trigger_zone_factory)
+IMPLEMENT_STRING_AND_INT_IDS(trigger_zone_type, trigger_zone_factory)
 
 auto trigger_zone_type::load(const JsonObject& jo, const std::string& /*src*/) -> void {
     optional(jo, was_loaded, "on_character_enter", on_character_enter);
