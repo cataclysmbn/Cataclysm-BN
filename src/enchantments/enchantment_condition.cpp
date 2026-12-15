@@ -17,6 +17,17 @@ namespace {
 generic_factory<enchantment_condition> all_enchantment_conditions(
     "Enchantment conditions", "enchantment_condition");
 void reset_condition_functions();
+
+/// Lua can register functions after the data checks, so an unknown name is only reported here.
+auto get_condition_function(const enchantment_condition& cond)
+    -> const enchantment_condition_function& {
+    const auto found = enchantment_condition::condition_functions.find(cond.condition_function);
+    if (found != enchantment_condition::condition_functions.end()) { return *found->second; }
+    debugmsg("Enchantment condition %s has unknown condition_function `%s`, it will never trigger.",
+             cond.id.str(), cond.condition_function);
+    static const auto never = enchantment_condition_function();
+    return never;
+}
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(enchantment_condition, all_enchantment_conditions);
@@ -50,24 +61,23 @@ auto enchantment_condition::get_all() -> std::vector<enchantment_condition> {
 void enchantment_condition::reset() { reset_condition_functions(); }
 
 auto enchantment_condition::item_condition(const item& it) const -> bool {
-    return condition_functions[condition_function]->check_item_condition(it, condition_parameters);
+    return get_condition_function(*this).check_item_condition(it, condition_parameters);
 }
 
 auto enchantment_condition::item_character_condition(const Character& you, const item& it) const
     -> bool {
-    return condition_functions[condition_function]
-        ->check_item_character_condition(you, it, condition_parameters);
+    return get_condition_function(*this)
+        .check_item_character_condition(you, it, condition_parameters);
 }
 
 auto enchantment_condition::character_condition(const Character& you, const bool active) const
     -> bool {
-    return condition_functions[condition_function]
-        ->check_character_condition(you, active, condition_parameters);
+    return get_condition_function(*this)
+        .check_character_condition(you, active, condition_parameters);
 }
 
 auto enchantment_condition::generic_condition(const bool active) const -> bool {
-    return condition_functions[condition_function]
-        ->check_generic_condition(active, condition_parameters);
+    return get_condition_function(*this).check_generic_condition(active, condition_parameters);
 }
 
 // condition_type enum stuff
@@ -235,7 +245,7 @@ public:
 } // namespace
 
 auto enchantment_condition_lua::check_item_character_condition(
-    const Character& you, const item& it, const cond_params& params) const -> bool {
+    const Character& you, const item& it, const cond_params& cond_parameters) const -> bool {
     if (item_character_func == sol::lua_nil) {
         debugmsg(
             "Enchantment condition %s was called for `item_and_character` function. But it has none, it will never trigger.",
@@ -248,7 +258,7 @@ auto enchantment_condition_lua::check_item_character_condition(
         params["you"] = &you;
         params["guy"] = &you; // DEPRECATED: use `you` instead
         params["item"] = &it;
-        params["condition_parameters"] = params;
+        params["condition_parameters"] = sol::as_table(cond_parameters);
         sol::protected_function_result res = item_character_func(params);
         check_func_result(res);
         bool ret = res;
@@ -260,7 +270,7 @@ auto enchantment_condition_lua::check_item_character_condition(
     }
 }
 auto enchantment_condition_lua::check_item_condition(
-    const item& it, const cond_params& params) const -> bool {
+    const item& it, const cond_params& cond_parameters) const -> bool {
     if (item_func == sol::lua_nil) {
         debugmsg(
             "Enchantment condition %s was called for `item` function. But it has none, it will never trigger.",
@@ -271,7 +281,7 @@ auto enchantment_condition_lua::check_item_condition(
         sol::state_view lua(item_func.lua_state());
         auto params = lua.create_table();
         params["item"] = &it;
-        params["condition_parameters"] = params;
+        params["condition_parameters"] = sol::as_table(cond_parameters);
         sol::protected_function_result res = item_func(params);
         check_func_result(res);
         bool ret = res;
@@ -282,7 +292,7 @@ auto enchantment_condition_lua::check_item_condition(
     }
 }
 auto enchantment_condition_lua::check_character_condition(
-    const Character& you, const bool active, const cond_params& params) const -> bool {
+    const Character& you, const bool active, const cond_params& cond_parameters) const -> bool {
     if (character_func == sol::lua_nil) {
         debugmsg(
             "Enchantment condition %s was called for `character` function. But it has none, it will never trigger.",
@@ -295,7 +305,7 @@ auto enchantment_condition_lua::check_character_condition(
         params["you"] = &you;
         params["guy"] = &you; // DEPRECATED: use `you` instead
         params["active"] = active;
-        params["condition_parameters"] = params;
+        params["condition_parameters"] = sol::as_table(cond_parameters);
         sol::protected_function_result res = character_func(params);
         check_func_result(res);
         bool ret = res;
@@ -306,7 +316,7 @@ auto enchantment_condition_lua::check_character_condition(
     }
 }
 auto enchantment_condition_lua::check_generic_condition(
-    const bool active, const cond_params& params) const -> bool {
+    const bool active, const cond_params& cond_parameters) const -> bool {
     if (generic_func == sol::lua_nil) {
         debugmsg(
             "Enchantment condition %s was called for `global` function. But it has none, it will never trigger.",
@@ -317,7 +327,7 @@ auto enchantment_condition_lua::check_generic_condition(
         sol::state_view lua(generic_func.lua_state());
         auto params = lua.create_table();
         params["active"] = active;
-        params["condition_parameters"] = params;
+        params["condition_parameters"] = sol::as_table(cond_parameters);
         sol::protected_function_result res = generic_func(params);
         check_func_result(res);
         bool ret = res;
