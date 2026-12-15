@@ -1014,19 +1014,9 @@ The `type` field values affect NPC behavior. NPCs will:
 ### Place a trigger zone for Lua with "place_trigger_zones"
 
 A trigger zone is an area that runs Lua callbacks when a character enters or leaves it. It is not
-related to the zones above. See [Trigger zones](../../lua/cookbook.md#trigger-zones) for the
-callbacks.
+related to the zones above. See [Trigger zones](../../lua/cookbook.md#trigger-zones) for an example.
 
-First define what the zone does:
-
-```json
-{
-  "type": "trigger_zone",
-  "id": "mymod_vault",
-  "on_character_enter": "lua:MYMOD_VAULT_ENTER",
-  "on_character_exit": "lua:MYMOD_VAULT_EXIT"
-}
-```
+First define a `"type": "trigger_zone"`:
 
 | Field                | Description                                                                            |
 | -------------------- | -------------------------------------------------------------------------------------- |

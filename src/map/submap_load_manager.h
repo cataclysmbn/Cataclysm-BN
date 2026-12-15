@@ -241,10 +241,7 @@ public:
      */
     auto non_bubble_requests() const -> std::vector<submap_load_request>;
 
-    /**
-     * Make sure that the tile is saved when it is evicted. Tiles that were only loaded as the
-     * lazy border are dropped without saving, so call this after changing one of them.
-     */
+    /// Call after changing a tile outside of the bubble. The lazy border is dropped without saving.
     auto mark_dirty(const dimension_id& dim_id, const tripoint_abs_omt& omt) -> void;
 
     /**

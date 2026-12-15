@@ -132,20 +132,15 @@ static constexpr int MON_RADIUS = 3;
 
 namespace {
 
-struct generating_omt {
-    dimension_id dimension;
-    tripoint_abs_omt pos;
-
-    auto operator==(const generating_omt&) const -> bool = default;
-};
-
-/// Tiles that this thread is making. Making one tile can make another one.
-thread_local auto generating_omts = std::vector<generating_omt>{};
+/// Making one tile can make another one.
+thread_local auto generating = std::vector<const mapgen_constructor*>{};
 
 } // namespace
 
 auto is_generating_omt(const dimension_id& dim, const tripoint_abs_omt& omt) -> bool {
-    return std::ranges::contains(generating_omts, generating_omt{.dimension = dim, .pos = omt});
+    return std::ranges::any_of(generating, [&](const auto* const tile) {
+        return tile->get_bound_dimension() == dim && tile->get_abs_omt() == omt;
+    });
 }
 
 auto mapgen_constructor::generate(
@@ -188,8 +183,8 @@ auto mapgen_constructor::generate(
         draw_options.use_selected_mapgen = true;
     }
 
-    generating_omts.push_back({.dimension = get_bound_dimension(), .pos = omt_pos});
-    const auto end_generating = on_out_of_scope([]() { generating_omts.pop_back(); });
+    generating.push_back(this);
+    const auto end_generating = on_out_of_scope([]() { generating.pop_back(); });
 
     if (!ensure_omt_submaps(when)) { return {}; }
 
@@ -2831,28 +2826,10 @@ public:
 };
 
 /// Place an area that runs Lua callbacks. Not related to @ref jmapgen_zone.
-/// "id": id of the @ref trigger_zone_type.
-/// "shape": "point" or "rect". A rect also needs "width" and "height".
 class jmapgen_trigger_zone: public jmapgen_piece {
 public:
     trigger_zone_id id;
-    /// In the coordinates of the whole mapgen, which can cover several overmap tiles.
-    inclusive_rectangle<point_rel_ms> area;
-
-    jmapgen_trigger_zone(const JsonObject& jsi): id(jsi.get_string("id")) {
-        area.p_min = point_rel_ms(jsi.get_int("x"), jsi.get_int("y"));
-        const auto shape = jsi.get_string("shape");
-        if (shape == "point") {
-            area.p_max = area.p_min;
-        } else if (shape == "rect") {
-            const auto size = point_rel_ms(jsi.get_int("width"), jsi.get_int("height"));
-            if (size.x() < 1) { jsi.throw_error("must be at least 1", "width"); }
-            if (size.y() < 1) { jsi.throw_error("must be at least 1", "height"); }
-            area.p_max = area.p_min + size - point_rel_ms(1, 1);
-        } else {
-            jsi.throw_error("must be \"point\" or \"rect\"", "shape");
-        }
-    }
+    jmapgen_trigger_zone(const JsonObject& jsi): id(jsi.get_string("id")) {}
 
     void apply(const mapgendata& dat, const jmapgen_int& x, const jmapgen_int& y) const override {
         dat.m.add_trigger_zone(id, {{x.val, y.val}, {x.valmax, y.valmax}});
@@ -3220,20 +3197,29 @@ template <> void jmapgen_objects::load_objects<jmapgen_loot>(JsonArray parray) {
     }
 }
 
-auto jmapgen_objects::load_trigger_zones(const JsonObject& jo, const map_size& size) -> void {
+auto jmapgen_objects::load_trigger_zones(const JsonObject& jo, const point_rel_ms& whole_size)
+    -> void {
     for (const JsonObject jsi : jo.get_array("place_trigger_zones")) {
-        const auto zone = std::make_shared<jmapgen_trigger_zone>(jsi);
-        const auto whole = half_open_rectangle<point_rel_ms>(point_rel_ms::zero(), size.total);
-        if (!whole.contains(zone->area.p_min) || !whole.contains(zone->area.p_max)) {
-            jsi.throw_error("trigger zone is outside of the map");
+        const auto min = point_rel_ms(jsi.get_int("x"), jsi.get_int("y"));
+        const auto shape = jsi.get_string("shape");
+        if (shape != "point" && shape != "rect") {
+            jsi.throw_error("must be \"point\" or \"rect\"", "shape");
         }
-        const auto min = zone->area.p_min - m_offset;
-        const auto max = zone->area.p_max - m_offset;
+        const auto max =
+            shape == "point"
+                ? min
+                : min + point_rel_ms(jsi.get_int("width") - 1, jsi.get_int("height") - 1);
+        const auto whole = half_open_rectangle<point_rel_ms>(point_rel_ms::zero(), whole_size);
+        if (max.x() < min.x() || max.y() < min.y() || !whole.contains(min)
+            || !whole.contains(max)) {
+            jsi.throw_error("trigger zone is empty or outside of the map");
+        }
+        // Can reach outside of this overmap tile. Each tile gets its part.
         auto where = jmapgen_place();
-        where.x = jmapgen_int(std::max(min.x(), 0), std::min(max.x(), size.tile.x() - 1));
-        where.y = jmapgen_int(std::max(min.y(), 0), std::min(max.y(), size.tile.y() - 1));
-        if (where.x.val > where.x.valmax || where.y.val > where.y.valmax) { continue; }
-        add(where, zone);
+        where.x = jmapgen_int(min.x(), max.x());
+        where.y = jmapgen_int(min.y(), max.y());
+        where.offset(m_offset);
+        add(where, std::make_shared<jmapgen_trigger_zone>(jsi));
     }
 }
 
@@ -3865,7 +3851,7 @@ auto mapgen_function_json_base::setup_common(const JsonObject& jo) -> bool {
     objects.load_objects<jmapgen_graffiti>(jo, "place_graffiti");
     objects.load_objects<jmapgen_translate>(jo, "translate_ter");
     objects.load_objects<jmapgen_zone>(jo, "place_zones");
-    objects.load_trigger_zones(jo, {.tile = mapgensize, .total = total_size});
+    objects.load_trigger_zones(jo, total_size);
     objects.load_objects<jmapgen_ter_furn_transform>(jo, "place_ter_furn_transforms");
     // Needs to be last as it affects other placed items
     objects.load_objects<jmapgen_faction>(jo, "faction_owner");

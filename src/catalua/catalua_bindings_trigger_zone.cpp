@@ -8,7 +8,6 @@
 #include "map/trigger_zones.h"
 #include "utils/string_formatter.h"
 
-#include <optional>
 #include <ranges>
 #include <stdexcept>
 #include <string>
@@ -16,7 +15,6 @@
 
 namespace {
 
-/// Accepts the two coordinate types that scripts usually have at hand.
 auto to_abs_pos(const sol::object& pos) -> tripoint_abs_ms {
     namespace lua_coords = cata::detail::lua_coords;
     if (pos.is<lua_coords::lua_tripoint_coord>()) {
@@ -33,34 +31,17 @@ auto here(const sol::object& pos) -> trigger_zones::position {
     return {.dimension = get_map().get_bound_dimension(), .pos = to_abs_pos(pos)};
 }
 
-auto get_string(const sol::table& opts, const char* const key) -> std::optional<std::string> {
-    const auto value = opts.get<sol::object>(key);
-    if (value.get_type() == sol::type::lua_nil) { return std::nullopt; }
-    if (value.get_type() != sol::type::string) {
-        throw std::runtime_error(string_format("trigger zone: '%s' must be a string", key));
-    }
-    return value.as<std::string>();
-}
-
-auto get_size(const sol::table& opts, const char* const key) -> int {
-    const auto value = opts.get<sol::object>(key);
-    if (!value.is<int>()) {
-        throw std::runtime_error(string_format("trigger zone: '%s' must be an integer", key));
-    }
-    return value.as<int>();
-}
-
 auto add_trigger_zone(const sol::table& opts) -> void {
-    const auto shape = get_string(opts, "shape").value_or("");
+    const auto shape = opts.get_or<std::string>("shape", "");
     if (shape != "rect" && shape != "point") {
         throw std::runtime_error("trigger zone: 'shape' must be \"rect\" or \"point\"");
     }
     const auto is_rect = shape == "rect";
     const auto added = trigger_zones::add({
-        .id = trigger_zone_id(get_string(opts, "id").value_or("")),
+        .id = trigger_zone_id(opts.get_or<std::string>("id", "")),
         .where = here(opts.get<sol::object>("pos")),
-        .width = is_rect ? get_size(opts, "width") : 1,
-        .height = is_rect ? get_size(opts, "height") : 1,
+        .width = is_rect ? opts.get_or("width", 0) : 1,
+        .height = is_rect ? opts.get_or("height", 0) : 1,
     });
     if (!added) { throw std::runtime_error(added.error()); }
 }

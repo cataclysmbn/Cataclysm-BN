@@ -826,7 +826,8 @@ end)
 A trigger zone is an area that runs callbacks when a character (the avatar or an NPC) enters or
 leaves it. Zones are not related to the zones that the player makes for items.
 
-Define the zone in JSON. Each callback names a function in `game.trigger_zone_functions`:
+Define the zone in JSON. `on_character_enter` and `on_character_exit` are optional. Each names a
+function in `game.trigger_zone_functions`:
 
 ```json
 {
@@ -842,11 +843,6 @@ game.trigger_zone_functions["MYMOD_VAULT_ENTER"] = function(params)
     if params.char:is_avatar() then gapi.add_msg("An alarm starts to ring.") end
 end
 ```
-
-| JSON field           | When fired                         |
-| -------------------- | ---------------------------------- |
-| `on_character_enter` | After a character entered the zone |
-| `on_character_exit`  | After a character left the zone    |
 
 | params field | Description                |
 | ------------ | -------------------------- |
@@ -866,13 +862,8 @@ can pass a small zone without entering it. NPCs outside of the current dimension
 
 ### Adding and removing zones from Lua
 
-```json
-{
-  "type": "trigger_zone",
-  "id": "mymod_ambush",
-  "on_character_enter": "lua:MYMOD_AMBUSH"
-}
-```
+This needs a `trigger_zone` in JSON with the id `mymod_ambush` and
+`"on_character_enter": "lua:MYMOD_AMBUSH"`.
 
 ```lua
 ---@param params TriggerZoneParams

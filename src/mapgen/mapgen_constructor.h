@@ -150,8 +150,6 @@ public:
     auto draw_circle_ter(const ter_id& type, const point_omt_ms& p, int rad) -> void;
     auto draw_circle_furn(const furn_id& type, const point_omt_ms& p, int rad) -> void;
     auto translate(const ter_id& from, const ter_id& to) -> void;
-    /// Adds a trigger zone. Ignores the part of @p area outside of the overmap tile, which a
-    /// nested mapgen can reach.
     auto add_trigger_zone(const trigger_zone_id& id, const inclusive_rectangle<point_omt_ms>& area)
         -> void;
     auto rotate(int turns, bool setpos_safe = false) -> void;

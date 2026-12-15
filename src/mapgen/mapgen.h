@@ -371,16 +371,8 @@ struct jmapgen_objects {
     template <typename PieceType>
     void load_objects(const JsonObject& jsi, const std::string& member_name);
 
-    struct map_size {
-        /// Size of one overmap tile, or of the nested mapgen.
-        point_rel_ms tile;
-        /// Size of the whole mapgen, which can cover several overmap tiles.
-        point_rel_ms total;
-    };
-    /// Unlike other pieces, a trigger zone can cross the edges between the overmap tiles of one
-    /// mapgen. Each tile gets its part. Needs the size, as this class does not know the one of a
-    /// nested mapgen.
-    auto load_trigger_zones(const JsonObject& jsi, const map_size& size) -> void;
+    /// Takes the size, as the member is wrong in a nested mapgen.
+    auto load_trigger_zones(const JsonObject& jo, const point_rel_ms& whole_size) -> void;
 
     void check(const std::string& oter_name, const mapgen_parameters&) const;
     void finalize();

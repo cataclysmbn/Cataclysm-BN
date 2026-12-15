@@ -259,8 +259,9 @@ public:
 
     void rotate(int turns);
 
-    /// Adds a trigger zone, or the part of it that lies on this submap.
-    auto add_trigger_zone(const trigger_zone_part& part) -> void;
+    /// Adds the part of a trigger zone that lies on this submap, if any. @p area can reach outside.
+    auto add_trigger_zone(const trigger_zone_id& id, const inclusive_rectangle<point_sm_ms>& area)
+        -> void;
 
     void store(JsonOut& jsout) const;
     void load(
@@ -307,7 +308,6 @@ public:
     time_point last_actualized = calendar::turn_zero;
     std::vector<spawn_point> spawns;
 
-    /// Trigger zones. Add with @ref add_trigger_zone.
     std::vector<trigger_zone_part> trigger_zones;
 
     // ---- Per-submap simulation caches ----

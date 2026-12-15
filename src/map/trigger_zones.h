@@ -29,14 +29,11 @@ public:
 };
 
 /// The part of a trigger zone that lies on one submap.
-/// A zone that spans several submaps has one part on each. The parts are owned by the submap, so
-/// they rotate and are saved with the terrain they were placed on.
 struct trigger_zone_part {
     trigger_zone_id id;
     inclusive_rectangle<point_sm_ms> area;
 
     auto operator==(const trigger_zone_part& other) const -> bool;
-    /// The same part after the submap turned clockwise by @p turns quarter turns.
     auto rotated(int turns) const -> trigger_zone_part;
 
     auto serialize(JsonOut& jsout) const -> void;
@@ -65,16 +62,15 @@ struct placement {
     int height = 1;
 };
 
-/// Places a zone on the map. Loads or generates the map there if needed.
-/// Fails without any change if the id is unknown, or if the area is not valid.
+/// Loads or generates the map there if needed.
 auto add(const placement& zone) -> std::expected<void, std::string>;
 /// Removes the zone that covers a position, with all parts that touch it and have the same id.
-/// Does not run the exit callback. Fails if there is no such zone.
+/// Does not run the exit callback.
 auto remove(const trigger_zone_id& id, const position& where) -> std::expected<void, std::string>;
 
 /// Sorted ids of all zones at a position. Empty optional if the map there is not loaded.
 auto ids_at(const position& where) -> std::optional<std::vector<trigger_zone_id>>;
-/// Whether a zone with this id covers a position. Empty optional if the map there is not loaded.
+/// Empty optional if the map there is not loaded.
 auto contains(const trigger_zone_id& id, const position& where) -> std::optional<bool>;
 
 /// False for a character that died or that a script erased.
@@ -84,7 +80,6 @@ auto is_present(const Character& who) -> bool;
 /// Callbacks can move or kill characters, so do not call this in the middle of a movement.
 /// Skips characters outside of the current dimension, as the Lua functions only work in that one.
 auto update_character(Character& who) -> void;
-/// Calls @ref update_character for the avatar and all NPCs on simulated submaps.
 auto update_all_characters() -> void;
 
 } // namespace trigger_zones

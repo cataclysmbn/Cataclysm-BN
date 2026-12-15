@@ -1072,7 +1072,6 @@ void player::load( const JsonObject &data )
     std::erase_if( occupied_trigger_zones, []( const trigger_zone_id & id ) {
         return !id.is_valid();
     } );
-    std::ranges::sort( occupied_trigger_zones, {}, &trigger_zone_id::str );
     data.read( "followers", follower_ids );
     data.read( "controlling_vehicle", controlling_vehicle );
     data.read( "focus_pool", focus_pool );

@@ -21,17 +21,13 @@
 #include "utils/string_formatter.h"
 
 #include <algorithm>
-#include <array>
 #include <iterator>
 #include <ranges>
-#include <string_view>
 #include <utility>
 
 namespace {
 
 generic_factory<trigger_zone_type> trigger_zone_factory("trigger zone", "trigger_zone");
-
-constexpr auto lua_prefix = std::string_view("lua:");
 
 auto difference(const std::vector<trigger_zone_id>& from, const std::vector<trigger_zone_id>& other)
     -> std::vector<trigger_zone_id> {
@@ -55,11 +51,6 @@ auto touches(const abs_area& a, const abs_area& b) -> bool {
     return std::max(gap_x, 0) + std::max(gap_y, 0) <= 1;
 }
 
-/// Without this, a tile at the border of the loaded map is dropped without saving the change.
-auto mark_changed(const dimension_id& dimension, const tripoint_abs_sm& pos) -> void {
-    submap_loader.mark_dirty(dimension, project_to<coords::omt>(pos));
-}
-
 /// Takes the parts with this id that touch @p area from a submap. Returns their areas.
 auto take_parts(
     mapbuffer& buffer, const tripoint_abs_sm& pos, const trigger_zone_id& id, const abs_area& area)
@@ -73,7 +64,9 @@ auto take_parts(
         taken.push_back(part_area);
         return true;
     });
-    if (!taken.empty()) { mark_changed(buffer.get_dimension_id(), pos); }
+    if (!taken.empty()) {
+        submap_loader.mark_dirty(buffer.get_dimension_id(), project_to<coords::omt>(pos));
+    }
     return taken;
 }
 
@@ -87,15 +80,11 @@ auto trigger_zone_type::load(const JsonObject& jo, const std::string& /*src*/) -
 }
 
 auto trigger_zone_type::check() const -> void {
-    const auto check_callback = [&](const std::string& field, const std::string& value) {
-        if (value.empty() || (value.starts_with(lua_prefix) && value.size() > lua_prefix.size())) {
-            return;
-        }
-        debugmsg("Trigger zone \"%s\" has %s \"%s\", which must have the form \"lua:NAME\"",
-                 id.str(), field, value);
-    };
-    check_callback("on_character_enter", on_character_enter);
-    check_callback("on_character_exit", on_character_exit);
+    for (const auto& callback : {on_character_enter, on_character_exit}) {
+        if (callback.empty() || callback.starts_with("lua:")) { continue; }
+        debugmsg("Trigger zone \"%s\" has callback \"%s\", which must start with \"lua:\"",
+                 id.str(), callback);
+    }
 }
 
 auto trigger_zone_part::operator==(const trigger_zone_part& other) const -> bool {
@@ -147,14 +136,9 @@ auto add(const placement& zone) -> std::expected<void, std::string> {
         return std::unexpected(string_format("trigger zone '%s' is outside of the map", zone.id));
     }
 
-    struct target {
-        tripoint_abs_sm pos;
-        submap* sm;
-    };
-    auto targets = std::vector<target>{};
-    const auto first_sm = project_to<coords::sm>(pos);
-    const auto last_sm = project_to<coords::sm>(last);
-    for (const auto& sm_pos : tripoint_range<tripoint_abs_sm>(first_sm, last_sm)) {
+    const auto targets =
+        tripoint_range<tripoint_abs_sm>(project_to<coords::sm>(pos), project_to<coords::sm>(last));
+    for (const auto& sm_pos : targets) {
         if (buffer.lookup_submap_in_memory(sm_pos) == nullptr
             && is_generating_omt(dimension, project_to<coords::omt>(sm_pos))) {
             return std::unexpected(string_format(
@@ -162,22 +146,18 @@ auto add(const placement& zone) -> std::expected<void, std::string> {
                 "place_trigger_zones in JSON or the on_mapgen_postprocess hook",
                 zone.id));
         }
-        auto* const sm =
-            buffer.get_submap(sm_pos, {.mode = mapbuffer_lookup_mode::load_or_generate});
-        if (sm == nullptr) {
+        if (buffer.get_submap(sm_pos, {.mode = mapbuffer_lookup_mode::load_or_generate})
+            == nullptr) {
             return std::unexpected(
                 string_format("the map for trigger zone '%s' could not be made", zone.id));
         }
-        targets.push_back({.pos = sm_pos, .sm = sm});
     }
-    for (const auto& [sm_pos, sm] : targets) {
+    for (const auto& sm_pos : targets) {
         const auto origin = project_to<coords::ms>(sm_pos);
-        const auto from =
-            point_sm_ms(std::max(pos.x() - origin.x(), 0), std::max(pos.y() - origin.y(), 0));
-        const auto to = point_sm_ms(
-            std::min(last.x() - origin.x(), SEEX - 1), std::min(last.y() - origin.y(), SEEY - 1));
-        sm->add_trigger_zone({.id = zone.id, .area = {from, to}});
-        mark_changed(dimension, sm_pos);
+        buffer.lookup_submap_in_memory(sm_pos)->add_trigger_zone(
+            zone.id,
+            {point_sm_ms((pos - origin).raw().xy()), point_sm_ms((last - origin).raw().xy())});
+        submap_loader.mark_dirty(dimension, project_to<coords::omt>(sm_pos));
     }
     return {};
 }
@@ -200,7 +180,6 @@ auto remove(const trigger_zone_id& id, const position& where) -> std::expected<v
         take_parts(buffer, split.quotient_tripoint, id, abs_area(where.pos.xy(), where.pos.xy()));
     for (auto i = std::size_t{0}; i < removed.size(); ++i) {
         const auto area = removed[i];
-        // All submaps that have a tile next to the part.
         const auto from = project_to<coords::sm>(area.p_min + point_rel_ms(-1, -1));
         const auto to = project_to<coords::sm>(area.p_max + point_rel_ms(1, 1));
         for (const auto& sm_pos : point_range<point_abs_sm>(from, to)) {

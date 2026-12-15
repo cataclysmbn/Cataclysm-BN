@@ -298,7 +298,15 @@ auto submap::contains_vehicle(vehicle* veh) -> bool {
     return match != vehicles.end();
 }
 
-auto submap::add_trigger_zone(const trigger_zone_part& part) -> void {
+auto submap::add_trigger_zone(
+    const trigger_zone_id& id, const inclusive_rectangle<point_sm_ms>& area) -> void {
+    const auto part = trigger_zone_part{
+        .id = id,
+        .area = {{std::max(area.p_min.x(), 0), std::max(area.p_min.y(), 0)},
+                 {std::min(area.p_max.x(), SEEX - 1), std::min(area.p_max.y(), SEEY - 1)}}};
+    if (part.area.p_min.x() > part.area.p_max.x() || part.area.p_min.y() > part.area.p_max.y()) {
+        return;
+    }
     // Update mapgen can run several times on the same map.
     if (std::ranges::contains(trigger_zones, part)) { return; }
     // Uniform submaps are not saved.
