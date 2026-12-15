@@ -626,6 +626,7 @@ doc_gen_func.impl = function()
 
 ---@class ConstructionFunctionTable
 ---@field on_complete? fun(params: OnConstructionCompleteParams)
+---@field on_fail? fun(params: OnConstructionFailParams)
 
 ---@class TriggerZoneOptions
 ---@field id string @id of a trigger_zone from JSON
@@ -822,6 +823,12 @@ on_craft_result = {}
 ---@field pos TripointBubMs
 ---@field construction ConstructionId
 on_construction_complete = {}
+
+---@class OnConstructionFailParams
+---@field char Character @the builder, which can be an NPC
+---@field pos TripointBubMs
+---@field construction ConstructionId
+on_construction_fail = {}
 
 ---@class TriggerZoneParams
 ---@field char Character @the avatar or an NPC
