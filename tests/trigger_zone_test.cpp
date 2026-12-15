@@ -38,6 +38,9 @@ namespace {
 
 const auto test_a = trigger_zone_id("test_a");
 
+// Map tiles in these tests are at y >= 140, because other tests leave the loaded map near (0, 0) or
+// (46, 46), and a tile that is already loaded is not generated again.
+
 auto generate_omt(const tripoint_abs_omt& omt, const std::string& terrain) -> void {
     const auto restore_mapgen = restore_on_out_of_scope<bool>(disable_mapgen);
     disable_mapgen = false;
@@ -98,7 +101,7 @@ TEST_CASE("trigger_zones_rotate_with_mapgen", "[trigger_zone][mapgen]") {
     const auto [suffix, x] = GENERATE(
         table<std::string, int>({{"north", 40}, {"east", 42}, {"south", 44}, {"west", 46}}));
     CAPTURE(suffix);
-    const auto omt = tripoint_abs_omt(x, 40, 0);
+    const auto omt = tripoint_abs_omt(x, 140, 0);
     generate_omt(omt, "test_trigger_zone_" + suffix);
 
     const auto tm = mapgen_constructor(MAPBUFFER_REGISTRY.primary(), omt);
@@ -122,7 +125,7 @@ TEST_CASE("trigger_zones_rotate_with_mapgen", "[trigger_zone][mapgen]") {
 /// A zone can cross the edge between overmap tiles, and removing it must remove all of it.
 TEST_CASE("trigger_zone_spans_overmap_tiles", "[trigger_zone][mapgen]") {
     clear_all_state();
-    const auto west = tripoint_abs_omt(54, 44, 0);
+    const auto west = tripoint_abs_omt(54, 144, 0);
     generate_omt(west, "test_trigger_zone_w");
     generate_omt(west + point_east, "test_trigger_zone_e");
     const auto wide = trigger_zone_id("test_json_wide");
@@ -162,13 +165,21 @@ TEST_CASE("trigger_zone_far_away_is_saved", "[trigger_zone][save]") {
     clear_all_state();
     auto& buffer = MAPBUFFER_REGISTRY.primary();
     // Nothing else is there, and uniform tiles are not saved either.
-    const auto omt = tripoint_abs_omt(70, 40, OVERMAP_HEIGHT);
+    const auto omt = tripoint_abs_omt(70, 140, OVERMAP_HEIGHT);
     const auto sm = project_to<coords::sm>(omt);
     const auto where = at(omt, 8, 3);
     const auto restore_mapgen = restore_on_out_of_scope<bool>(disable_mapgen);
     disable_mapgen = false;
     const auto restore_cache = restore_on_out_of_scope<int>(retained_omt_cache_length);
     retained_omt_cache_length = 1;
+    // Each border tile of the player lets one more tile stay in memory. Moving applies the option.
+    const auto restore_border = restore_on_out_of_scope<bool>(lazy_border_enabled);
+    lazy_border_enabled = false;
+    auto& you = get_avatar();
+    for (const auto step : {SEEX, -SEEX}) {
+        you.setpos(you.abs_pos() + point_rel_ms(step, 0));
+        g->update_map(you);
+    }
     const auto reload = [&]() {
         // Otherwise the border generates these levels, which marks the tile as changed.
         for (auto z = -OVERMAP_DEPTH; z <= OVERMAP_HEIGHT; ++z) {
@@ -269,7 +280,7 @@ TEST_CASE("trigger_zone_not_added_during_mapgen", "[trigger_zone][lua][mapgen]")
     auto test = lua_zone_fixture();
     const auto restore_mapgen = restore_on_out_of_scope<bool>(disable_mapgen);
     disable_mapgen = false;
-    const auto omt = tripoint_abs_omt(60, 48, 0);
+    const auto omt = tripoint_abs_omt(60, 148, 0);
     ACTIVE_OVERMAP_BUFFER.ter_set(omt, oter_id("test_trigger_zone_north"));
     test.test_data["origin"] = cata::detail::lua_coords::to_lua(project_to<coords::ms>(omt));
     test.lua.safe_script(R"(game.mapgen_functions["test_trigger_zone"] = function()
