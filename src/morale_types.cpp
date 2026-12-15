@@ -44,6 +44,7 @@ const morale_type MORALE_ANTIFRUIT( "morale_antifruit" );
 const morale_type MORALE_LACTOSE( "morale_lactose" );
 const morale_type MORALE_ANTIJUNK( "morale_antijunk" );
 const morale_type MORALE_ANTIWHEAT( "morale_antiwheat" );
+const morale_type MORALE_ANTINUT( "morale_antinut" );
 const morale_type MORALE_SWEETTOOTH( "morale_sweettooth" );
 const morale_type MORALE_NO_DIGEST( "morale_no_digest" );
 const morale_type MORALE_WET( "morale_wet" );
