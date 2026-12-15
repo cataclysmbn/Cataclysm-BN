@@ -130,19 +130,6 @@ static const trait_id trait_NPC_STATIC_NPC("NPC_STATIC_NPC");
 
 static constexpr int MON_RADIUS = 3;
 
-namespace {
-
-/// Making one tile can make another one.
-thread_local auto generating = std::vector<const mapgen_constructor*>{};
-
-} // namespace
-
-auto is_generating_omt(const dimension_id& dim, const tripoint_abs_omt& omt) -> bool {
-    return std::ranges::any_of(generating, [&](const auto* const tile) {
-        return tile->get_bound_dimension() == dim && tile->get_abs_omt() == omt;
-    });
-}
-
 auto mapgen_constructor::generate(
     const tripoint_abs_omt& omt_pos, const time_point& when, const mapgen_generate_options& options)
     -> mapgen_result {
@@ -182,9 +169,6 @@ auto mapgen_constructor::generate(
         }
         draw_options.use_selected_mapgen = true;
     }
-
-    generating.push_back(this);
-    const auto end_generating = on_out_of_scope([]() { generating.pop_back(); });
 
     if (!ensure_omt_submaps(when)) { return {}; }
 

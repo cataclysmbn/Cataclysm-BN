@@ -3,7 +3,6 @@
 #include "cata_utility.h"
 #include "catalua/catalua_coord.h"
 #include "catalua/catalua_impl.h"
-#include "catalua/catalua_mapgen.h"
 #include "catalua_sol.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"
@@ -200,6 +199,10 @@ TEST_CASE("trigger_zone_far_away_is_saved", "[trigger_zone][save]") {
         REQUIRE(buffer.lookup_submap(sm) != nullptr);
     };
 
+    // A mapgen function that adds a zone to its own tile would run without end if this generated
+    // it.
+    CHECK_FALSE(trigger_zones::add({.id = test_a, .where = where}));
+    REQUIRE(buffer.get_submap(sm, {.mode = mapbuffer_lookup_mode::load_or_generate}) != nullptr);
     REQUIRE(trigger_zones::add({.id = test_a, .where = where}));
     reload();
     CHECK(trigger_zones::contains(test_a, where) == true);
@@ -273,25 +276,4 @@ TEST_CASE("trigger_zone_occupants_are_saved", "[trigger_zone][save]") {
     auto loaded = npc();
     loaded.deserialize(reader);
     CHECK(loaded.occupied_trigger_zones == std::vector{test_a});
-}
-
-/// The tile is not stored yet, so loading it to add a zone would generate it again without end.
-TEST_CASE("trigger_zone_not_added_during_mapgen", "[trigger_zone][lua][mapgen]") {
-    auto test = lua_zone_fixture();
-    const auto restore_mapgen = restore_on_out_of_scope<bool>(disable_mapgen);
-    disable_mapgen = false;
-    const auto omt = tripoint_abs_omt(60, 148, 0);
-    ACTIVE_OVERMAP_BUFFER.ter_set(omt, oter_id("test_trigger_zone_north"));
-    test.test_data["origin"] = cata::detail::lua_coords::to_lua(project_to<coords::ms>(omt));
-    test.lua.safe_script(R"(game.mapgen_functions["test_trigger_zone"] = function()
-  local _, err = pcall(test_data.add, "test_a", 0, 1)
-  test_data.err = tostring(err)
-end)");
-    MAPBUFFER_REGISTRY.primary().generate_omt(
-        omt,
-        {.use_selected_mapgen = true,
-         .selected_mapgen = std::make_shared<mapgen_function_lua>("test_trigger_zone")});
-    test.lua["game"]["mapgen_functions"]["test_trigger_zone"] = sol::lua_nil;
-    CHECK_THAT(test.test_data.get_or<std::string>("err", ""),
-               Catch::Contains("still being generated"));
 }

@@ -887,9 +887,13 @@ end
 
 - You can place the same zone at many places. `remove_trigger_zone` only removes the one at the
   position. Zones with the same id that touch each other are one zone.
-- If the map at the position does not exist yet, `add_trigger_zone` generates it.
-- A function in `game.mapgen_functions` cannot add a zone to the overmap tile that it is making. Use
-  the `on_mapgen_postprocess` hook for that.
+- `add_trigger_zone` works near the player and on saved map. Open air and solid rock that nobody
+  changed are not saved, so it can fail there if they are far away.
+- It throws an error if a part of the map there is not generated yet, also in a function in
+  `game.mapgen_functions`. Use `place_trigger_zones` in JSON mapgen or the `on_mapgen_postprocess`
+  hook instead.
+- In `on_mapgen_postprocess`, the next overmap tile may not be generated yet. If a zone crosses the
+  edge, add the part on each tile when the hook runs for that tile.
 - If a character already stands in the new zone, `on_character_enter` runs at the next check.
 - Removing a zone does not run `on_character_exit`. If `on_character_enter` gave the character an
   effect, remove it yourself.

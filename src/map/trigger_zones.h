@@ -62,7 +62,7 @@ struct placement {
     int height = 1;
 };
 
-/// Loads or generates the map there if needed.
+/// Loads the map there if needed. Fails if it is not generated yet.
 auto add(const placement& zone) -> std::expected<void, std::string>;
 /// Removes the zone that covers a position, with all parts that touch it and have the same id.
 /// Does not run the exit callback.

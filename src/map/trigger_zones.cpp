@@ -10,7 +10,6 @@
 #include "map.h"
 #include "mapbuffer.h"
 #include "mapbuffer_registry.h"
-#include "mapgen/mapgen_functions.h"
 #include "npc.h"
 #include "overmap/overmapbuffer.h"
 #include "profile.h"
@@ -139,17 +138,11 @@ auto add(const placement& zone) -> std::expected<void, std::string> {
     const auto targets =
         tripoint_range<tripoint_abs_sm>(project_to<coords::sm>(pos), project_to<coords::sm>(last));
     for (const auto& sm_pos : targets) {
-        if (buffer.lookup_submap_in_memory(sm_pos) == nullptr
-            && is_generating_omt(dimension, project_to<coords::omt>(sm_pos))) {
+        if (buffer.get_submap(sm_pos, {.mode = mapbuffer_lookup_mode::load_from_disk}) == nullptr) {
             return std::unexpected(string_format(
-                "trigger zone '%s' is on a map that is still being generated. Use "
+                "trigger zone '%s' is on a map that is not generated yet. Use "
                 "place_trigger_zones in JSON or the on_mapgen_postprocess hook",
                 zone.id));
-        }
-        if (buffer.get_submap(sm_pos, {.mode = mapbuffer_lookup_mode::load_or_generate})
-            == nullptr) {
-            return std::unexpected(
-                string_format("the map for trigger zone '%s' could not be made", zone.id));
         }
     }
     for (const auto& sm_pos : targets) {
