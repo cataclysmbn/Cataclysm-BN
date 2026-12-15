@@ -70,9 +70,8 @@ auto run_lua_construction_complete( const construction_id &built, Character &who
                                     const tripoint_abs_ms &pos ) -> void;
 enum class trigger_zone_event : int { enter, exit };
 /// Runs the `on_character_enter_trigger_zone` or `on_character_exit_trigger_zone` hooks, then
-/// `on_character_enter` or `on_character_exit` from `game.trigger_zone_functions` if it is set for
-/// this zone.
-auto run_lua_trigger_zone_event( trigger_zone_event event, const std::string &zone_id,
+/// the callback that the zone has for this event, if any.
+auto run_lua_trigger_zone_event( trigger_zone_event event, const trigger_zone_id &zone,
                                  Character &who ) -> void;
 auto get_lua_activity_on_finish( const player_activity &act ) -> std::string;
 auto get_lua_activity_on_turn( const player_activity &act ) -> std::string;

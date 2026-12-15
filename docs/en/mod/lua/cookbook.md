@@ -818,24 +818,39 @@ end)
 ## Trigger Zones
 
 A trigger zone is an area that runs callbacks when a character (the avatar or an NPC) enters or
-leaves it. Zones come from mapgen JSON (see
-[`place_trigger_zones`](../json/map/mapgen.md#place-a-trigger-zone-for-lua-with-place_trigger_zones))
-or from Lua. They are not related to the zones that the player makes for items.
+leaves it. Zones are not related to the zones that the player makes for items.
 
-`game.trigger_zone_functions` is keyed by zone id.
+Define the zone in JSON. Each callback names a function in `game.trigger_zone_functions`:
 
-| Callback             | params fields         | When fired                         |
-| -------------------- | --------------------- | ---------------------------------- |
-| `on_character_enter` | `char`, `zone`, `pos` | After a character entered the zone |
-| `on_character_exit`  | `char`, `zone`, `pos` | After a character left the zone    |
-
-```lua
-game.trigger_zone_functions["mymod_vault"] = {
-    on_character_enter = function(params)
-        if params.char:is_avatar() then gapi.add_msg("An alarm starts to ring.") end
-    end
+```json
+{
+  "type": "trigger_zone",
+  "id": "mymod_vault",
+  "on_character_enter": "lua:MYMOD_VAULT_ENTER"
 }
 ```
+
+```lua
+---@param params TriggerZoneParams
+game.trigger_zone_functions["MYMOD_VAULT_ENTER"] = function(params)
+    if params.char:is_avatar() then gapi.add_msg("An alarm starts to ring.") end
+end
+```
+
+| JSON field           | When fired                         |
+| -------------------- | ---------------------------------- |
+| `on_character_enter` | After a character entered the zone |
+| `on_character_exit`  | After a character left the zone    |
+
+| params field | Description                |
+| ------------ | -------------------------- |
+| `char`       | The avatar or an NPC       |
+| `zone`       | The `TriggerZone`          |
+| `pos`        | Where the character is now |
+
+Then place the zone, either in mapgen JSON (see
+[`place_trigger_zones`](../json/map/mapgen.md#place-a-trigger-zone-for-lua-with-place_trigger_zones))
+or from Lua. Both are the same kind of zone and are saved with the map.
 
 To react to every zone, use the `on_character_enter_trigger_zone` and
 `on_character_exit_trigger_zone` hooks. They get the same params and run before the callbacks.
@@ -843,27 +858,28 @@ To react to every zone, use the `on_character_enter_trigger_zone` and
 The game checks for zones after each action of a character and at the end of the turn. A fast vehicle
 can pass a small zone without entering it. NPCs outside of the current dimension are not checked.
 
-### Adding zones from Lua
+### Adding and removing zones from Lua
 
-A zone from Lua can be anywhere, even where the map does not exist yet, and is saved with the world.
-Functions are not saved, so register the callbacks in a script that runs on every load. If several
-zones need the same callbacks, give them a common `callback_id`:
+```json
+{
+  "type": "trigger_zone",
+  "id": "mymod_ambush",
+  "on_character_enter": "lua:MYMOD_AMBUSH"
+}
+```
 
 ```lua
-game.trigger_zone_functions["mymod_ambush"] = {
-    on_character_enter = function(params)
-        if not params.char:is_avatar() then return end
-        gapi.add_msg("It's a trap!")
-        gapi.remove_trigger_zone(params.zone.id)
-    end
-}
+---@param params TriggerZoneParams
+game.trigger_zone_functions["MYMOD_AMBUSH"] = function(params)
+    if not params.char:is_avatar() then return end
+    gapi.add_msg("It's a trap!")
+    gapi.remove_trigger_zone(params.zone.id, params.pos)
+end
 
----@param target_mission Mission
 ---@param pos TripointAbsMs
-local function add_ambush(target_mission, pos)
+local function add_ambush(pos)
     gapi.add_trigger_zone({
-        id = "mymod_ambush_" .. target_mission:get_id(),
-        callback_id = "mymod_ambush",
+        id = "mymod_ambush",
         shape = "rect",
         pos = pos, -- north-west corner
         width = 5,
@@ -872,10 +888,12 @@ local function add_ambush(target_mission, pos)
 end
 ```
 
+- You can place the same zone at many places. `remove_trigger_zone` only removes the one at the
+  position. Zones with the same id that touch each other are one zone.
+- If the map at the position does not exist yet, `add_trigger_zone` generates it.
 - If a character already stands in the new zone, `on_character_enter` runs at the next check.
 - Removing a zone does not run `on_character_exit`. If `on_character_enter` gave the character an
   effect, remove it yourself.
-- Zones from JSON cannot be removed. `gapi.remove_trigger_zone` throws an error for them.
 
 ### Checking a position
 
@@ -890,7 +908,7 @@ for _, found in ipairs(gapi.get_trigger_zones_at(gapi.get_avatar():abs_pos())) d
 end
 ```
 
-For a zone from JSON, `contains` returns `nil` if the map at the position is not loaded.
+`contains` returns `nil` if the map at the position is not loaded.
 
 ## More Combat Hooks
 

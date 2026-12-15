@@ -1,4 +1,22 @@
 [
+  { "type": "trigger_zone", "id": "test_json_rect" },
+  { "type": "trigger_zone", "id": "test_json_point" },
+  { "type": "trigger_zone", "id": "test_json_nested" },
+  { "type": "trigger_zone", "id": "test_json_update" },
+  { "type": "trigger_zone", "id": "test_json_wide" },
+  { "type": "trigger_zone", "id": "test_silent" },
+  {
+    "type": "trigger_zone",
+    "id": "test_a",
+    "on_character_enter": "lua:TEST_ENTER",
+    "on_character_exit": "lua:TEST_EXIT",
+  },
+  {
+    "type": "trigger_zone",
+    "id": "test_b",
+    "on_character_enter": "lua:TEST_ENTER",
+    "on_character_exit": "lua:TEST_EXIT",
+  },
   {
     "type": "overmap_terrain",
     "id": "test_trigger_zone",

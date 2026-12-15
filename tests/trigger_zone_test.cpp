@@ -1,10 +1,10 @@
 #include "avatar.h"
+#include "cached_options.h"
 #include "cata_utility.h"
 #include "catalua/catalua_coord.h"
 #include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "catch/catch.hpp"
-#include "character_id.h"
 #include "coordinates.h"
 #include "game.h"
 #include "init.h"
@@ -14,6 +14,7 @@
 #include "map/mapbuffer_registry.h"
 #include "map/mapdata.h"
 #include "map/submap.h"
+#include "map/submap_load_manager.h"
 #include "map/trigger_zones.h"
 #include "map_helpers.h"
 #include "mapgen/mapgen.h"
@@ -28,12 +29,17 @@
 #include "utils/string_formatter.h"
 
 #include <algorithm>
+#include <ranges>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
-auto has_zone(const submap& sm, const std::string& id, const point_sm_ms& p) -> bool {
+const auto test_a = trigger_zone_id("test_a");
+const auto test_b = trigger_zone_id("test_b");
+
+auto has_zone(const submap& sm, const trigger_zone_id& id, const point_sm_ms& p) -> bool {
     return std::ranges::any_of(sm.trigger_zones, [&](const trigger_zone_part& part) {
         return part.id == id && part.area.contains(p);
     });
@@ -59,8 +65,8 @@ auto check_zone_matches_terrain(
     auto count = 0;
     auto mismatches = 0;
     for (const auto& p : tm.points_on_zlevel()) {
-        const auto inside = trigger_zones::
-            contains(id, {.dimension = dimension_id(), .pos = project_combine(omt, p)});
+        const auto inside = trigger_zones::contains(
+            trigger_zone_id(id), {.dimension = dimension_id(), .pos = project_combine(omt, p)});
         REQUIRE(inside.has_value());
         count += *inside ? 1 : 0;
         mismatches += *inside == (tm.ter(p) == marker) ? 0 : 1;
@@ -80,7 +86,6 @@ public:
 
     lua_zone_fixture() {
         clear_all_state();
-        trigger_zones::reset();
         hooks = lua["game"]["hooks"];
         old_enter = hooks["on_character_enter_trigger_zone"];
         old_exit = hooks["on_character_exit_trigger_zone"];
@@ -90,11 +95,10 @@ public:
         lua["game"]["trigger_zone_functions"] = lua.create_table();
 
         auto& you = get_avatar();
-        // Characters are tracked by id.
-        old_id = you.getID();
-        if (!old_id.is_valid()) { you.setID(g->assign_npc_id()); }
+        you.occupied_trigger_zones.clear();
         you.setpos(tripoint_bub_ms(60, 60, 0));
         origin = you.abs_pos();
+        clear_zones();
         test_data = lua.create_table();
         test_data["origin"] = cata::detail::lua_coords::to_lua(origin);
         lua["test_data"] = test_data;
@@ -105,9 +109,9 @@ public:
         hooks["on_character_exit_trigger_zone"] = old_exit;
         lua["game"]["trigger_zone_functions"] = old_functions;
         lua["test_data"] = sol::lua_nil;
-        trigger_zones::reset();
+        clear_zones();
         clear_all_state();
-        get_avatar().setID(old_id, true);
+        get_avatar().occupied_trigger_zones.clear();
     }
 
     auto run(const std::string& script) -> sol::object { return lua.safe_script(script); }
@@ -130,10 +134,16 @@ public:
     }
 
 private:
+    /// clear_all_state() does not know about zones on the map.
+    static auto clear_zones() -> void {
+        for (auto& [pos, sm] : MAPBUFFER_REGISTRY.primary()) {
+            if (sm != nullptr) { sm->trigger_zones.clear(); }
+        }
+    }
+
     override_option no_autosave{"AUTOSAVE", "false"};
     // Without this, do_turn() resizes the bubble and later tests get a shifted map.
     override_option bubble_size{"REALITY_BUBBLE_SIZE", std::to_string(g_reality_bubble_size)};
-    character_id old_id;
     sol::table hooks;
     sol::object old_enter;
     sol::object old_exit;
@@ -147,7 +157,7 @@ private:
 TEST_CASE("trigger_zone_rotates_with_submap", "[trigger_zone][submap]") {
     const auto turns = GENERATE(0, 1, 2, 3, 4);
     const auto marker = ter_str_id("t_floor").id();
-    const auto part = trigger_zone_part{.id = "zone", .area = {{1, 2}, {7, 4}}};
+    const auto part = trigger_zone_part{.id = test_a, .area = {{1, 2}, {7, 4}}};
     auto sm = submap(tripoint_abs_sm::zero(), {});
     sm.add_trigger_zone(part);
     for (const auto p : submap_tiles()) {
@@ -159,7 +169,7 @@ TEST_CASE("trigger_zone_rotates_with_submap", "[trigger_zone][submap]") {
     CAPTURE(turns);
     for (const auto p : submap_tiles()) {
         CAPTURE(p);
-        CHECK(has_zone(sm, "zone", p) == (sm.get_ter(p) == marker));
+        CHECK(has_zone(sm, test_a, p) == (sm.get_ter(p) == marker));
     }
     CHECK((sm.trigger_zones.front() == part) == (turns % 4 == 0));
 }
@@ -168,16 +178,16 @@ TEST_CASE("trigger_zone_rotates_with_submap", "[trigger_zone][submap]") {
 TEST_CASE("trigger_zone_moves_with_submap_swap", "[trigger_zone][submap]") {
     auto first = submap(tripoint_abs_sm::zero(), {});
     auto second = submap(tripoint_abs_sm(1, 0, 0), {});
-    first.add_trigger_zone({.id = "zone", .area = {{1, 2}, {7, 4}}});
+    first.add_trigger_zone({.id = test_a, .area = {{1, 2}, {7, 4}}});
     submap::swap(first, second);
     CHECK(first.trigger_zones.empty());
-    CHECK(has_zone(second, "zone", {1, 2}));
+    CHECK(has_zone(second, test_a, {1, 2}));
 }
 
 /// Zones are saved with the submap. Uniform submaps are not saved at all, so a zone must also clear
 /// that flag. Adding the same zone again, as a repeated update mapgen does, must not duplicate it.
 TEST_CASE("trigger_zone_is_saved_with_submap", "[trigger_zone][submap][save]") {
-    const auto part = trigger_zone_part{.id = "zone", .area = {{1, 2}, {7, 4}}};
+    const auto part = trigger_zone_part{.id = test_a, .area = {{1, 2}, {7, 4}}};
     auto original = submap(tripoint_abs_sm::zero(), {});
     original.is_uniform = true;
     original.add_trigger_zone(part);
@@ -205,7 +215,6 @@ TEST_CASE("trigger_zone_is_saved_with_submap", "[trigger_zone][submap][save]") {
 /// tiles of each zone with a terrain.
 TEST_CASE("trigger_zones_rotate_with_mapgen", "[trigger_zone][mapgen]") {
     clear_all_state();
-    trigger_zones::reset();
     const auto [suffix, x] = GENERATE(
         table<std::string, int>({{"north", 40}, {"east", 42}, {"south", 44}, {"west", 46}}));
     CAPTURE(suffix);
@@ -226,7 +235,6 @@ TEST_CASE("trigger_zones_rotate_with_mapgen", "[trigger_zone][mapgen]") {
 /// tile gets its part.
 TEST_CASE("trigger_zone_spans_overmap_tiles", "[trigger_zone][mapgen]") {
     clear_all_state();
-    trigger_zones::reset();
     const auto west = tripoint_abs_omt(50, 40, 0);
     const auto east = west + point_east;
     generate_omt(west, "test_trigger_zone_w");
@@ -238,7 +246,6 @@ TEST_CASE("trigger_zone_spans_overmap_tiles", "[trigger_zone][mapgen]") {
 /// Mistakes in the JSON of a zone must be reported when the mapgen is loaded.
 TEST_CASE("trigger_zone_json_errors", "[trigger_zone][mapgen]") {
     const auto [zone, message] = GENERATE(table<std::string, std::string>({
-        {R"("id": "", "shape": "point", "x": 1, "y": 1)", "needs an id"},
         {R"("id": "bad", "shape": "circle", "x": 1, "y": 1)", "must be \"point\" or \"rect\""},
         {R"("id": "bad", "shape": "rect", "x": 1, "y": 1, "width": 0, "height": 1)", "at least 1"},
         {R"("id": "bad", "shape": "rect", "x": 20, "y": 1, "width": 5, "height": 1)", "outside"},
@@ -254,27 +261,38 @@ TEST_CASE("trigger_zone_json_errors", "[trigger_zone][mapgen]") {
     CHECK_THROWS_WITH(add_mapgen_update_func(jo, defer), Catch::Contains(message));
 }
 
+/// A callback without a name or the "lua:" prefix must be reported when the game checks its data.
+/// Otherwise the zone would silently do nothing.
+TEST_CASE("trigger_zone_type_checks", "[trigger_zone]") {
+    CHECK(trigger_zone_id("test_a")->on_character_enter == "lua:TEST_ENTER");
+    auto type = trigger_zone_type{};
+    type.id = test_a;
+    type.on_character_enter = GENERATE("TEST_ENTER", "lua:");
+    const auto type_message = capture_debugmsg_during([&]() { type.check(); });
+    CHECK_THAT(type_message, Catch::Contains("must have the form"));
+}
+
 /// The callbacks run once when a character enters and leaves a zone, hooks first. Nothing runs for
 /// steps inside of a zone, or from one zone into an overlapping one that the character was in.
 TEST_CASE("trigger_zone_enter_and_exit", "[trigger_zone][lua]") {
     auto test = lua_zone_fixture();
     auto& you = get_avatar();
-    test.run("test_data.add('a', 1, 4) test_data.add('b', 3, 4)");
+    test.run("test_data.add('test_a', 1, 4) test_data.add('test_b', 3, 4)");
 
     trigger_zones::update_character(you);
     CHECK(test.calls().empty());
     test.move_to(you, 1);
-    CHECK(test.calls() == "hook enter a,enter a,");
+    CHECK(test.calls() == "hook enter test_a,enter test_a,");
     CHECK(test.test_data.get<std::string>("who") == you.get_name());
     CHECK(test.test_data.get<bool>("inside"));
     test.move_to(you, 2);
     CHECK(test.calls().empty());
     test.move_to(you, 3);
-    CHECK(test.calls() == "hook enter b,enter b,");
+    CHECK(test.calls() == "hook enter test_b,enter test_b,");
     test.move_to(you, 5);
-    CHECK(test.calls() == "hook exit a,exit a,");
+    CHECK(test.calls() == "hook exit test_a,exit test_a,");
     test.move_to(you, 20);
-    CHECK(test.calls() == "hook exit b,exit b,");
+    CHECK(test.calls() == "hook exit test_b,exit test_b,");
 }
 
 /// The avatar and NPCs are tracked on their own, and the turn loop must do the check. The avatar is
@@ -283,16 +301,16 @@ TEST_CASE("trigger_zone_checked_every_turn", "[trigger_zone][lua]") {
     auto test = lua_zone_fixture();
     auto& you = get_avatar();
     auto& guy = spawn_npc(abs_to_bub(test.origin + point_rel_ms(2, 1)), "test_talker");
-    test.run("test_data.add('npc', 2, 1) test_data.add('you', 10, 1)");
+    test.run("test_data.add('test_a', 2, 1) test_data.add('test_b', 10, 1)");
     trigger_zones::update_all_characters();
-    CHECK(test.calls() == "hook enter npc,enter npc,");
+    CHECK(test.calls() == "hook enter test_a,enter test_a,");
     CHECK(test.test_data.get<std::string>("who") == guy.get_name());
 
     you.setpos(test.origin + point_rel_ms(10, 0));
     you.moves = -1000;
     guy.moves = -1000;
     REQUIRE_FALSE(g->do_turn());
-    CHECK(test.calls() == "hook enter you,enter you,");
+    CHECK(test.calls() == "hook enter test_b,enter test_b,");
 }
 
 /// NPCs are also checked after each of their own moves, so that they cannot cross a small zone
@@ -311,16 +329,14 @@ end))");
     auto& guy = spawn_npc(abs_to_bub(test.origin + point_rel_ms(5, 0)), "test_talker");
     // Large enough that the NPC stays inside wherever it goes, but without the avatar.
     REQUIRE(trigger_zones::add(
-        {.id = "npc",
-         .callback_id = "test_shared",
-         .dimension = dimension_id(),
-         .pos = test.origin + point_rel_ms(1, -20),
+        {.id = test_a,
+         .where = {.dimension = dimension_id(), .pos = test.origin + point_rel_ms(1, -20)},
          .width = 40,
          .height = 40}));
     guy.moves = 100;
     get_avatar().moves = -1000;
     REQUIRE_FALSE(g->do_turn());
-    CHECK_THAT(test.calls(), Catch::Contains("enter npc,avatar,"));
+    CHECK_THAT(test.calls(), Catch::Contains("enter test_a,avatar,"));
 }
 
 /// Zones that change while a character stands there. A new zone is entered at the next check, and a
@@ -329,40 +345,40 @@ TEST_CASE("trigger_zone_added_or_removed_around_character", "[trigger_zone][lua]
     auto test = lua_zone_fixture();
     auto& you = get_avatar();
     trigger_zones::update_character(you);
-    test.run("test_data.add('a', 0, 1)");
+    test.run("test_data.add('test_a', 0, 1)");
     CHECK(test.calls().empty());
     trigger_zones::update_character(you);
-    CHECK(test.calls() == "hook enter a,enter a,");
-    test.run("gapi.remove_trigger_zone('a')");
+    CHECK(test.calls() == "hook enter test_a,enter test_a,");
+    test.run("gapi.remove_trigger_zone('test_a', test_data.at(0))");
     trigger_zones::update_character(you);
     CHECK(test.calls().empty());
 }
 
 /// Callbacks can change what they are called for. Teleporting must not run callbacks recursively,
-/// and removing a zone must cancel its pending callback.
+/// and removing a zone must cancel its pending enter callback.
 TEST_CASE("trigger_zone_callbacks_can_change_the_world", "[trigger_zone][lua]") {
     auto test = lua_zone_fixture();
     auto& you = get_avatar();
 
     SECTION("teleport out of the zone") {
-        test.run("test_data.add('a', 1, 1)");
+        test.run("test_data.add('test_a', 1, 1)");
         test.test_data["on_enter"] = [&]() { you.setpos(test.origin); };
         test.move_to(you, 1);
-        CHECK(test.calls() == "hook enter a,enter a,");
+        CHECK(test.calls() == "hook enter test_a,enter test_a,");
         trigger_zones::update_character(you);
-        CHECK(test.calls() == "hook exit a,exit a,");
+        CHECK(test.calls() == "hook exit test_a,exit test_a,");
     }
     SECTION("remove another zone that is about to be entered") {
-        test.run(R"(test_data.add('a', 1, 1) test_data.add('b', 1, 1)
-test_data.on_enter = function() gapi.remove_trigger_zone('b') end)");
+        test.run(R"(test_data.add('test_a', 1, 1) test_data.add('test_b', 1, 1)
+test_data.on_enter = function(params) gapi.remove_trigger_zone('test_b', params.pos) end)");
         test.move_to(you, 1);
-        CHECK(test.calls() == "hook enter a,enter a,");
+        CHECK(test.calls() == "hook enter test_a,enter test_a,");
     }
     SECTION("remove the own zone") {
-        test.run(R"(test_data.add('a', 1, 1)
-test_data.on_enter = function(params) gapi.remove_trigger_zone(params.zone.id) end)");
+        test.run(R"(test_data.add('test_a', 1, 1)
+test_data.on_enter = function(params) gapi.remove_trigger_zone(params.zone.id, params.pos) end)");
         test.move_to(you, 1);
-        CHECK(test.calls() == "hook enter a,enter a,");
+        CHECK(test.calls() == "hook enter test_a,enter test_a,");
         test.move_to(you, 0);
         CHECK(test.calls().empty());
     }
@@ -372,45 +388,119 @@ test_data.on_enter = function(params) gapi.remove_trigger_zone(params.zone.id) e
 TEST_CASE("trigger_zone_callback_errors", "[trigger_zone][lua]") {
     auto test = lua_zone_fixture();
     auto& you = get_avatar();
-    test.run("gapi.add_trigger_zone({ id = 'a', shape = 'point', pos = test_data.origin })");
+    test.run("test_data.add('test_silent', 0, 1) test_data.add('test_a', 5, 1)");
     trigger_zones::update_character(you);
-    CHECK(test.calls() == "hook enter a,");
-    const auto* const entry =
-        GENERATE("5", "{ on_character_exit = 5 }", "{ on_character_exit = error }");
-    test.run(string_format("game.trigger_zone_functions['a'] = %s", entry));
+    CHECK(test.calls() == "hook enter test_silent,");
+    const auto* const callback = GENERATE("nil", "error");
+    test.run(string_format("game.trigger_zone_functions['TEST_ENTER'] = %s", callback));
     const auto dmsg = capture_debugmsg_during([&]() { test.move_to(you, 5); });
-    CHECK_THAT(dmsg, Catch::Contains("Failed to run on_character_exit of trigger zone 'a'"));
-    CHECK(test.calls() == "hook exit a,");
+    CHECK_THAT(dmsg, Catch::Contains("TEST_ENTER"));
+    CHECK(test.calls() == "hook exit test_silent,hook enter test_a,");
 }
 
-/// A save must keep the zones from Lua and who is in them, or loading inside of a zone would run
-/// its callbacks again. Goes through the file of the world.
-TEST_CASE("trigger_zones_survive_save_and_load", "[trigger_zone][lua][save]") {
+/// A character must remember its zones in the save, or loading inside of a zone would run the
+/// callbacks again.
+TEST_CASE("trigger_zone_occupants_are_saved", "[trigger_zone][lua][save]") {
     auto test = lua_zone_fixture();
-    auto& you = get_avatar();
-    test.run("test_data.add('a', 1, 4)");
-    test.move_to(you, 1);
-    CHECK(test.calls() == "hook enter a,enter a,");
+    auto& guy = spawn_npc(abs_to_bub(test.origin + point_rel_ms(1, 0)), "test_talker");
+    test.run("test_data.add('test_a', 1, 4)");
+    trigger_zones::update_character(guy);
+    CHECK(test.calls() == "hook enter test_a,enter test_a,");
 
-    auto& w = *g->get_active_world();
-    REQUIRE(trigger_zones::save(w));
-    trigger_zones::reset();
-    CHECK_FALSE(trigger_zones::exists("a"));
-    trigger_zones::load(w);
+    auto output = std::ostringstream{};
+    auto writer = JsonOut(output);
+    guy.serialize(writer);
+    auto input = std::istringstream(output.str());
+    auto reader = JsonIn(input);
+    auto loaded = npc();
+    loaded.deserialize(reader);
 
-    REQUIRE(trigger_zones::find("a") != nullptr);
-    CHECK(trigger_zones::find("a")->callback_id == "test_shared");
-    trigger_zones::update_character(you);
+    REQUIRE(loaded.occupied_trigger_zones == std::vector{test_a});
+    guy.occupied_trigger_zones = loaded.occupied_trigger_zones;
+    trigger_zones::update_character(guy);
     CHECK(test.calls().empty());
-    test.move_to(you, 5);
-    CHECK(test.calls() == "hook exit a,exit a,");
-
-    trigger_zones::reset();
-    REQUIRE(trigger_zones::save(w));
 }
 
-/// Zones belong to the dimension they were added in. The same position in another dimension is not
-/// in the zone, and deleting a dimension deletes its zones, as a new one can get the same id.
+/// Lua can place a zone where the map does not exist yet, and change it later. The tile is then
+/// unloaded like the border of the loaded map, which is dropped without saving unless something
+/// marked it as changed. Both the new zone and its removal must still be there after loading.
+TEST_CASE("trigger_zone_far_away_is_saved", "[trigger_zone][save]") {
+    clear_all_state();
+    auto& buffer = MAPBUFFER_REGISTRY.primary();
+    const auto omt = tripoint_abs_omt(70, 40, 0);
+    const auto sm = project_to<coords::sm>(omt);
+    const auto where = trigger_zones::position{
+        .dimension = dimension_id(), .pos = project_to<coords::ms>(omt) + point_rel_ms(8, 3)};
+    const auto restore_mapgen = restore_on_out_of_scope<bool>(disable_mapgen);
+    disable_mapgen = false;
+    REQUIRE(buffer.lookup_submap_in_memory(sm) == nullptr);
+    // Drops tiles soon after they leave the border.
+    const auto restore_cache = restore_on_out_of_scope<int>(retained_omt_cache_length);
+    retained_omt_cache_length = 1;
+    const auto pass_by = [&](const point_abs_omt& border) {
+        const auto begin = project_to<coords::sm>(border);
+        const auto handle = submap_loader.request_load(
+            load_request_source::lazy_border, dimension_id(), begin, begin + point_rel_sm(2, 2));
+        submap_loader.update();
+        submap_loader.release_load(handle);
+        submap_loader.update();
+    };
+    const auto reload = [&]() {
+        pass_by(omt.xy());
+        // Newer tiles push out the oldest. How many it takes depends on what other tests left.
+        for (auto i = 1; i < 300 && buffer.lookup_submap_in_memory(sm) != nullptr; ++i) {
+            pass_by(omt.xy() + point_rel_omt(i, 0));
+        }
+        REQUIRE(buffer.lookup_submap_in_memory(sm) == nullptr);
+        REQUIRE(buffer.lookup_submap(sm) != nullptr);
+    };
+
+    // Crosses the edge between two submaps.
+    REQUIRE(trigger_zones::add({.id = test_a, .where = where, .width = 8, .height = 2}));
+    reload();
+    CHECK(trigger_zones::contains(test_a, where) == true);
+    REQUIRE(trigger_zones::remove(test_a, where));
+    reload();
+    CHECK(trigger_zones::contains(test_a, where) == false);
+    CHECK(
+        trigger_zones::
+            contains(test_a, {.dimension = where.dimension, .pos = where.pos + point_rel_ms(7, 0)})
+        == false);
+}
+
+/// Zones from mapgen are the same as zones from Lua, so they can be removed too. All parts must go,
+/// also across overmap tiles, but not a zone with the same id that does not touch it.
+TEST_CASE("trigger_zone_from_mapgen_can_be_removed", "[trigger_zone][mapgen]") {
+    clear_all_state();
+    const auto west = tripoint_abs_omt(54, 44, 0);
+    const auto east = west + point_east;
+    generate_omt(west, "test_trigger_zone_w");
+    generate_omt(east, "test_trigger_zone_e");
+    const auto wide = trigger_zone_id("test_json_wide");
+    const auto at = [&](const int x, const int y) {
+        return trigger_zones::position{
+            .dimension = dimension_id(), .pos = project_to<coords::ms>(west) + point_rel_ms(x, y)};
+    };
+    // One tile of space to the zone from mapgen.
+    REQUIRE(trigger_zones::add({.id = wide, .where = at(31, 9)}));
+    REQUIRE(trigger_zones::add({.id = test_a, .where = at(21, 10)}));
+    REQUIRE(trigger_zones::contains(wide, at(29, 13)) == true);
+
+    REQUIRE(trigger_zones::remove(wide, at(20, 9)));
+
+    for (const auto x : std::views::iota(20, 30)) {
+        for (const auto y : std::views::iota(9, 14)) {
+            CAPTURE(x, y);
+            CHECK(trigger_zones::contains(wide, at(x, y)) == false);
+        }
+    }
+    CHECK(trigger_zones::contains(wide, at(31, 9)) == true);
+    CHECK(trigger_zones::contains(test_a, at(21, 10)) == true);
+    CHECK_FALSE(trigger_zones::remove(wide, at(20, 9)));
+}
+
+/// Zones belong to the map of the dimension they were added in. The same position in another
+/// dimension is not in the zone.
 TEST_CASE("trigger_zone_belongs_to_dimension", "[trigger_zone][lua][dimension]") {
     auto test = lua_zone_fixture();
     const auto dim = dimension_id("trigger_zone_test_dim");
@@ -420,65 +510,62 @@ TEST_CASE("trigger_zone_belongs_to_dimension", "[trigger_zone][lua][dimension]")
         g->travel_to_dimension(dimension_id(), world_type_id(), std::nullopt, origin);
         g->delete_dimension(dim);
     });
-    test.run("test_data.add('main', 1, 1)");
+    test.run("test_data.add('test_a', 1, 1)");
     REQUIRE(g->travel_to_dimension(dim, world_type_id("default"), std::nullopt, origin));
-    test.run("test_data.add('pocket', 2, 1)");
-    CHECK(trigger_zones::find("pocket")->dimension == dim);
+    test.run("test_data.add('test_b', 2, 1)");
     test.move_to(get_avatar(), 1);
     CHECK(test.calls().empty());
     test.move_to(get_avatar(), 2);
-    CHECK(test.calls() == "hook enter pocket,enter pocket,");
+    CHECK(test.calls() == "hook enter test_b,enter test_b,");
+    test.move_to(get_avatar(), 0);
+    test.calls();
     get_avatar().setpos(home);
 
     REQUIRE(g->travel_to_dimension(dimension_id(), world_type_id(), std::nullopt, origin));
-    REQUIRE(g->delete_dimension(dim));
-    CHECK_FALSE(trigger_zones::exists("pocket"));
-    CHECK(trigger_zones::exists("main"));
+    test.move_to(get_avatar(), 2);
+    CHECK(test.calls().empty());
+    test.move_to(get_avatar(), 1);
+    CHECK(test.calls() == "hook enter test_a,enter test_a,");
 }
 
 /// Checks the Lua functions on real zones: where they are, how to find them, and that mistakes are
-/// errors with a message that names the problem. JSON zones must not be removable.
+/// errors with a message that names the problem.
 TEST_CASE("trigger_zone_lua_api", "[trigger_zone][lua]") {
     auto test = lua_zone_fixture();
     const auto check = [&](const std::string& expression) {
         CAPTURE(expression);
-        CHECK(test.run("return " + expression).as<bool>());
+        CHECK(test.run("local at = test_data.at return " + expression).as<bool>());
     };
-    test.run("zone = test_data.add('a', 1, 2)");
-    test.run("function at(x, y, z) return test_data.origin + TripointRelMs.new(x, y, z) end");
+    test.run("test_data.add('test_a', 1, 2) test_data.zone = gapi.get_trigger_zone('test_a')");
 
-    check("zone.id == 'a' and not zone.is_json and zone:exists()");
-    check("zone:contains(at(1, 0, 0)) and zone:contains(at(2, 2, 0))");
-    check("zone:contains(gapi.get_avatar():bub_pos() + TripointRelMs.new(1, 0, 0))");
-    check("zone:contains(at(0, 0, 0)) == false and zone:contains(at(3, 0, 0)) == false");
-    check("zone:contains(at(1, 3, 0)) == false and zone:contains(at(1, 0, 1)) == false");
-    check("#gapi.get_trigger_zones_at(at(1, 0, 0)) == 1");
-    check("gapi.get_trigger_zones_at(at(1, 0, 0))[1].id == 'a'");
-    check("#gapi.get_trigger_zones_at(at(0, 0, 0)) == 0");
-    check("gapi.get_trigger_zone('a').id == 'a' and gapi.get_trigger_zone('nothing') == nil");
+    check("test_data.zone.id == 'test_a'");
+    check("test_data.zone:contains(at(1)) and test_data.zone:contains(at(2, 2))");
+    check("test_data.zone:contains(gapi.get_avatar():bub_pos() + TripointRelMs.new(1, 0, 0))");
+    check("test_data.zone:contains(at(0)) == false and test_data.zone:contains(at(3)) == false");
+    check("test_data.zone:contains(at(1, 3)) == false");
+    check("test_data.zone:contains(at(1, 0, 1)) == false");
+    check("test_data.zone:contains(at(100000)) == nil");
+    check("#gapi.get_trigger_zones_at(at(1)) == 1");
+    check("gapi.get_trigger_zones_at(at(1))[1].id == 'test_a'");
+    check("#gapi.get_trigger_zones_at(at(0)) == 0");
+    check("gapi.get_trigger_zone('nothing') == nil");
 
-    check("gapi.get_trigger_zone('test_json_rect').is_json");
-    check("gapi.get_trigger_zone('test_json_rect'):contains(at(0, 0, 0)) == false");
-    check("gapi.get_trigger_zone('test_json_rect'):contains(at(100000, 0, 0)) == nil");
-
-    CHECK_THAT(
-        test.error_of("gapi.remove_trigger_zone('test_json_rect')"),
-        Catch::Contains("'test_json_rect' is defined in JSON and cannot be removed from Lua"));
-    CHECK_THAT(test.error_of("gapi.remove_trigger_zone('nothing')"),
-               Catch::Contains("there is no trigger zone 'nothing'"));
-    CHECK_THAT(test.error_of("test_data.add('a', 1, 2)"), Catch::Contains("'a' already exists"));
-    CHECK_THAT(test.error_of("test_data.add('test_json_rect', 1, 2)"),
-               Catch::Contains("already defined in JSON"));
-    CHECK_THAT(test.error_of("test_data.add('', 1, 2)"), Catch::Contains("needs an id"));
-    CHECK_THAT(test.error_of("test_data.add('b', 1, 0)"), Catch::Contains("at least 1"));
-    CHECK_THAT(test.error_of("test_data.add('b', 1, nil)"), Catch::Contains("'width' must be"));
-    CHECK_THAT(test.error_of("gapi.add_trigger_zone({ id = 'b', pos = at(0, 0, 0) })"),
+    CHECK_THAT(test.error_of("gapi.remove_trigger_zone('test_a', test_data.at(0))"),
+               Catch::Contains("there is no trigger zone 'test_a' at"));
+    CHECK_THAT(test.error_of("test_data.add('nothing', 1, 2)"),
+               Catch::Contains("there is no trigger zone type 'nothing'"));
+    CHECK_THAT(test.error_of("test_data.add('test_b', 1, 0)"), Catch::Contains("at least 1"));
+    CHECK_THAT(test.error_of("test_data.add('test_b', 1, nil)"), Catch::Contains("'width' must be"));
+    CHECK_THAT(test.error_of("gapi.add_trigger_zone({ id = 'test_b', pos = test_data.at(0) })"),
                Catch::Contains("'shape' must be"));
-    CHECK_THAT(test.error_of("gapi.add_trigger_zone({ id = 'b', shape = 'point' })"),
+    CHECK_THAT(test.error_of("gapi.add_trigger_zone({ id = 'test_b', shape = 'point' })"),
                Catch::Contains("expected a TripointAbsMs or TripointBubMs"));
-    CHECK_FALSE(trigger_zones::exists("b"));
+    CHECK_THAT(
+        test.error_of(
+            "gapi.add_trigger_zone({ id = 'test_b', shape = 'point', pos = test_data.at(0, 0, 99) })"),
+        Catch::Contains("outside of the map"));
+    check("gapi.get_trigger_zone('test_b'):contains(at(1)) == false");
 
-    test.run("gapi.remove_trigger_zone('a')");
-    check("zone:exists() == false and zone:contains(at(1, 0, 0)) == false");
-    test.run("zone = nil at = nil");
+    test.run("gapi.remove_trigger_zone('test_a', test_data.at(2, 1))");
+    check("test_data.zone:contains(at(1)) == false");
 }

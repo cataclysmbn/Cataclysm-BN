@@ -1806,6 +1806,9 @@ class Character : public Creature, public location_visitable<Character>
         /* crafting inventory cached time */
         time_point cached_time;
 
+        /** Sorted ids of the trigger zones it was in at the last check. See @ref trigger_zones. */
+        std::vector<trigger_zone_id> occupied_trigger_zones;
+
         std::vector <addiction> addictions;
         /** Adds an addiction to the player */
         void add_addiction( const addiction_type_id &type, int strength );

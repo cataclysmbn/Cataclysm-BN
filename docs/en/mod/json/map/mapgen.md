@@ -1017,9 +1017,28 @@ A trigger zone is an area that runs Lua callbacks when a character enters or lea
 related to the zones above. See [Trigger zones](../../lua/cookbook.md#trigger-zones) for the
 callbacks.
 
+First define what the zone does:
+
+```json
+{
+  "type": "trigger_zone",
+  "id": "mymod_vault",
+  "on_character_enter": "lua:MYMOD_VAULT_ENTER",
+  "on_character_exit": "lua:MYMOD_VAULT_EXIT"
+}
+```
+
+| Field                | Description                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `id`                 | (required, string) Unique id                                                           |
+| `on_character_enter` | (optional, string) `"lua:NAME"` runs `game.trigger_zone_functions["NAME"]` on entering |
+| `on_character_exit`  | (optional, string) `"lua:NAME"` runs `game.trigger_zone_functions["NAME"]` on leaving  |
+
+Then place it in the mapgen object. An id that is not defined is reported when the game loads.
+
 | Field             | Description                                                                         |
 | ----------------- | ----------------------------------------------------------------------------------- |
-| `id`              | (required, string) Key of the callbacks in `game.trigger_zone_functions`            |
+| `id`              | (required, string) Id of a `trigger_zone`                                           |
 | `shape`           | (required, string) `"point"` or `"rect"`                                            |
 | `x`, `y`          | (required, integer) The point, or the north-west corner of the rect                 |
 | `width`, `height` | (required for `"rect"`, integer) Size in tiles, at least 1. Not used with `"point"` |
@@ -1037,6 +1056,7 @@ callbacks.
 - Every place that uses the mapgen gets a zone with this id. Touching zones with the same id act as
   one zone.
 - Maps that are already generated in a save do not get new zones.
+- Lua can remove the zone from a place. Other places that use the mapgen keep it.
 
 ### Translate terrain type with "translate_ter"
 

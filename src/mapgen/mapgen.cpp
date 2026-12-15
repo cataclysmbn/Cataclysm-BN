@@ -824,7 +824,6 @@ void reset_mapgens() {
     oter_mapgen.reset();
     nested_mapgen.clear();
     update_mapgen.clear();
-    trigger_zones::clear_json_ids();
 }
 
 /////////////////////////////////////////////////////////////////////////////////
@@ -2811,16 +2810,15 @@ public:
 };
 
 /// Place an area that runs Lua callbacks. Not related to @ref jmapgen_zone.
-/// "id": key in `game.trigger_zone_functions`.
+/// "id": id of the @ref trigger_zone_type.
 /// "shape": "point" or "rect". A rect also needs "width" and "height".
 class jmapgen_trigger_zone: public jmapgen_piece {
 public:
-    std::string id;
+    trigger_zone_id id;
     /// In the coordinates of the whole mapgen, which can cover several overmap tiles.
     inclusive_rectangle<point_rel_ms> area;
 
     jmapgen_trigger_zone(const JsonObject& jsi): id(jsi.get_string("id")) {
-        if (id.empty()) { jsi.throw_error("a trigger zone needs an id", "id"); }
         area.p_min = point_rel_ms(jsi.get_int("x"), jsi.get_int("y"));
         const auto shape = jsi.get_string("shape");
         if (shape == "point") {
@@ -2833,11 +2831,14 @@ public:
         } else {
             jsi.throw_error("must be \"point\" or \"rect\"", "shape");
         }
-        trigger_zones::register_json_id(id);
     }
 
     void apply(const mapgendata& dat, const jmapgen_int& x, const jmapgen_int& y) const override {
         dat.m.add_trigger_zone(id, {{x.val, y.val}, {x.valmax, y.valmax}});
+    }
+
+    void check(const std::string& context, const mapgen_parameters&) const override {
+        if (!id.is_valid()) { debugmsg("Invalid trigger zone \"%s\" in %s", id.str(), context); }
     }
 };
 

@@ -761,7 +761,6 @@ void game::setup( bool load_world_modfiles )
     set_active_dimension_id( dimension_id() );
     faction_manager_ptr->clear();
     mission::clear_all();
-    trigger_zones::reset();
     Messages::clear_messages();
     timed_events = timed_event_manager();
     explosion_handler::get_explosion_queue().clear();
@@ -1686,9 +1685,6 @@ bool game::cleanup_at_end()
         // Save the factions', missions and set the NPC's overmap coordinates
         // Npcs are saved in the overmap.
         save_factions_missions_npcs(); //missions need to be saved as they are global for all saves.
-        // Other characters of this world use the same zones.
-        trigger_zones::forget_character( u.getID() );
-        trigger_zones::save( *get_active_world() );
         // save artifacts.
         save_artifacts();
 
@@ -4272,8 +4268,6 @@ void game::load_master()
     using namespace std::placeholders;
     get_active_world()->read_from_file( SAVE_MASTER, std::bind( &game::unserialize_master, this, _1 ),
                                         true );
-    // Early, because hooks that run while the map and NPCs load can already add zones.
-    trigger_zones::load( *get_active_world() );
 }
 
 bool game::load_dimension_data()
@@ -4651,7 +4645,6 @@ bool game::save( bool quitting )
             !get_auto_notes_settings().save() ||
             !get_safemode().save_character() ||
             !cata::save_world_lua_state( get_active_world(), "lua_state.json" ) ||
-            !trigger_zones::save( *get_active_world() ) ||
             !save_uistate_data()
           ) {
             world->rollback_save_tx();
@@ -6070,7 +6063,6 @@ void game::cleanup_dead()
                     remove_npc_follower( ( *it )->getID() );
                     get_overmapbuffer( ( *it )->get_dimension() ).remove_npc( ( *it )->getID() );
                 }
-                trigger_zones::forget_character( ( *it )->getID() );
                 ( *it )->get_mapbuffer().remove_active_npc( **it );
                 it = active_npc.erase( it );
             } else {
@@ -15188,7 +15180,6 @@ auto game::delete_dimension( const dimension_id &dim_id, const bool remove_zones
         if( !zone_manager::get_manager().remove_dimension_zones( dim_id ) ) {
             return false;
         }
-        trigger_zones::remove_dimension( dim_id );
         loaded_dimensions_.erase( dim_id );
         if( was_kept ) {
             kept_pocket_dimension_id_ = dimension_id();

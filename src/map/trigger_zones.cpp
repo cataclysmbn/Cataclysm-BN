@@ -3,7 +3,6 @@
 #include "avatar.h"
 #include "catalua.h"
 #include "character.h"
-#include "character_id.h"
 #include "debug.h"
 #include "game.h"
 #include "game_constants.h"
@@ -15,44 +14,88 @@
 #include "overmap/overmapbuffer.h"
 #include "profile.h"
 #include "submap.h"
+#include "submap_load_manager.h"
+#include "type_id_implement.h"
+#include "utils/generic_factory.h"
 #include "utils/string_formatter.h"
-#include "world.h"
 
 #include <algorithm>
+#include <array>
 #include <iterator>
-#include <map>
-#include <mutex>
 #include <ranges>
-#include <set>
+#include <string_view>
 #include <utility>
 
 namespace {
 
-constexpr auto save_file = "trigger_zones.json";
+generic_factory<trigger_zone_type> trigger_zone_factory("trigger zone", "trigger_zone");
 
-/// Mapgen JSON is set up on several threads.
-std::mutex json_ids_mutex;
-std::set<std::string> json_ids;
+constexpr auto lua_prefix = std::string_view("lua:");
 
-/// Zones added from Lua, by id.
-std::map<std::string, lua_trigger_zone> lua_zones;
-/// Sorted ids of the zones each character was in at its last update. Characters outside of every
-/// zone have no entry.
-std::map<character_id, std::vector<std::string>> occupied;
-
-auto erase_from_occupied(const std::string& id) -> void {
-    for (auto& [who, ids] : occupied) { std::erase(ids, id); }
-    std::erase_if(occupied, [](const auto& entry) { return entry.second.empty(); });
-}
-
-auto difference(const std::vector<std::string>& from, const std::vector<std::string>& other)
-    -> std::vector<std::string> {
-    auto result = std::vector<std::string>{};
-    std::ranges::set_difference(from, other, std::back_inserter(result));
+auto difference(const std::vector<trigger_zone_id>& from, const std::vector<trigger_zone_id>& other)
+    -> std::vector<trigger_zone_id> {
+    auto result = std::vector<trigger_zone_id>{};
+    std::ranges::set_difference(
+        from, other, std::back_inserter(result), {}, &trigger_zone_id::str, &trigger_zone_id::str);
     return result;
 }
 
+using abs_area = inclusive_rectangle<point_abs_ms>;
+
+auto to_abs(const trigger_zone_part& part, const tripoint_abs_sm& sm_pos) -> abs_area {
+    return {project_combine(sm_pos.xy(), part.area.p_min),
+            project_combine(sm_pos.xy(), part.area.p_max)};
+}
+
+/// Whether the areas overlap or share an edge.
+auto touches(const abs_area& a, const abs_area& b) -> bool {
+    const auto gap_x = std::max(a.p_min.x(), b.p_min.x()) - std::min(a.p_max.x(), b.p_max.x());
+    const auto gap_y = std::max(a.p_min.y(), b.p_min.y()) - std::min(a.p_max.y(), b.p_max.y());
+    return std::max(gap_x, 0) + std::max(gap_y, 0) <= 1;
+}
+
+/// Without this, a tile at the border of the loaded map is dropped without saving the change.
+auto mark_changed(const dimension_id& dimension, const tripoint_abs_sm& pos) -> void {
+    submap_loader.mark_dirty(dimension, project_to<coords::omt>(pos));
+}
+
+/// Takes the parts with this id that touch @p area from a submap. Returns their areas.
+auto take_parts(
+    mapbuffer& buffer, const tripoint_abs_sm& pos, const trigger_zone_id& id, const abs_area& area)
+    -> std::vector<abs_area> {
+    auto* const sm = buffer.get_submap(pos, {.mode = mapbuffer_lookup_mode::load_from_disk});
+    auto taken = std::vector<abs_area>{};
+    if (sm == nullptr) { return taken; }
+    std::erase_if(sm->trigger_zones, [&](const trigger_zone_part& part) {
+        const auto part_area = to_abs(part, pos);
+        if (part.id != id || !touches(part_area, area)) { return false; }
+        taken.push_back(part_area);
+        return true;
+    });
+    if (!taken.empty()) { mark_changed(buffer.get_dimension_id(), pos); }
+    return taken;
+}
+
 } // namespace
+
+IMPLEMENT_STRING_ID(trigger_zone_type, trigger_zone_factory)
+
+auto trigger_zone_type::load(const JsonObject& jo, const std::string& /*src*/) -> void {
+    optional(jo, was_loaded, "on_character_enter", on_character_enter);
+    optional(jo, was_loaded, "on_character_exit", on_character_exit);
+}
+
+auto trigger_zone_type::check() const -> void {
+    const auto check_callback = [&](const std::string& field, const std::string& value) {
+        if (value.empty() || (value.starts_with(lua_prefix) && value.size() > lua_prefix.size())) {
+            return;
+        }
+        debugmsg("Trigger zone \"%s\" has %s \"%s\", which must have the form \"lua:NAME\"",
+                 id.str(), field, value);
+    };
+    check_callback("on_character_enter", on_character_enter);
+    check_callback("on_character_exit", on_character_exit);
+}
 
 auto trigger_zone_part::operator==(const trigger_zone_part& other) const -> bool {
     return id == other.id && area.p_min == other.area.p_min && area.p_max == other.area.p_max;
@@ -84,160 +127,140 @@ auto trigger_zone_part::deserialize(JsonIn& jsin) -> void {
     jo.read("max", area.p_max);
 }
 
-auto lua_trigger_zone::contains(const tripoint_abs_ms& p) const -> bool {
-    const auto offset = p - pos;
-    return offset.z() == 0 && offset.x() >= 0 && offset.x() < width && offset.y() >= 0
-        && offset.y() < height;
-}
-
-auto lua_trigger_zone::serialize(JsonOut& jsout) const -> void {
-    jsout.start_object();
-    jsout.member("id", id);
-    jsout.member("callback_id", callback_id);
-    jsout.member("dimension", dimension);
-    jsout.member("pos", pos);
-    jsout.member("width", width);
-    jsout.member("height", height);
-    jsout.end_object();
-}
-
-auto lua_trigger_zone::deserialize(JsonIn& jsin) -> void {
-    const auto jo = jsin.get_object();
-    jo.read("id", id);
-    jo.read("callback_id", callback_id);
-    jo.read("dimension", dimension);
-    jo.read("pos", pos);
-    jo.read("width", width);
-    jo.read("height", height);
-}
-
 namespace trigger_zones {
 
-auto register_json_id(const std::string& id) -> void {
-    const auto lock = std::lock_guard(json_ids_mutex);
-    json_ids.insert(id);
-}
-
-auto is_json_id(const std::string& id) -> bool {
-    const auto lock = std::lock_guard(json_ids_mutex);
-    return json_ids.contains(id);
-}
-
-auto clear_json_ids() -> void {
-    const auto lock = std::lock_guard(json_ids_mutex);
-    json_ids.clear();
-}
-
-auto add(const lua_trigger_zone& zone) -> std::expected<void, std::string> {
-    if (zone.id.empty()) { return std::unexpected("a trigger zone needs an id"); }
+auto add(const placement& zone) -> std::expected<void, std::string> {
+    const auto& [dimension, pos] = zone.where;
+    if (!zone.id.is_valid()) {
+        return std::unexpected(string_format("there is no trigger zone type '%s'", zone.id));
+    }
     if (zone.width < 1 || zone.height < 1) {
         return std::unexpected(
             string_format("trigger zone '%s' needs a width and height of at least 1", zone.id));
     }
-    if (is_json_id(zone.id)) {
+    auto& buffer = MAPBUFFER_REGISTRY.get(dimension);
+    const auto last = pos + point_rel_ms(zone.width - 1, zone.height - 1);
+    if (pos.z() < -OVERMAP_DEPTH || pos.z() > OVERMAP_HEIGHT
+        || buffer.is_outside_pocket_dimension_bounds(pos)
+        || buffer.is_outside_pocket_dimension_bounds(last)) {
+        return std::unexpected(string_format("trigger zone '%s' is outside of the map", zone.id));
+    }
+
+    struct target {
+        tripoint_abs_sm pos;
+        submap* sm;
+    };
+    auto targets = std::vector<target>{};
+    const auto first_sm = project_to<coords::sm>(pos);
+    const auto last_sm = project_to<coords::sm>(last);
+    for (const auto& sm_pos : tripoint_range<tripoint_abs_sm>(first_sm, last_sm)) {
+        auto* const sm =
+            buffer.get_submap(sm_pos, {.mode = mapbuffer_lookup_mode::load_or_generate});
+        if (sm == nullptr) {
+            return std::unexpected(
+                string_format("the map for trigger zone '%s' could not be made", zone.id));
+        }
+        targets.push_back({.pos = sm_pos, .sm = sm});
+    }
+    for (const auto& [sm_pos, sm] : targets) {
+        const auto origin = project_to<coords::ms>(sm_pos);
+        const auto from =
+            point_sm_ms(std::max(pos.x() - origin.x(), 0), std::max(pos.y() - origin.y(), 0));
+        const auto to = point_sm_ms(
+            std::min(last.x() - origin.x(), SEEX - 1), std::min(last.y() - origin.y(), SEEY - 1));
+        sm->add_trigger_zone({.id = zone.id, .area = {from, to}});
+        mark_changed(dimension, sm_pos);
+    }
+    return {};
+}
+
+auto remove(const trigger_zone_id& id, const position& where) -> std::expected<void, std::string> {
+    auto& buffer = MAPBUFFER_REGISTRY.get(where.dimension);
+    const auto split = project_remain<coords::sm>(where.pos);
+    auto* const start =
+        buffer.get_submap(split.quotient_tripoint, {.mode = mapbuffer_lookup_mode::load_from_disk});
+    const auto covers = [&](const trigger_zone_part& part) {
+        return part.id == id && part.area.contains(split.remainder);
+    };
+    if (start == nullptr || std::ranges::none_of(start->trigger_zones, covers)) {
         return std::unexpected(
-            string_format("trigger zone '%s' is already defined in JSON", zone.id));
+            string_format("there is no trigger zone '%s' at %s", id, where.pos.to_string()));
     }
-    if (!lua_zones.emplace(zone.id, zone).second) {
-        return std::unexpected(string_format("trigger zone '%s' already exists", zone.id));
+
+    // Follows the zone from part to part. The list grows while this walks over it.
+    auto removed =
+        take_parts(buffer, split.quotient_tripoint, id, abs_area(where.pos.xy(), where.pos.xy()));
+    for (auto i = std::size_t{0}; i < removed.size(); ++i) {
+        const auto area = removed[i];
+        // All submaps that have a tile next to the part.
+        const auto from = project_to<coords::sm>(area.p_min + point_rel_ms(-1, -1));
+        const auto to = project_to<coords::sm>(area.p_max + point_rel_ms(1, 1));
+        for (const auto& sm_pos : point_range<point_abs_sm>(from, to)) {
+            const auto found = take_parts(buffer, tripoint_abs_sm(sm_pos, where.pos.z()), id, area);
+            removed.insert(removed.end(), found.begin(), found.end());
+        }
     }
+
+    // Without this, the characters in the zone would leave it at the next check.
+    const auto forget = [&](Character& who) {
+        const auto at = who.abs_pos();
+        if (who.get_dimension() != where.dimension || at.z() != where.pos.z()) { return; }
+        if (std::ranges::any_of(removed, [&](const auto& area) {
+                return area.contains(at.xy());
+            })) {
+            std::erase(who.occupied_trigger_zones, id);
+        }
+    };
+    forget(get_avatar());
+    for (const auto& guy : get_overmapbuffer(where.dimension).get_overmap_npcs()) { forget(*guy); }
     return {};
 }
 
-auto remove(const std::string& id) -> std::expected<void, std::string> {
-    if (lua_zones.erase(id) == 0) {
-        return std::unexpected(string_format(
-            is_json_id(id)
-                ? "trigger zone '%s' is defined in JSON and cannot be removed from Lua"
-                : "there is no trigger zone '%s'",
-            id));
-    }
-    erase_from_occupied(id);
-    return {};
-}
-
-auto remove_dimension(const dimension_id& dimension) -> void {
-    std::erase_if(lua_zones, [&](const auto& entry) {
-        if (entry.second.dimension != dimension) { return false; }
-        erase_from_occupied(entry.first);
-        return true;
-    });
-}
-
-auto find(const std::string& id) -> const lua_trigger_zone* {
-    const auto it = lua_zones.find(id);
-    return it != lua_zones.end() ? &it->second : nullptr;
-}
-
-auto exists(const std::string& id) -> bool { return find(id) != nullptr || is_json_id(id); }
-
-auto callback_id(const std::string& id) -> std::string {
-    const auto* const zone = find(id);
-    return zone != nullptr ? zone->callback_id : id;
-}
-
-auto ids_at(const position& where) -> std::optional<std::vector<std::string>> {
+auto ids_at(const position& where) -> std::optional<std::vector<trigger_zone_id>> {
     const auto split = project_remain<coords::sm>(where.pos);
     auto* const buffer = MAPBUFFER_REGISTRY.find(where.dimension);
     const auto* const sm =
         buffer != nullptr ? buffer->lookup_submap_in_memory(split.quotient_tripoint) : nullptr;
     if (sm == nullptr) { return std::nullopt; }
 
-    auto ids = std::vector<std::string>{};
+    auto ids = std::vector<trigger_zone_id>{};
     for (const auto& part : sm->trigger_zones) {
         // The map can have zones of a mod that was removed.
-        if (part.area.contains(split.remainder) && is_json_id(part.id)) { ids.push_back(part.id); }
+        if (part.area.contains(split.remainder) && part.id.is_valid()) { ids.push_back(part.id); }
     }
-    for (const auto& [id, zone] : lua_zones) {
-        if (zone.dimension == where.dimension && zone.contains(where.pos)) { ids.push_back(id); }
-    }
-    std::ranges::sort(ids);
+    std::ranges::sort(ids, {}, &trigger_zone_id::str);
     const auto duplicates = std::ranges::unique(ids);
     ids.erase(duplicates.begin(), duplicates.end());
     return ids;
 }
 
-auto contains(const std::string& id, const position& where) -> std::optional<bool> {
-    if (const auto* const zone = find(id)) {
-        return zone->dimension == where.dimension && zone->contains(where.pos);
-    }
+auto contains(const trigger_zone_id& id, const position& where) -> std::optional<bool> {
     return ids_at(where).transform([&](const auto& ids) { return std::ranges::contains(ids, id); });
 }
 
 auto update_character(Character& who) -> void {
     ZoneScopedN("trigger_zones_update_character");
-    const auto who_id = who.getID();
-    if (!who_id.is_valid() || who.is_fake() || who.is_hallucination()) { return; }
-    if (who.is_dead_state() || who.get_dimension() != get_map().get_bound_dimension()) { return; }
+    if (who.is_fake() || who.is_hallucination() || who.is_dead_state()) { return; }
+    if (who.get_dimension() != get_map().get_bound_dimension()) { return; }
     auto now = ids_at({.dimension = who.get_dimension(), .pos = who.abs_pos()});
-    if (!now) { return; }
+    if (!now || *now == who.occupied_trigger_zones) { return; }
 
-    const auto it = occupied.find(who_id);
-    const auto before = it != occupied.end() ? it->second : std::vector<std::string>{};
-    if (*now == before) { return; }
-
-    const auto exited = difference(before, *now);
-    const auto entered = difference(*now, before);
     // Update the state first: a callback that moves the character is then handled by the next call.
-    if (now->empty()) {
-        occupied.erase(who_id);
-    } else {
-        occupied[who_id] = std::move(*now);
-    }
+    const auto before = std::exchange(who.occupied_trigger_zones, std::move(*now));
+    const auto exited = difference(before, who.occupied_trigger_zones);
+    const auto entered = difference(who.occupied_trigger_zones, before);
 
     // A callback can kill the character or make the player control another one.
+    const auto who_id = who.getID();
     const auto can_continue = [&]() { return who.getID() == who_id && !who.is_dead_state(); };
     for (const auto& id : exited) {
         if (!can_continue()) { return; }
-        // An earlier callback can have removed the zone.
-        if (!exists(id)) { continue; }
         cata::run_lua_trigger_zone_event(cata::trigger_zone_event::exit, id, who);
     }
     for (const auto& id : entered) {
         if (!can_continue()) { return; }
-        // The same for the zones that it entered.
-        const auto current = occupied.find(who_id);
-        if (current == occupied.end() || !std::ranges::contains(current->second, id)) { continue; }
+        // An earlier callback can have removed the zone.
+        if (!std::ranges::contains(who.occupied_trigger_zones, id)) { continue; }
         cata::run_lua_trigger_zone_event(cata::trigger_zone_event::enter, id, who);
     }
 }
@@ -250,71 +273,6 @@ auto update_all_characters() -> void {
     for (const auto& guy : npcs) {
         if (guy->is_simulated()) { update_character(*guy); }
     }
-}
-
-auto forget_character(const character_id& who) -> void { occupied.erase(who); }
-
-auto reset() -> void {
-    lua_zones.clear();
-    occupied.clear();
-}
-
-auto serialize(JsonOut& jsout) -> void {
-    jsout.start_object();
-    jsout.member("zones", lua_zones | std::views::values | std::ranges::to<std::vector>());
-    jsout.member("occupied");
-    jsout.start_array();
-    for (const auto& [who, ids] : occupied) {
-        jsout.start_object();
-        jsout.member("character", who);
-        jsout.member("zones", ids);
-        jsout.end_object();
-    }
-    jsout.end_array();
-    jsout.end_object();
-}
-
-auto deserialize(JsonIn& jsin) -> void {
-    reset();
-    const auto data = jsin.get_object();
-    data.allow_omitted_members();
-    for (const JsonValue& value : data.get_array("zones")) {
-        auto zone = lua_trigger_zone{};
-        value.read(zone);
-        if (const auto added = add(zone); !added) {
-            debugmsg("Dropped a saved trigger zone: %s", added.error());
-        }
-    }
-    for (const JsonObject entry : data.get_array("occupied")) {
-        auto who = character_id{};
-        auto ids = std::vector<std::string>{};
-        entry.read("character", who);
-        entry.read("zones", ids);
-        std::erase_if(ids, [](const auto& id) { return !exists(id); });
-        std::ranges::sort(ids);
-        if (!ids.empty()) { occupied[who] = std::move(ids); }
-    }
-}
-
-auto save(const world& active_world) -> bool {
-    return active_world.write_to_file(
-        save_file,
-        [](std::ostream& stream) {
-            auto jsout = JsonOut(stream);
-            serialize(jsout);
-        },
-        "trigger zones");
-}
-
-auto load(const world& active_world) -> void {
-    reset();
-    active_world.read_from_file(
-        save_file,
-        [](std::istream& stream) {
-            auto jsin = JsonIn(stream);
-            deserialize(jsin);
-        },
-        true);
 }
 
 } // namespace trigger_zones

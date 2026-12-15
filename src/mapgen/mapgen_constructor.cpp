@@ -817,7 +817,7 @@ auto mapgen_constructor::translate(const ter_id& from, const ter_id& to) -> void
 }
 
 auto mapgen_constructor::add_trigger_zone(
-    const std::string& id, const inclusive_rectangle<point_omt_ms>& area) -> void {
+    const trigger_zone_id& id, const inclusive_rectangle<point_omt_ms>& area) -> void {
     for (const auto& offset : all_submap_offsets()) {
         const auto origin = project_to<coords::ms>(offset);
         const auto from = point_sm_ms(

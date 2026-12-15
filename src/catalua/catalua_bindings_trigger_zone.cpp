@@ -50,24 +50,19 @@ auto get_size(const sol::table& opts, const char* const key) -> int {
     return value.as<int>();
 }
 
-auto add_trigger_zone(const sol::table& opts) -> trigger_zones::handle {
-    const auto id = get_string(opts, "id").value_or("");
+auto add_trigger_zone(const sol::table& opts) -> void {
     const auto shape = get_string(opts, "shape").value_or("");
     if (shape != "rect" && shape != "point") {
         throw std::runtime_error("trigger zone: 'shape' must be \"rect\" or \"point\"");
     }
     const auto is_rect = shape == "rect";
-    const auto where = here(opts.get<sol::object>("pos"));
     const auto added = trigger_zones::add({
-        .id = id,
-        .callback_id = get_string(opts, "callback_id").value_or(id),
-        .dimension = where.dimension,
-        .pos = where.pos,
+        .id = trigger_zone_id(get_string(opts, "id").value_or("")),
+        .where = here(opts.get<sol::object>("pos")),
         .width = is_rect ? get_size(opts, "width") : 1,
         .height = is_rect ? get_size(opts, "height") : 1,
     });
     if (!added) { throw std::runtime_error(added.error()); }
-    return {.id = id};
 }
 
 } // namespace
@@ -75,24 +70,13 @@ auto add_trigger_zone(const sol::table& opts) -> trigger_zones::handle {
 auto cata::detail::reg_trigger_zone(sol::state& lua) -> void {
 #define UT_CLASS trigger_zones::handle
     {
-        DOC("An area that runs the callbacks in `game.trigger_zone_functions`. Comes from mapgen "
-            "JSON or from `gapi.add_trigger_zone`. Only names the zone: save the id, not this "
-            "object.");
+        DOC("An area that runs Lua callbacks. Defined in JSON, placed by mapgen or by "
+            "`gapi.add_trigger_zone`. Stands for all places that have a zone with this id.");
         auto ut = luna::new_usertype<UT_CLASS>(lua, luna::no_bases, luna::no_constructor);
 
-        SET_MEMB_RO(id);
-        DOC("True if the zone is defined in mapgen JSON. Such a zone exists at every place that "
-            "the mapgen was used, and cannot be removed from Lua.");
-        luna::set_prop(ut, "is_json", [](const UT_CLASS& zone) -> bool {
-            return trigger_zones::is_json_id(zone.id);
-        });
-        DOC("False after the zone was removed.");
-        luna::set_fx(ut, "exists", [](const UT_CLASS& zone) -> bool {
-            return trigger_zones::exists(zone.id);
-        });
-        DOC("Whether the zone covers a position (TripointAbsMs or TripointBubMs) in the current "
-            "dimension. Returns nil for a zone from JSON if the map at the position is not "
-            "loaded.");
+        luna::set_prop(ut, "id", [](const UT_CLASS& zone) -> std::string { return zone.id.str(); });
+        DOC("Whether a zone with this id covers a position (TripointAbsMs or TripointBubMs) in "
+            "the current dimension. Returns nil if the map at the position is not loaded.");
         luna::set_fx(
             ut, "contains",
             [](const UT_CLASS& zone, const sol::object& pos) -> sol::optional<bool> {
@@ -104,36 +88,37 @@ auto cata::detail::reg_trigger_zone(sol::state& lua) -> void {
 }
 
 auto cata::detail::reg_game_api_trigger_zones(luna::userlib& lib) -> void {
-    DOC("Adds an area that runs the callbacks in `game.trigger_zone_functions`, in the current "
-        "dimension. It is saved with the world. Characters that already stand in it enter it at "
-        "the next check.  ");
-    DOC("Throws an error if a zone with this id exists or if an option is not valid.  ");
+    DOC("Places a trigger zone on the map of the current dimension. It is saved with the map. "
+        "Characters that already stand in it enter it at the next check.  ");
+    DOC("Loads or generates the map there if needed, which can take a moment.  ");
+    DOC("Throws an error if an option is not valid.  ");
     DOC("Options:  ");
-    DOC("* `id` (string)  ");
-    DOC("* `callback_id` (string, optional): Key in `game.trigger_zone_functions`. Defaults to "
-        "`id`. Lets several zones share their callbacks.  ");
+    DOC("* `id` (string): Id of a `trigger_zone` from JSON  ");
     DOC("* `shape` (string): `\"rect\"` or `\"point\"`  ");
     DOC("* `pos` (TripointAbsMs or TripointBubMs): North-west corner  ");
     DOC("* `width`, `height` (int): Only for `\"rect\"`, at least 1  ");
     DOC_PARAMS("opts");
     luna::set_fx(lib, "add_trigger_zone", &add_trigger_zone);
 
-    DOC("Removes a zone that was added with `add_trigger_zone`. Does not run `on_character_exit` "
-        "for the characters in it.  ");
-    DOC("Throws an error if there is no such zone or if it is defined in JSON.");
-    DOC_PARAMS("id");
-    luna::set_fx(lib, "remove_trigger_zone", [](const std::string& id) -> void {
-        const auto removed = trigger_zones::remove(id);
-        if (!removed) { throw std::runtime_error(removed.error()); }
-    });
+    DOC("Removes the zone with this id that covers a position (TripointAbsMs or TripointBubMs) in "
+        "the current dimension. Works for zones from mapgen and from Lua. Zones with the same id "
+        "that touch are one zone. Does not run `on_character_exit` for the characters in it.  ");
+    DOC("Throws an error if there is no such zone.");
+    DOC_PARAMS("id", "pos");
+    luna::set_fx(
+        lib, "remove_trigger_zone", [](const std::string& id, const sol::object& pos) -> void {
+            const auto removed = trigger_zones::remove(trigger_zone_id(id), here(pos));
+            if (!removed) { throw std::runtime_error(removed.error()); }
+        });
 
-    DOC("Returns the zone with this id, or nil. Finds zones from JSON too, even if no map that "
-        "uses them exists yet.");
+    DOC("Returns the zone with this id, or nil if JSON does not define it. The zone does not need "
+        "to be on the map.");
     DOC_PARAMS("id");
     luna::set_fx(
         lib, "get_trigger_zone", [](const std::string& id) -> sol::optional<trigger_zones::handle> {
-            if (!trigger_zones::exists(id)) { return sol::nullopt; }
-            return trigger_zones::handle{.id = id};
+            const auto zone = trigger_zone_id(id);
+            if (!zone.is_valid()) { return sol::nullopt; }
+            return trigger_zones::handle{.id = zone};
         });
 
     DOC("Returns all zones that cover a position (TripointAbsMs or TripointBubMs) in the current "
@@ -142,7 +127,7 @@ auto cata::detail::reg_game_api_trigger_zones(luna::userlib& lib) -> void {
     luna::set_fx(
         lib, "get_trigger_zones_at",
         [](const sol::object& pos) -> std::vector<trigger_zones::handle> {
-            return trigger_zones::ids_at(here(pos)).value_or(std::vector<std::string>{})
+            return trigger_zones::ids_at(here(pos)).value_or(std::vector<trigger_zone_id>{})
                  | std::views::transform([](const auto& id) {
                        return trigger_zones::handle{.id = id};
                    })

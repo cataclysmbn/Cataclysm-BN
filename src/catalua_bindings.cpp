@@ -930,7 +930,7 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     luna::set_fx( lib, "on_construction_complete", []( const sol::table & ) {} );
 
     DOC( "Called after a character entered a trigger zone. A zone that is added around a character is entered at the next check.  " );
-    DOC( "To react to one zone only, set `on_character_enter` in `game.trigger_zone_functions` instead. It gets a table with the same keys and runs after this hook.  " );
+    DOC( "To react to one zone only, set `on_character_enter` in the JSON of the zone instead. That callback gets a table with the same keys and runs after this hook.  " );
     DOC( "The hook receives a table with keys:  " );
     DOC( "* `char` (Character): The avatar or an NPC  " );
     DOC( "* `zone` (TriggerZone)  " );
@@ -939,7 +939,7 @@ void cata::detail::reg_hooks_examples( sol::state &lua )
     luna::set_fx( lib, "on_character_enter_trigger_zone", []( const sol::table & ) {} );
 
     DOC( "Called after a character left a trigger zone. Not called when the zone is removed or the character dies.  " );
-    DOC( "To react to one zone only, set `on_character_exit` in `game.trigger_zone_functions` instead. It gets a table with the same keys and runs after this hook.  " );
+    DOC( "To react to one zone only, set `on_character_exit` in the JSON of the zone instead. That callback gets a table with the same keys and runs after this hook.  " );
     DOC( "The hook receives a table with keys:  " );
     DOC( "* `char` (Character): The avatar or an NPC  " );
     DOC( "* `zone` (TriggerZone)  " );

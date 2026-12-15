@@ -998,6 +998,9 @@ void player::store( JsonOut &json ) const
 
     // "Looks like I picked the wrong week to quit smoking." - Steve McCroskey
     json.member( "addictions", addictions );
+    if( !occupied_trigger_zones.empty() ) {
+        json.member( "occupied_trigger_zones", occupied_trigger_zones );
+    }
     json.member( "followers", follower_ids );
     json.member( "controlling_vehicle", controlling_vehicle );
     json.member( "focus_pool", focus_pool );
@@ -1064,6 +1067,12 @@ void player::load( const JsonObject &data )
     std::erase_if( addictions, []( const addiction & add ) {
         return add.type.is_empty() || !add.type.is_valid();
     } );
+    occupied_trigger_zones.clear();
+    data.read( "occupied_trigger_zones", occupied_trigger_zones );
+    std::erase_if( occupied_trigger_zones, []( const trigger_zone_id & id ) {
+        return !id.is_valid();
+    } );
+    std::ranges::sort( occupied_trigger_zones, {}, &trigger_zone_id::str );
     data.read( "followers", follower_ids );
     data.read( "controlling_vehicle", controlling_vehicle );
     data.read( "focus_pool", focus_pool );

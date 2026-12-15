@@ -627,13 +627,8 @@ doc_gen_func.impl = function()
 ---@class ConstructionFunctionTable
 ---@field on_complete? fun(params: OnConstructionCompleteParams)
 
----@class TriggerZoneFunctionTable
----@field on_character_enter? fun(params: TriggerZoneParams) @runs after a character entered the zone
----@field on_character_exit? fun(params: TriggerZoneParams) @runs after a character left the zone, not when the zone is removed
-
 ---@class TriggerZoneOptions
----@field id string @must not be used by another trigger zone
----@field callback_id? string @key in game.trigger_zone_functions; defaults to id
+---@field id string @id of a trigger_zone from JSON
 ---@field shape "rect"|"point"
 ---@field pos TripointAbsMs|TripointBubMs @north-west corner
 ---@field width? integer @rect only
@@ -657,7 +652,7 @@ doc_gen_func.impl = function()
 ---@field bionic_functions table<string, BionicFunctionTable>
 ---@field mutation_functions table<string, table<string, function>>
 ---@field construction_functions table<string, ConstructionFunctionTable>
----@field trigger_zone_functions table<string, TriggerZoneFunctionTable>
+---@field trigger_zone_functions table<string, fun(params: TriggerZoneParams)>
 ---@field horde_behaviours table<string, function>
 ---@field monster_ai_functions table<string, function>
 ---@field monster_attitude_functions table<string, function>
