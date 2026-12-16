@@ -60,8 +60,6 @@ static const trap_str_id tr_tutorial_13( "tr_tutorial_13" );
 static const trap_str_id tr_tutorial_14( "tr_tutorial_14" );
 static const trap_str_id tr_tutorial_15( "tr_tutorial_15" );
 
-static const mtype_id mon_dummy_tutorial( "mon_dummy_tutorial" );
-static const mtype_id mon_zombie( "mon_zombie" );
 
 namespace io
 {
@@ -189,7 +187,7 @@ void tutorial_game::per_turn()
         }
     }
 
-    if( g->u.primary_weapon().ammo_remaining() > 0 ) {
+    if( g->u.primary_weapon().is_gun() && g->u.primary_weapon().ammo_remaining() > 0 ) {
         add_message( tut_lesson::LESSON_GUN_FIRE );
     }
 
@@ -230,7 +228,7 @@ void tutorial_game::per_turn()
         } else if( here.ter( p ) == t_stairs_down ) {
             add_message( tut_lesson::LESSON_STAIRS );
             break;
-        } else if( here.ter( p ) == ter_id( "t_water_dispenser" ) ) {
+        } else if( here.furn( p ) == furn_id( "f_water_dispenser" ) ) {
             add_message( tut_lesson::LESSON_PICKUP_WATER );
             break;
         } else if( here.tr_at( p ).id == trap_str_id( "tr_bubblewrap" ) ) {
