@@ -61,6 +61,7 @@ class aim_activity_actor : public activity_actor
          * from popping up on the following turn(s).
          */
         std::vector<weak_ptr_fast<Creature>> acceptable_losses;
+        bool keep_last_target = false;
 
         aim_activity_actor();
 
