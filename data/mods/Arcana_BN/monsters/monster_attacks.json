@@ -591,7 +591,7 @@
     "max_damage": 1,
     "min_aoe": 3,
     "max_aoe": 3,
-    "//": "FIXME: if these aren't string values, at this position in the file, it will throw an obscure error."
+    "//": "FIXME: if these aren't string values, at this position in the file, it will throw an obscure error.",
     "min_duration": "300 seconds",
     "max_duration": "600 seconds"
   }
