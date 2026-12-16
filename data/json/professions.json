@@ -990,8 +990,9 @@
     "type": "profession_item_substitutions",
     "item": "sandwich_pbj",
     "sub": [
-      { "present": [ "ANTIFRUIT" ], "absent": [ "ANTIWHEAT" ], "new": [ "sandwich_pbh" ] },
+      { "present": [ "ANTIFRUIT" ], "absent": [ "ANTIWHEAT", "ANTINUT" ], "new": [ "sandwich_pbh" ] },
       { "present": [ "ANTIWHEAT" ], "absent": [ "VEGETARIAN" ], "new": [ { "item": "cracklins", "ratio": 5.625 } ] },
+      { "present": [ "ANTINUT" ], "absent": [ "ANTIWHEAT", "ANTIFRUIT" ], "new": [ "sandwich_jam" ] },
       { "present": [ "ANTIWHEAT", "VEGETARIAN" ], "new": [ "boiled_egg" ] }
     ]
   },
