@@ -208,6 +208,19 @@
     "components": [ [ [ "felt_patch", 18 ] ] ]
   },
   {
+    "result": "kilt_leather",
+    "type": "recipe",
+    "category": "CC_ARMOR",
+    "subcategory": "CSC_ARMOR_LEGS",
+    "skill_used": "tailor",
+    "difficulty": 4,
+    "time": "30 m",
+    "autolearn": true,
+    "book_learn": [ [ "scots_cookbook", 3 ] ],
+    "using": [ [ "sewing_standard", 30 ] ],
+    "components": [ [ [ "leather", 18 ] ] ]
+  },
+  {
     "result": "knee_pads",
     "type": "recipe",
     "category": "CC_ARMOR",
