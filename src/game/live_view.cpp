@@ -1,4 +1,4 @@
-#include "live_view.h"
+#include "game/live_view.h"
 
 #include "color.h"
 #include "cursesdef.h"

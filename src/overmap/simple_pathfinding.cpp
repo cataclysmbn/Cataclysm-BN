@@ -3,9 +3,9 @@
 #include "coordinates.h"
 #include "enums.h"
 #include "hash_utils.h"
-#include "line.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "omdata.h"
-#include "point.h"
 
 #include <functional>
 #include <limits>

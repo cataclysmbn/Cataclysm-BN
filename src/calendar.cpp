@@ -12,7 +12,7 @@
 #include "debug.h"
 #include "options.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 
 /** How much light moon provides per lit-up quarter (Full-moon light is four times this value) */
@@ -614,6 +614,9 @@ const std::vector<std::pair<std::string, time_duration>> time_duration::units = 
         { "days", 1_days },
         { "day", 1_days },
         { "d", 1_days },
+        { "weeks", 7_days },
+        { "week", 7_days },
+        { "w", 7_days },
         // TODO: maybe add seasons?
         // TODO: maybe add years? Those two things depend on season length!
     }

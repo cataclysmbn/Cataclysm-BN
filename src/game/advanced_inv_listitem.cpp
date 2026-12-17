@@ -1,4 +1,4 @@
-#include "advanced_inv_listitem.h"
+#include "game/advanced_inv_listitem.h"
 
 #include "auto_pickup.h"
 #include "item.h"

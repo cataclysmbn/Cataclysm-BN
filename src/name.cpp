@@ -10,7 +10,7 @@
 #include "fstream_utils.h"
 #include "json.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 
 namespace Name

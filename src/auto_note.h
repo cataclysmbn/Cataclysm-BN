@@ -1,7 +1,7 @@
 #pragma once
 
 #include "mapgen/map_extras.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 
 #include <string>
 #include <unordered_map>

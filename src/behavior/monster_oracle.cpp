@@ -1,6 +1,6 @@
-#include "monster_oracle.h"
+#include "behavior/monster_oracle.h"
 
-#include "behavior.h"
+#include "behavior/behavior.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "monster.h"

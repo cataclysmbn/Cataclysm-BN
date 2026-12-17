@@ -1,6 +1,7 @@
 #include "character_turn.h"
 
 #include "action_time_scale.h"
+#include "addiction.h"
 #include "active_tile_data_def.h"
 #include "avatar.h"
 #include "bionics.h"
@@ -16,7 +17,7 @@
 #include "distribution_grid.h"
 #include "enchantments/enchantment.h"
 #include "flag.h"
-#include "flag_trait.h"
+#include "game/flag_trait.h"
 #include "game.h"
 #include "handle_liquid.h"
 #include "item/item_charge.h"
@@ -579,20 +580,19 @@ void Character::process_one_effect( effect &it, bool is_new )
             }
         }
         if( is_new || it.activated( calendar::turn, "HURT", val, reduced, mod ) ) {
-            if( !bp ) {
-                if( val > 5 ) {
-                    add_msg_if_player( _( "Your %s HURTS!" ), body_part_name_accusative( bp_torso ) );
-                } else if( val > 0 ) {
-                    add_msg_if_player( _( "Your %s hurts!" ), body_part_name_accusative( bp_torso ) );
-                }
-                apply_damage( nullptr, bodypart_id( "torso" ), val, true );
+            const auto hurt_bp = bp ? bp.id() : bodypart_id( "torso" );
+            if( val > 5 ) {
+                add_msg_if_player( _( "Your %s HURTS!" ), body_part_name_accusative( hurt_bp ) );
+            } else if( val > 0 ) {
+                add_msg_if_player( _( "Your %s hurts!" ), body_part_name_accusative( hurt_bp ) );
+            }
+            if( val > 0 ) {
+                apply_damage( nullptr, hurt_bp, val, true );
             } else {
-                if( val > 5 ) {
-                    add_msg_if_player( _( "Your %s HURTS!" ), body_part_name_accusative( bp ) );
-                } else if( val > 0 ) {
-                    add_msg_if_player( _( "Your %s hurts!" ), body_part_name_accusative( bp ) );
-                }
-                apply_damage( nullptr, bp.id(), val, true );
+                // Heal for a negative hurt value, up to the maximum HP of the body part.
+                // Reduce pain by half the heal amount, as apply_damage does for a negative value.
+                mod_pain( val / 2 );
+                heal( hurt_bp->main_part, -val );
             }
         }
     }
@@ -611,7 +611,8 @@ void Character::process_one_effect( effect &it, bool is_new )
     // Handle painkillers
     val = get_effect( "PKILL", reduced );
     if( val != 0 ) {
-        mod = it.get_addict_mod( "PKILL", addiction_level( add_type::PKILLER ) );
+        mod = it.get_addict_mod( "PKILL",
+                                 addiction_level( addiction_id_from_legacy( add_type::PKILLER ) ) );
         if( is_new || it.activated( calendar::turn, "PKILL", val, reduced, mod ) ) {
             mod_painkiller( bound_mod_to_vals( get_painkiller(), val, it.get_max_val( "PKILL", reduced ), 0 ) );
         }

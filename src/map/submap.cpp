@@ -6,8 +6,8 @@
 #include "map.h"
 #include "mapbuffer.h"
 #include "mapdata.h"
+#include "math/tileray.h"
 #include "profile.h"
-#include "tileray.h"
 #include "trap.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -520,7 +520,9 @@ auto submap::rebuild_pf_cache(const map& m, const tripoint_bub_sm& grid_pos) -> 
             cur_value |= PF_UPDOWN;
         }
 
-        if (terrain.has_flag(TFLAG_SHARP)) { cur_value |= PF_SHARP; }
+        if (terrain.has_flag(TFLAG_SHARP) || furniture.has_flag(TFLAG_SHARP)) {
+            cur_value |= PF_SHARP;
+        }
 
         pf_special_cache[sp.x()][sp.y()] = cur_value;
     }

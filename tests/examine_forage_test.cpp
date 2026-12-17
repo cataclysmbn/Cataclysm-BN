@@ -1,6 +1,6 @@
 #include "avatar.h"
 #include "calendar.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "catch/catch.hpp"
 #include "coordinates.h"

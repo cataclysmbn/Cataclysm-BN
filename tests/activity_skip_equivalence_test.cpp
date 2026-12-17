@@ -14,8 +14,8 @@
 #include "morale_types.h"
 #include "player_activity.h"
 #include "rng.h"
-#include "string_formatter.h"
 #include "timed_event.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <array>
@@ -361,13 +361,16 @@ TEST_CASE("a submap that loads during a skip window ages once", "[activity][fixe
     const auto generate = mapbuffer_lookup_options{.mode = mapbuffer_lookup_mode::load_or_generate};
     constexpr auto counter = 10'000;
     for (const auto& sm_pos : webs) {
-        REQUIRE(buffer.add_field(
-            project_to<coords::ms>(sm_pos), {.type = fd_web, .intensity = 1, .lookup = generate}));
+        // Add and remove blood on the web tile, as clear_map does with the fields of an earlier
+        // test. field_cache then lists the web tile 2 times, and the web must still age once.
+        const auto tile = project_to<coords::ms>(sm_pos);
+        REQUIRE(buffer.add_field(tile, {.type = fd_blood, .intensity = 1, .lookup = generate}));
+        REQUIRE(buffer.remove_field(tile, fd_blood, generate));
+        REQUIRE(buffer.add_field(tile, {.type = fd_web, .intensity = 1, .lookup = generate}));
         auto rock = item::spawn(itype_id("rock"));
         rock->activate();
         rock->set_counter(counter);
-        REQUIRE(
-            buffer.add_item(project_to<coords::ms>(sm_pos), std::move(rock), generate) == nullptr);
+        REQUIRE(buffer.add_item(tile, std::move(rock), generate) == nullptr);
         buffer.lookup_submap_in_memory(sm_pos)->last_touched = calendar::turn;
     }
     g->u.set_moves(100);
@@ -398,4 +401,35 @@ TEST_CASE("a submap that loads during a skip window ages once", "[activity][fixe
             CHECK(counter - (*rock)->get_counter() == to_turns<int>(simulated));
         }
     }
+}
+
+/// Checks that skip windows run during auto mining.
+/// Auto mining sets an autowalk target on the mined tile. The avatar steps onto it when mining
+/// ends. The test runs 30 minutes of a 2-hour ACT_PICKAXE on the east tile with that target set.
+/// The activity does not finish, so the avatar needs no tool. Expect at most 5 do_turn calls per
+/// 5-minute window. Without skip windows, do_turn runs once per turn: 1800 calls.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10325
+TEST_CASE("auto mining skips time", "[activity][fixed_window]") {
+    const auto skip_options = skip_window_options{};
+    const auto action_scale = override_option("TIME_ACTION_SCALE", "100");
+    setup_wait_scene(wait_scene::field);
+    hold_weather(weather_type_id("clear"), 18_c);
+    auto& u = g->u;
+    const auto rock = u.bub_pos() + tripoint_rel_ms::east();
+    u.set_moves(100);
+    u.assign_activity(activity_id("ACT_PICKAXE"), to_moves<int>(2_hours), 0);
+    u.activity->placement = bub_to_abs(rock);
+    REQUIRE(u.defer_move(rock));
+
+    const auto end = calendar::turn + 30_minutes;
+    auto calls = 0;
+    while (u.activity && *u.activity && calendar::turn < end) {
+        ++calls;
+        REQUIRE_FALSE(g->do_turn());
+    }
+    REQUIRE(calendar::turn == end);
+    REQUIRE(u.has_destination());
+    const auto windows =
+        to_turns<int>(30_minutes) / to_turns<int>(activity_time_cadence::fixed_window());
+    CHECK(calls <= windows * 5);
 }

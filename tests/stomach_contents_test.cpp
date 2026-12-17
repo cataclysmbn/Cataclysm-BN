@@ -3,13 +3,13 @@
 #include "catch/catch.hpp"
 #include "game.h"
 #include "item.h"
+#include "item/stomach.h"
 #include "player.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
-#include "stomach.h"
-#include "string_formatter.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/string_formatter.h"
 
 #include <cstdio>
 #include <memory>

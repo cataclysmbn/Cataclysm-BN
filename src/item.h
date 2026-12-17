@@ -1,23 +1,24 @@
 #pragma once
 
 #include "calendar.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "coordinates.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "data_vars.h"
-#include "detached_ptr.h"
+#include "utils/detached_ptr.h"
 #include "dimension_info.h"
 #include "enums.h"
 #include "flat_set.h"
 #include "game_object.h"
 #include "gun_mode.h"
 #include "io_tags.h"
+#include "iuse.h" // use_function
 #include "item_contents.h"
-#include "kill_tracker.h"
+#include "event/kill_tracker.h"
 #include "location_vector.h"
 #include "overmap/overmapbuffer.h"
 #include "pimpl.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 #include "type_id.h"
 #include "units.h"
 #include "value_ptr.h"
@@ -675,8 +676,8 @@ class item : public location_visitable<item>, public game_object<item>
          * character against a monster.
          */
         /*@{*/
-        double effective_dps( const player &guy, const monster &mon ) const;
-        double effective_dps( const player &guy, const monster &mon, const attack_statblock &attack ) const;
+        double effective_dps( const player &you, const monster &mon ) const;
+        double effective_dps( const player &you, const monster &mon, const attack_statblock &attack ) const;
         /*@}*/
         /**
          * calculate effective dps against a stock set of monsters.  by default, assume g->u
@@ -685,19 +686,19 @@ class item : public location_visitable<item>, public game_object<item>
          * for_calc - include monsters intended for evaluation purposes
          * for_display and for_calc are inclusive
                */
-        std::map<std::string, double> dps( bool for_display, bool for_calc, const player &guy,
+        std::map<std::string, double> dps( bool for_display, bool for_calc, const player &you,
                                            const attack_statblock &attack ) const;
         std::map<std::string, double> dps( bool for_display, bool for_calc,
                                            const attack_statblock &attack ) const;
         /** return the average dps of the weapon against evaluation monsters */
-        double average_dps( const player &guy, const attack_statblock &attack ) const;
+        double average_dps( const player &you, const attack_statblock &attack ) const;
 
         double ideal_ranged_dps( const Character &who, std::optional<gun_mode> &mode ) const;
 
         /**
          * Whether the character needs both hands to wield this item.
          */
-        bool is_two_handed( const Character &guy ) const;
+        bool is_two_handed( const Character &you ) const;
 
         /** Is this item an effective melee weapon for the given damage type? */
         bool is_melee( damage_type dt ) const;
@@ -721,7 +722,7 @@ class item : public location_visitable<item>, public game_object<item>
          * Accounts for character's abilities and installed gun mods.
          * Guaranteed to be at least 1
          */
-        int reach_range( const Character &guy ) const;
+        int reach_range( const Character &you ) const;
 
         /**
          * Sets item charges.
@@ -1534,7 +1535,7 @@ class item : public location_visitable<item>, public game_object<item>
          */
         void on_map_placement( const tripoint_abs_ms &abs_pos );
 
-        std::vector<trait_id> mutations_from_wearing( const Character &guy ) const;
+        std::vector<trait_id> mutations_from_wearing( const Character &you ) const;
 
         /**
          * Name of the item type (not the item), with proper plural.
@@ -2250,6 +2251,11 @@ class item : public location_visitable<item>, public game_object<item>
          */
         bool has_use() const;
         /**
+         * Returns use methods injected by flags present on this item (or its mods)
+         * but not on the item type itself, as declared via the flag's "use_method" field.
+         */
+        auto get_flag_injected_use_methods() const -> std::map<std::string, use_function>;
+        /**
          * Returns the pointer to use_function with name use_name assigned to the type of
          * this item or any of its contents. Checks contents recursively.
          * Returns nullptr if not found.
@@ -2404,7 +2410,7 @@ class item : public location_visitable<item>, public game_object<item>
         void set_cached_tool_selections( const std::vector<comp_selection<tool_comp>> &selections );
         const std::vector<comp_selection<tool_comp>> &get_cached_tool_selections() const;
 
-        std::optional<dimension_info> pocket_dim;
+        cata::value_ptr<dimension_info> pocket_dim;
 
         bool add_enchantment( const enchantment_id &ench );
         bool add_enchantment( const enchantment &ench );
@@ -2605,6 +2611,7 @@ class item : public location_visitable<item>, public game_object<item>
         int frequency = 0;         // Radio frequency
         snippet_id snip_id = snippet_id::NULL_ID(); // Associated dynamic text snippet id.
         int irradiation = 0;       // Tracks radiation dosage.
+        int turns_active = 0;      // Turns toward the next charge of a turns_per_charge tool.
 
         int mission_id = -1;       // Refers to a mission in game's master list
         int player_id = -1;        // Only give a mission to the right player!
@@ -2679,7 +2686,7 @@ bool item_ptr_compare_by_charges( const item *left, const item *right );
  */
 inline bool is_crafting_component( const item &component )
 {
-    return ( component.allow_crafting_component() || component.count_by_charges() );
+    return component.allow_crafting_component();
 }
 
 

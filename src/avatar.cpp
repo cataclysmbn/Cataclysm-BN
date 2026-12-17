@@ -1,13 +1,13 @@
 #include "avatar.h"
 
 #include "action.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_effects.h"
@@ -17,12 +17,13 @@
 #include "character_stat.h"
 #include "color.h"
 #include "debug.h"
-#include "digital_media.h"
+#include "item/digital_media.h"
+#include "item/vitamin.h"
 #include "diary.h"
 #include "effect.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "faction.h"
 #include "flag.h"
 #include "game.h"
@@ -35,7 +36,7 @@
 #include "item_factory.h"
 #include "itype.h"
 #include "iuse.h"
-#include "kill_tracker.h"
+#include "event/kill_tracker.h"
 #include "locations.h"
 #include "magic/magic_teleporter_list.h"
 #include "make_static.h"
@@ -44,7 +45,7 @@
 #include "map_memory.h"
 #include "martialarts.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "monster.h"
 #include "morale.h"
 #include "morale_types.h"
@@ -59,9 +60,9 @@
 #include "ret_val.h"
 #include "rng.h"
 #include "skill.h"
-#include "stomach.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
@@ -152,6 +153,8 @@ void avatar::control_npc( npc &np )
     // Avatar's activity would transfer to NPC and reference invalid items/state
     cancel_activity();
     np.cancel_activity();
+    // Release the grab. grab_type and grab_point stay in the avatar object when the body changes.
+    grab( OBJECT_NONE );
     if( !shadow_npc ) {
         shadow_npc = std::make_unique<npc>();
         shadow_npc->op_of_u.trust = 10;
@@ -161,6 +164,7 @@ void avatar::control_npc( npc &np )
     const auto controlled_npc_pos = np.abs_pos();
     const auto previous_avatar_pos = abs_pos();
     const bool avatar_was_dead = Character::is_dead_state();
+    const auto previous_avatar_id = getID();
     npc tmp;
     std::string save_id = get_save_id();
     // move avatar character data into shadow npc
@@ -172,15 +176,49 @@ void avatar::control_npc( npc &np )
     // move shadow npc character data into avatar
     swap_character( *shadow_npc, tmp );
     set_save_id( save_id );
-    // Swappy the thirst and kcal so swapping is not infinite food with no food
+    // Keep the follower list with the controller
+    std::swap( follower_ids, np.follower_ids );
+    // np now has the persona fields of the shadow npc. Reset its update time and dimension.
+    np.last_updated = calendar::turn;
+    np.set_dimension( get_dimension() );
+    // Move the needs with the controller, so that swapping bodies gives no free food or rest
     if( get_option<bool>( "NO_NPC_FOOD" ) ) {
-        // You're stomachs become one thing :)
-        stomach = np.stomach;
+        // The controller keeps its stomach contents
+        std::swap( stomach, np.stomach );
         set_thirst( np.get_thirst( ) );
         set_stored_kcal( np.get_stored_kcal() );
-        // NPCs can't whine about a lack of food or water after you leave their body
+        set_fatigue( np.get_fatigue() );
+        set_sleep_deprivation( np.get_sleep_deprivation() );
+        // Move only VITAMIN levels. Leave toxins and counters in the body.
+        // With NO_VITAMINS, vitamin_get returns 0. Do not move the levels then, or both bodies get 0.
+        // NPCs do not update vitamin effects, so remove the effects from the NPC body here.
+        const auto move_vitamins = !get_option<bool>( "NO_VITAMINS" );
+        for( const auto &v : vitamin::all() ) {
+            if( move_vitamins && v.type() == vitamin_type::VITAMIN ) {
+                vitamin_set( v.id, np.vitamin_get( v.id ) );
+                np.vitamin_set( v.id, 0 );
+                np.remove_effect( v.deficiency() );
+                np.remove_effect( v.excess() );
+            }
+        }
+        // NPCs can't whine about a lack of food, water or sleep after you leave their body
         np.set_stored_kcal( np.max_stored_kcal() - 100 );
         np.set_thirst( 0 );
+        np.set_fatigue( 0 );
+        np.set_sleep_deprivation( 0 );
+    }
+    for( auto *rider : std::array<Character *, 2> { this, &np } ) {
+        if( rider->mounted_creature ) {
+            rider->mounted_creature->mounted_player = rider;
+        }
+    }
+    // Missions stay in the avatar lists. Give them the id of the new body.
+    for( auto *missions : { &active_missions, &completed_missions, &failed_missions } ) {
+        for( auto *miss : *missions ) {
+            if( miss->get_assigned_player_id() == previous_avatar_id ) {
+                miss->set_assigned_player_id( getID() );
+            }
+        }
     }
     for( auto &pr : np.get_body() ) {
         pr.second.set_location( new wield_item_location( &np ) );
@@ -1584,10 +1622,8 @@ bool avatar::invoke_item( item *used, const tripoint_bub_ms &pt )
 {
     std::map<std::string, use_function> use_methods;
     use_methods.insert( used->type->use_methods.begin(), used->type->use_methods.end() );
-    // Make sure the flag is that of the mod, not of the item being used :P
-    if( used->has_flag( flag_ADD_UPS_TOGGLE ) && !used->type->has_flag( flag_ADD_UPS_TOGGLE ) ) {
-        use_methods["TOGGLE_UPS_CHARGING"] = item_controller->usage_from_string( "TOGGLE_UPS_CHARGING" );
-    }
+    const auto flag_injected = used->get_flag_injected_use_methods();
+    use_methods.insert( flag_injected.begin(), flag_injected.end() );
     if( use_methods.empty() ) {
         return false;
     } else if( use_methods.size() == 1 ) {

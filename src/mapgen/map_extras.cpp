@@ -5,39 +5,35 @@
 #include "auto_note.h"
 #include "calendar.h"
 #include "cata_utility.h"
-#include "cellular_automata.h"
 #include "character_id.h"
 #include "coordinates.h"
 #include "debug.h"
-#include "enum_conversions.h"
 #include "enums.h"
 #include "fungal_effects.h"
 #include "game.h"
 #include "game_constants.h"
-#include "generic_factory.h"
 #include "int_id.h"
 #include "item.h"
 #include "item_group.h"
 #include "json.h"
-#include "line.h"
 #include "map/field_type.h"
 #include "map/mapdata.h"
 #include "map/submap_fields.h"
 #include "map_iterator.h"
 #include "mapgen.h"
+#include "mapgen/cellular_automata.h"
 #include "mapgen_async.h"
 #include "mapgen_constructor.h"
 #include "mapgen_functions.h"
 #include "mapgendata.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "mongroup.h"
 #include "options.h"
 #include "overmap/overmapbuffer_registry.h"
-#include "point.h"
 #include "point_float.h"
 #include "regional_settings.h"
 #include "rng.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "text_snippets.h"
 #include "thread_pool.h"
 #include "translations.h"
@@ -46,6 +42,10 @@
 #include "type_id_implement.h"
 #include "ui.h"
 #include "units.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_group.h"
@@ -181,7 +181,7 @@ template <> auto enum_to_string<map_extra_method>(map_extra_method data) -> std:
 
 namespace {
 
-generic_factory<map_extra> extras("map extra");
+generic_factory<map_extra> extras("Map extras", "map_extra");
 
 } // namespace
 
@@ -2379,10 +2379,10 @@ static auto mx_mayhem(mapgen_constructor& m, const tripoint_abs_omt& /*abs_offse
             m.spawn_item({16, 16}, itype_wheel, 1, 0, calendar::start_of_cataclysm, 4);
             m.spawn_item({16, 16}, itype_wrench);
 
-            if (one_in(2)) { // Unknown people killed and robbed the poor guy
+            if (one_in(2)) { // Unknown people killed and robbed the poor soul
                 m.put_items_from_loc(item_group_id("everyday_corpse"), {16, 15});
                 m.spawn_item({21, 15}, itype_id("shot_hull"));
-            } else { // Wolves charged to the poor guy...
+            } else { // Wolves charged to the poor soul...
                 m.add_corpse({16, 15});
                 m.add_splatter_trail(fd_gibs_flesh, {16, 13}, {16, 16});
                 m.add_field({15, 15}, fd_gibs_flesh, rng(1, 3));
@@ -2849,14 +2849,7 @@ void apply_function(
 
 auto all_functions() -> FunctionMap { return builtin_functions; }
 
-void load(const JsonObject& jo, const std::string& src) { extras.load(jo, src); }
-
-void check_consistency() { extras.check(); }
-
-void reset() {
-    extras.reset();
-    all_function_names.clear();
-}
+void reset() { all_function_names.clear(); }
 
 void debug_spawn_test() {
     uilist mx_menu;
@@ -2940,10 +2933,11 @@ void map_extra::check() const {
                          id.str());
                 break;
             }
-            MapExtras::all_function_names.push_back(generator_id);
+            MapExtras::all_function_names.push_back(id.str());
             break;
         }
         case map_extra_method::mapgen: {
+            MapExtras::all_function_names.push_back(id.str());
             break;
         }
         case map_extra_method::update_mapgen: {
@@ -2953,7 +2947,7 @@ void map_extra::check() const {
                          generator_id, id.str());
                 break;
             }
-            MapExtras::all_function_names.push_back(generator_id);
+            MapExtras::all_function_names.push_back(id.str());
             break;
         }
         case map_extra_method::null:

@@ -422,7 +422,7 @@
     "symbol": "#",
     "color": "light_gray",
     "use_action": { "type": "deploy_furn", "furn_type": "f_chair_folding" },
-    "flags": [ "FRAGILE_MELEE" ]
+    "flags": [ "FRAGILE_MELEE", "DESTROY_ON_DECHARGE" ]
   },
   {
     "id": "metal_charcoal_kiln",
@@ -433,7 +433,8 @@
     "description": "A huge metal kiln with a door cut in to allow easy loading and unloading of char materials. When deployed, it can process up to 200L of bone or wood into charcoal.",
     "price": "250 USD",
     "price_postapoc": "5 USD",
-    "use_action": { "type": "deploy_furn", "furn_type": "f_kiln_metal_empty" }
+    "use_action": { "type": "deploy_furn", "furn_type": "f_kiln_metal_empty" },
+    "extend": { "flags": [ "DESTROY_ON_DECHARGE" ] }
   },
   {
     "id": "delivery_drone_item",

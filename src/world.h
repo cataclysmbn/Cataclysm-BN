@@ -72,6 +72,8 @@ struct WORLDINFO {
         std::vector<mod_id> active_mod_order;
 
         WORLDINFO();
+        /// Use the saved name without drawing a random name during world discovery.
+        explicit WORLDINFO( const std::string &name );
         void COPY_WORLD( const WORLDINFO *world_to_copy );
 
         bool save_exists( const save_t &name ) const;
@@ -219,5 +221,6 @@ class world
         sqlite3 *save_db = nullptr;
         std::string last_save_id = "";
         sqlite3 *get_player_db();
+        auto write_to_player_db( const std::string &path, file_write_fn writer ) -> void;
 };
 

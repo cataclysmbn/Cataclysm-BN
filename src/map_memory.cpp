@@ -6,7 +6,7 @@
 #include "fstream_utils.h"
 #include "game.h"
 #include "game_constants.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "translations.h"
 #include "world.h"

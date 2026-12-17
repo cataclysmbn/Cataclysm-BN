@@ -1,5 +1,4 @@
 #include "ballistics.h"
-#include "bodypart.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
@@ -7,6 +6,7 @@
 #include "creature.h"
 #include "dispersion.h"
 #include "fstream_utils.h"
+#include "game/bodypart.h"
 #include "game_constants.h"
 #include "inventory.h"
 #include "item.h"

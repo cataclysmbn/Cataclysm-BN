@@ -287,7 +287,8 @@
         "using": [ [ "soldering_standard", 5 ], [ "vehicle_repair_electronics", 1 ] ]
       }
     },
-    "flags": [ "AISLE", "BOARDABLE", "AISLE_LIGHT", "ENABLED_DRAINS_EPOWER", "SHOCK_RESISTANT" ]
+    "size": "10 L",
+    "flags": [ "AISLE", "BOARDABLE", "CARGO", "AISLE_LIGHT", "ENABLED_DRAINS_EPOWER", "SHOCK_RESISTANT" ]
   },
   {
     "id": "lit_aisle_vertical",

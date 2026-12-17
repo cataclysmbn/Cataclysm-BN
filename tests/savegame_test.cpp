@@ -6,15 +6,23 @@
 #include "filesystem.h"
 #include "game.h"
 #include "game_constants.h"
+#include "json.h"
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/mapbuffer_registry.h"
+#include "npc.h"
 #include "recipe.h"
 #include "state_helpers.h"
+#include "trap.h"
+#include "type_id.h"
 #include "world.h"
 #include "worldfactory.h"
 
 #include <filesystem>
+#include <istream>
+#include <iterator>
+#include <ostream>
+#include <regex>
 #include <sstream>
 #include <string>
 
@@ -109,4 +117,54 @@ TEST_CASE("manual combat mode is serialized in save data", "[save]") {
     g->serialize(save_data);
 
     CHECK(save_data.str().find(R"("manual_combat_mode": true)") != std::string::npos);
+}
+
+/// Checks that a save drops known ledges and keeps other known traps.
+/// A ledge is always visible, so each known ledge only makes the save file bigger.
+/// The NPC knows a ledge at (60, 60, 0) and a bear trap at (61, 60, 0).
+/// After a save and a load it must know only the bear trap and still see the ledge.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3033
+TEST_CASE("drops known ledges when a save loads", "[save][trap]") {
+    clear_all_state();
+    const auto ledge_pos = tripoint_bub_ms(60, 60, 0);
+    const auto beartrap_pos = tripoint_bub_ms(61, 60, 0);
+    npc saved;
+    saved.add_known_trap(ledge_pos, tr_ledge.obj());
+    saved.add_known_trap(beartrap_pos, tr_beartrap.obj());
+    auto out = std::ostringstream();
+    auto jsout = JsonOut(out);
+    saved.serialize(jsout);
+
+    auto in = std::istringstream(out.str());
+    auto jsin = JsonIn(in);
+    npc loaded;
+    loaded.deserialize(jsin);
+
+    CHECK_FALSE(loaded.knows_trap(ledge_pos));
+    CHECK(loaded.knows_trap(beartrap_pos));
+    CHECK(tr_ledge.obj().can_see(ledge_pos, loaded));
+}
+
+/// A dimension reset counts a map reroll, so that the dimension generates with other seeds. The
+/// reset saves the game before it deletes the dimension data. Resets a dimension with data on disk
+/// and expects the reroll count in the saved master file, so that a game that stops without
+/// another save keeps it.
+TEST_CASE("saves_the_map_reroll_of_a_dimension_reset", "[save][dimension]") {
+    clear_all_state();
+    const auto dim = std::string("test_saved_reroll");
+    auto* const world = g->get_active_world();
+    REQUIRE(world != nullptr);
+    REQUIRE(world->write_map_omt(dim, tripoint_abs_omt(8, 8, 0), [](std::ostream& out) {
+        out << "[]";
+    }));
+    const auto rerolls = g->get_map_rerolls();
+    REQUIRE(g->reset_dimension(dimension_id(dim)));
+    REQUIRE(g->get_map_rerolls() == rerolls + 1);
+    auto master = std::string{};
+    REQUIRE(world->read_from_file(SAVE_MASTER, [&](std::istream& in) {
+        master.assign(std::istreambuf_iterator<char>(in), {});
+    }));
+    auto saved = std::smatch{};
+    REQUIRE(std::regex_search(master, saved, std::regex(R"re("map_rerolls": *(\d+))re")));
+    CHECK(std::stoi(saved[1]) == rerolls + 1);
 }

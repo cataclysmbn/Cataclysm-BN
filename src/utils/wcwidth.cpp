@@ -1,4 +1,4 @@
-#include "wcwidth.h"
+#include "utils/wcwidth.h"
 
 /*
  * This is an implementation of wcwidth() and wcswidth() (defined in

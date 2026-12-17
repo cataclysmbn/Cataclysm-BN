@@ -135,6 +135,12 @@ struct trap {
             return always_invisible;
         }
         /**
+         * Public getter for private \ref funnel_radius_mm
+         */
+        int get_funnel_radius_mm() const {
+            return funnel_radius_mm;
+        }
+        /**
          * How easy it is to spot the trap. Smaller values means it's easier to spot.
          */
         int get_visibility() const {
@@ -249,11 +255,6 @@ struct trap {
          * Those functions are used by the @ref DynamicDataLoader, see there.
          */
         /**
-         * Loads the trap and adds it to the trapmap, and the traplist.
-         * @throw JsonError if the json is invalid as usual.
-         */
-        static void load_trap( const JsonObject &jo, const std::string &src );
-        /**
          * Releases the loaded trap objects in trapmap and traplist.
          */
         static void reset();
@@ -262,11 +263,8 @@ struct trap {
          * It also sets the trap ids of the terrain types that have build-in traps.
          * Must be called after all traps have been loaded.
          */
-        static void finalize();
-        /**
-         * Checks internal consistency (reference to other things like item ids etc.)
-         */
-        static void check_consistency();
+        static void finalize_all();
+        void finalize();
         void check() const;
 
         const std::map<trap_id, std::unique_ptr<lua_itrap_actor>> &get_itrap_callbacks();

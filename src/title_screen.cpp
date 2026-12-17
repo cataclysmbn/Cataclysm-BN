@@ -11,9 +11,9 @@
 #include "filesystem.h"
 #include "language.h"
 #include "mod_manager.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 
 namespace

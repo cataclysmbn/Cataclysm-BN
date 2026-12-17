@@ -1,8 +1,8 @@
 #pragma once
 
-#include "bodypart.h"
 #include "calendar.h"
 #include "coordinates.h"
+#include "game/bodypart.h"
 #include "game_constants.h"
 #include "options_helpers.h"
 #include "type_id.h"
@@ -77,3 +77,8 @@ auto wait_through_activity(const time_duration& duration)
 
 /// Places a locked safe east of the avatar and starts ACT_CRACKING on it for @p duration.
 auto start_cracking(const time_duration& duration) -> void;
+
+/// Places rock west of the avatar and starts ACT_PICKAXE on it for twice @p duration, with an
+/// autowalk target on the rock, as auto mining does. The activity outlasts @p duration, so the
+/// avatar needs no tool.
+auto start_auto_mining(const time_duration& duration) -> void;

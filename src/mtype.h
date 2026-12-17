@@ -1,11 +1,11 @@
 #pragma once
 
-#include "behavior.h"
+#include "behavior/behavior.h"
 #include "calendar.h"
 #include "catalua_type_operators.h"
 #include "color.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "enum_bitset.h"
 #include "enums.h"
 #include "map/legacy_pathfinding.h"
@@ -541,6 +541,7 @@ struct mtype {
 
         // Historically located in monstergenerator.cpp
         void load( const JsonObject &jo, const std::string &src );
+        void finalize();
         LUA_TYPE_OPS( mtype, id );
 };
 

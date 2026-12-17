@@ -1,4 +1,4 @@
-#include "mission.h" // IWYU pragma: associated
+#include "game/mission.h" // IWYU pragma: associated
 
 #include <memory>
 

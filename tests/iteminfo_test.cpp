@@ -3,7 +3,7 @@
 #include "catch/catch.hpp"
 #include "game.h"
 #include "item.h"
-#include "iteminfo_query.h"
+#include "item/iteminfo_query.h"
 #include "itype.h"
 #include "options_helpers.h"
 #include "player_helpers.h"
@@ -810,6 +810,30 @@ TEST_CASE("nutrients in food", "[item][iteminfo][food]") {
             "Quench: <color_c_yellow>0</color>\n"
             "Vitamins (RDA): Calcium (9%), Vitamin A (9%), and Vitamin B12 (11%)\n");
     }
+}
+
+/// Checks the calories in the crafting preview of a TEST sandwich.
+/// The player has test_bread_light (84 kcal), test_bread_heavy (152 kcal) and test_spread.
+/// The recipe takes either bread, so compute_nutrient_range gives a range with min < max.
+/// The info must show "<min>-<max>".
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/5415
+TEST_CASE("shows the calorie range in a recipe preview", "[item][iteminfo][food]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    const auto rec = recipe_id("test_sandwich");
+    you.learn_recipe(&rec.obj());
+    you.i_add(item::spawn("test_bread_light", calendar::turn, 20));
+    you.i_add(item::spawn("test_bread_heavy", calendar::turn, 20));
+    you.i_add(item::spawn("test_spread", calendar::turn, 20));
+    auto& sandwich = *item::spawn_temporary("test_sandwich");
+    sandwich.set_var("recipe_exemplar", rec.str());
+
+    const auto range = you.compute_nutrient_range(sandwich, rec);
+    REQUIRE(range.first.kcal < range.second.kcal);
+    test_info_contains(
+        sandwich, q_vec({iteminfo_parts::FOOD_NUTRITION}),
+        "<color_c_yellow>" + std::to_string(range.first.kcal) + "</color>-<color_c_yellow>"
+            + std::to_string(range.second.kcal) + "</color>");
 }
 
 TEST_CASE("healthy modifier in food", "[item][iteminfo][food]") {

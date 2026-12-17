@@ -1,6 +1,6 @@
 #include "visitable.h"
 
-#include "active_item_cache.h"
+#include "item/active_item_cache.h"
 #include "bionics.h"
 #include "character.h"
 #include "debug.h"
@@ -17,7 +17,7 @@
 #include "mutation.h"
 #include "pimpl.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 #include "units.h"
 #include "value_ptr.h"

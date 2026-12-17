@@ -1,4 +1,4 @@
-#include "photo_morale.h"
+#include "game/photo_morale.h"
 
 #include "calendar.h"
 #include "character.h"

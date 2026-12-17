@@ -2,12 +2,12 @@
 
 #include "action_time_scale.h"
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cata_utility.h"
 #include "catalua.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_icallback_actor.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "coordinates.h"
@@ -17,8 +17,8 @@
 #include "debug.h"
 #include "effect.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "explosion.h"
 #include "flag.h"
 #include "flat_set.h"
@@ -31,7 +31,7 @@
 #include "item_factory.h"
 #include "item_group.h"
 #include "itype.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "make_static.h"
 #include "map/field_type.h"
@@ -44,12 +44,13 @@
 #include "mattack_common.h"
 #include "melee.h"
 #include "messages.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "mod_manager.h"
 #include "mondeath.h"
 #include "mondefense.h"
-#include "monfaction.h"
+#include "game/monfaction.h"
 #include "mongroup.h"
+#include "monster_evolution/monster_evolution.h"
 #include "morale_types.h"
 #include "mtype.h"
 #include "mutation.h"
@@ -64,14 +65,14 @@
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "weather/weather.h"
 
 #include <algorithm>
@@ -147,6 +148,8 @@ static const efftype_id effect_has_bag( "has_bag" );
 static const efftype_id effect_heavysnare( "heavysnare" );
 static const efftype_id effect_hit_by_player( "hit_by_player" );
 static const efftype_id effect_in_pit( "in_pit" );
+static const auto effect_leashed = efftype_id( "leashed" );
+static const auto effect_led_by_leash = efftype_id( "led_by_leash" );
 static const efftype_id effect_lightsnare( "lightsnare" );
 static const efftype_id effect_migo_atmosphere( "migo_atmosphere" );
 static const efftype_id effect_mon_feeding( "mon_feeding" );
@@ -452,6 +455,7 @@ monster::monster( const monster &source ) : Creature( source ),
 {
     wander_pos = source.wander_pos;
     wandf = source.wandf;
+    spawn_order = source.spawn_order;
     mounted_player = source.mounted_player;
     mounted_player_id = source.mounted_player_id;
     dragged_foe_id = source.dragged_foe_id;
@@ -609,6 +613,21 @@ void monster::allow_upgrade()
     upgrade_time = 0;
 }
 
+void monster::set_upgrade_time( const int day )
+{
+    upgrade_time = std::max( day, -1 );
+    // Roll now: the roll in try_upgrade counts from the cataclysm, to let new monsters catch up.
+    if( day < 0 && type->upgrades && ( type->half_life || type->age_grow ) ) {
+        const auto days = next_upgrade_time();
+        upgrade_time = days < 0 ? -1 : monster_evolution::upgrade_day( *type ) + days;
+    }
+}
+
+void monster::set_upgrades_enabled( const bool enabled )
+{
+    upgrades = enabled && type->upgrades && ( type->half_life || type->age_grow );
+}
+
 // This will disable upgrades in case max iters have been reached.
 // Checking for return value of -1 is necessary.
 int monster::next_upgrade_time()
@@ -645,11 +664,14 @@ int monster::next_upgrade_time()
 
 void monster::try_upgrade( bool pin_time )
 {
-    if( !can_upgrade() ) {
+    if( !can_upgrade() || is_upgrading ) {
         return;
     }
+    const auto upgrading = restore_on_out_of_scope<bool>( is_upgrading );
+    is_upgrading = true;
 
-    const int current_day = to_days<int>( calendar::turn - calendar::turn_zero );
+    // Follows `type`, which changes with each upgrade.
+    const auto current_day = [&]() { return monster_evolution::upgrade_day( *type ); };
     //This should only occur when a monster is created or upgraded to a new form
     if( upgrade_time < 0 ) {
         upgrade_time = next_upgrade_time();
@@ -658,7 +680,7 @@ void monster::try_upgrade( bool pin_time )
         }
         if( pin_time || type->age_grow > 0 ) {
             // offset by today, always true for growing creatures
-            upgrade_time += current_day;
+            upgrade_time += current_day();
         } else {
             // offset by starting season
             // TODO: revisit this and make it simpler
@@ -679,22 +701,28 @@ void monster::try_upgrade( bool pin_time )
             effective_upgrade_time = ( upgrade_time - original_grow_time ) + accelerated_grow_time;
         }
 
-        if( effective_upgrade_time > current_day ) {
+        if( effective_upgrade_time > current_day() ) {
             // not yet
             return;
         }
 
-        if( type->upgrade_into ) {
-            //If we upgrade into a blacklisted monster, treat it as though we are non-upgradeable
-            if( MonsterGroupManager::monster_is_blacklisted( type->upgrade_into ) ) {
+        //If we upgrade into a blacklisted monster, treat it as though we are non-upgradeable
+        if( type->upgrade_into && MonsterGroupManager::monster_is_blacklisted( type->upgrade_into ) ) {
+            return;
+        }
+        const mtype_id new_type = type->upgrade_into ? type->upgrade_into
+                                  : MonsterGroupManager::GetRandomMonsterFromGroup( type->upgrade_group );
+        if( new_type ) {
+            const auto target = monster_evolution::run_try_evolve_hooks( *this, new_type );
+            // A denied upgrade stays due, so it is tried again later.
+            if( !target || is_dead_state() ||
+                ( *target != new_type && MonsterGroupManager::monster_is_blacklisted( *target ) ) ) {
                 return;
             }
-            poly( type->upgrade_into );
-        } else {
-            const mtype_id &new_type = MonsterGroupManager::GetRandomMonsterFromGroup( type->upgrade_group );
-            if( new_type ) {
-                poly( new_type );
-            }
+            const auto day_before = current_day();
+            poly( *target );
+            // The new type can use the other clock, so move the due date to it.
+            upgrade_time += current_day() - day_before;
         }
 
         if( !upgrades ) {
@@ -1496,7 +1524,9 @@ std::string monster::extended_description() const
 
         ss += string_format( _( "Upgrade Time: %1$d (turns left: %2$d) %3$s" ),
                              upgrade_time,
-                             to_turns<int>( time_duration::from_days( upgrade_time ) - current_time ),
+                             to_turns<int>( time_duration::from_days( upgrade_time ) - current_time -
+                                            ( type->age_grow > 0 ? 0_turns
+                                              : time_duration::from_days( monster_evolution::day_offset() ) ) ),
                              can_upgrade() ? "" : _( "<color_red>(can't upgrade)</color>" ) ) + "\n";
 
         if( baby_timer.has_value() ) {
@@ -1658,6 +1688,10 @@ int monster::sight_range( const int light_level ) const
     if( !can_see() || effect_cache[VISION_IMPAIRED] ||
         ( is_underwater() && !swims() && !has_flag( MF_AQUATIC ) && !digging() ) ) {
         return 1;
+    }
+    // The nemesis always finds the player, so it sees across the whole reality bubble.
+    if( is_nemesis() ) {
+        return g_max_view_distance;
     }
     static const int default_daylight = default_daylight_level();
     if( light_level == 0 ) {
@@ -2925,6 +2959,8 @@ bool monster::move_effects( bool )
             }
         } else if( immediate_break ) {
             remove_effect( effect_tied );
+            remove_effect( effect_leashed );
+            remove_effect( effect_led_by_leash );
             if( tied_item ) {
                 if( u_see_me ) {
                     add_msg( _( "The %s easily slips out of its bonds." ), name() );
@@ -2951,6 +2987,8 @@ bool monster::move_effects( bool )
                 }
             }
             remove_effect( effect_tied );
+            remove_effect( effect_leashed );
+            remove_effect( effect_led_by_leash );
         }
         return false;
     }
@@ -4745,20 +4783,28 @@ void monster::hear_sound( const sound_event &source, const short heard_vol, cons
     int target_y = source.origin.y() + rng( -max_error, max_error );
     // Allowing for z level error would cause consistant issues with monsters trying to path into solid rock.
 
-    // A goodhearing monster will follow a heard_sound of 100dB for 26 turns (10 + 16).
-    // We take in mdB, 100ths of a decibel and divide by 1000 to get our follow for turn value.
-    // If we are reinforcing a sound source, we will follow said sound for an additional 30 turns.
-    const short wander_turns = std::ceil( ( heard_vol * 0.001 ) + ( goodhearing ? 16 : 4 ) ) +
-                               ( reinforce_source ? 30 : 0 );
+    // Follow turns after arrival: heard dB / 10 + 4, or + 16 with GOODHEARING (26 at 100 dB).
+    // heard_vol unit: mdB (1/100 dB), so heard_vol * 0.001 = dB / 10.
+    // Add 30 turns for a reinforced source.
+    const auto urge = static_cast<int>( std::ceil( ( heard_vol * 0.001 ) +
+                                        ( goodhearing ? 16 : 4 ) ) ) +
+                      ( reinforce_source ? 30 : 0 );
+    // Compare turns left after arrival, to keep a louder near sound over a quieter far one.
+    const auto follow = [&]( const tripoint_bub_ms & dest ) {
+        if( urge > wandf - rl_dist( bub_pos(), wander_pos ) ) {
+            wander_pos = dest;
+            wandf = rl_dist( bub_pos(), dest ) + urge;
+        }
+    };
 
     process_trigger( mon_trigger::SOUND, ( heard_vol * 0.001 ) );
     if( morale >= 0 && anger >= 10  && !afraid_of_source ) {
 
-        wander_to( tripoint_bub_ms( target_x, target_y, source.origin.z() ), wander_turns );
+        follow( tripoint_bub_ms( target_x, target_y, source.origin.z() ) );
     } else if( morale < 0 || afraid_of_source ) {
         // Monsters afraid of sound should not go towards sound
-        wander_to( tripoint_bub_ms( 2 * bub_pos().x() - target_x, 2 * bub_pos().y() - target_y,
-                                    2 * bub_pos().z() - source.origin.z() ), wander_turns );
+        follow( tripoint_bub_ms( 2 * bub_pos().x() - target_x, 2 * bub_pos().y() - target_y,
+                                 2 * bub_pos().z() - source.origin.z() ) );
     }
 }
 
@@ -4811,6 +4857,34 @@ void monster::on_load()
     } );
 }
 
+namespace
+{
+
+/// Hazards this monster refuses to step on, derived the same way
+/// `monster::will_move_to()` gates single steps (monmove.cpp). Route planning
+/// uses this so paths lead around such tiles instead of through them: a path
+/// through a refused tile would be rejected step by step, leaving the monster
+/// stalled in front of the hazard.
+struct hazard_avoidance {
+    bool sharp = false;
+    bool traps = false;
+};
+
+auto hazard_avoidance_for( const monster &mon ) -> hazard_avoidance
+{
+    const bool avoids_danger = mon.has_flag( MF_AVOID_DANGER_1 ) ||
+                               mon.has_flag( MF_AVOID_DANGER_2 );
+    // Mirrors the sharp-terrain check in will_move_to(): the flag, no tiny or
+    // flying immunity, and not while attacking the player.
+    const bool sharp = avoids_danger && mon.type->size != creature_size::tiny &&
+                       !mon.flies() && mon.attitude( &g->u ) != MATT_ATTACK;
+    // Mirrors the trap check in will_move_to(): MF_AVOID_DANGER_2 plus sight.
+    const bool traps = mon.has_flag( MF_AVOID_DANGER_2 ) && mon.has_flag( MF_SEES );
+    return hazard_avoidance{ .sharp = sharp, .traps = traps };
+}
+
+} // namespace
+
 const pathfinding_settings &monster::get_legacy_pathfinding_settings() const
 {
     return !effect_cache[PATHFINDING_OVERRIDE] ?
@@ -4819,12 +4893,38 @@ const pathfinding_settings &monster::get_legacy_pathfinding_settings() const
 
 }
 
+auto monster::get_legacy_pathfinding_settings_avoiding_hazards() const -> pathfinding_settings
+{
+    auto settings = get_legacy_pathfinding_settings();
+    const auto hazards = hazard_avoidance_for( *this );
+    settings.avoid_sharp = settings.avoid_sharp || hazards.sharp;
+    settings.avoid_traps = settings.avoid_traps || hazards.traps;
+    settings.can_fly = flies();
+    return settings;
+}
+
 std::pair<PathfindingSettings, RouteSettings> monster::get_pathfinding_pair()
 const
 {
-    return !effect_cache[PATHFINDING_OVERRIDE] ?
-           std::make_pair( type->path_settings, type->route_settings ) :
-           std::make_pair( type->path_settings_buffed, type->route_settings_buffed );
+    auto result = !effect_cache[PATHFINDING_OVERRIDE] ?
+                  std::make_pair( type->path_settings, type->route_settings ) :
+                  std::make_pair( type->path_settings_buffed, type->route_settings_buffed );
+    const auto hazards = hazard_avoidance_for( *this );
+    if( hazards.sharp ) {
+        result.first.sharp_terrain_cost = INFINITY;
+    }
+    if( hazards.traps ) {
+        result.first.trap_cost = INFINITY;
+    }
+    // will_move_to() still lets a monster step off a hazard, so its own tile must stay routable
+    const auto &here = g->m;
+    const auto on_sharp = std::isinf( result.first.sharp_terrain_cost ) &&
+                          here.has_flag( TFLAG_SHARP, bub_pos() );
+    const auto on_trap = std::isinf( result.first.trap_cost ) && !here.tr_at( bub_pos() ).is_benign();
+    if( on_sharp || on_trap ) {
+        result.first.hazard_exempt_tile = abs_pos();
+    }
+    return result;
 
 }
 

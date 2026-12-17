@@ -1,11 +1,11 @@
 #include "catalua_bindings_ids_common.h"
 
 #include "flag.h"
-#include "flag_trait.h"
+#include "game/flag_trait.h"
 #include "martialarts.h"
-#include "material.h"
-#include "mission.h"
-#include "monfaction.h"
+#include "item/material.h"
+#include "game/mission.h"
+#include "game/monfaction.h"
 #include "morale_types.h"
 #include "mtype.h"
 

@@ -1,12 +1,13 @@
-#include "construction_group.h"
+#include "craft/construction_group.h"
 
-#include "generic_factory.h"
 #include "json.h"
 #include "type_id_implement.h"
+#include "utils/generic_factory.h"
 
 namespace {
 
-generic_factory<construction_group> all_construction_groups("construction groups");
+generic_factory<construction_group> all_construction_groups(
+    "construction groups", "construction_group");
 
 } // namespace
 
@@ -19,12 +20,6 @@ void construction_group::load(const JsonObject& jo, const std::string&) {
 auto construction_group::name() const -> std::string { return _name.translated(); }
 
 auto construction_group::count() -> size_t { return all_construction_groups.size(); }
-
-void construction_groups::load(const JsonObject& jo, const std::string& src) {
-    all_construction_groups.load(jo, src);
-}
-
-void construction_groups::reset() { all_construction_groups.reset(); }
 
 auto construction_groups::get_all() -> const std::vector<construction_group>& {
     return all_construction_groups.get_all();

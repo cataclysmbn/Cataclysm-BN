@@ -17,9 +17,9 @@
 #include "color.h"
 #include "debug.h"
 #include "enums.h"
-#include "line.h"
-#include "point.h"
-#include "string_formatter.h"
+#include "math/line.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "units.h"
 

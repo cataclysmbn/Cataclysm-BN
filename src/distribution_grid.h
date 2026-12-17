@@ -4,7 +4,7 @@
 #include "coordinates.h"
 #include "map/submap_load_manager.h"
 #include "memory_fast.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 
 #include <array>
@@ -71,6 +71,10 @@ class distribution_grid
         int get_resource_capacity() const;
         const std::vector<tripoint_abs_ms> &get_contents() const {
             return flat_contents;
+        }
+        /// Map buffer that holds this grid's submaps.
+        auto get_mapbuffer() const -> mapbuffer & { // *NOPAD*
+            return mb;
         }
         /// Calculate total power generation (W) and consumption (W) in the grid,
         /// including any grids linked via grid_link_tile portals.

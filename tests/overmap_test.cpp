@@ -370,9 +370,46 @@ TEST_CASE("Exactly one endgame lab finale is generated in 0,0 overmap", "[overma
     do_lab_finale_test();
 }
 
-TEST_CASE("Brute force default batch generation to check for RNG bugs", "[.][overmap][slow]") {
+/// Generates the 3x3 overmaps around 0,0 in rings, as a map item does, three times. Checks that
+/// every run gives the same ground terrain and the same unique specials. The workers that
+/// generate the overmaps finish in another order on each run.
+TEST_CASE("generates_the_same_overmaps_on_every_run", "[overmap][slow]") {
     clear_all_state();
-    for (auto i = 0; i < 3; ++i) { do_lab_finale_test(); }
+    const auto rings = std::vector<std::vector<point_abs_om>>{
+        {{0, 0}},
+        {{1, 0}, {0, 1}, {-1, 0}, {0, -1}},
+        {{1, 1}, {-1, 1}, {-1, -1}, {1, -1}},
+    };
+    struct generated {
+        std::vector<oter_id> terrain;
+        std::vector<bool> uniques;
+    };
+    const auto generate = [&] {
+        ACTIVE_OVERMAP_BUFFER.clear();
+        std::ranges::for_each(rings, [](const auto& ring) {
+            ACTIVE_OVERMAP_BUFFER.generate(ring);
+        });
+        auto terrain = std::vector<oter_id>{};
+        for (const auto& ring : rings) {
+            for (const auto& loc : ring) {
+                const auto& om = *ACTIVE_OVERMAP_BUFFER.get_existing(loc);
+                for (auto x = 0; x < OMAPX; ++x) {
+                    for (auto y = 0; y < OMAPY; ++y) { terrain.push_back(om.ter({x, y, 0})); }
+                }
+            }
+        }
+        auto uniques = std::vector<bool>{};
+        for (const auto& special : overmap_specials::get_all()) {
+            uniques.push_back(ACTIVE_OVERMAP_BUFFER.contains_unique_special(special.id));
+        }
+        return generated{.terrain = terrain, .uniques = uniques};
+    };
+    const auto first = generate();
+    for (auto run = 1; run < 3; ++run) {
+        const auto again = generate();
+        CHECK(again.terrain == first.terrain);
+        CHECK(again.uniques == first.uniques);
+    }
 }
 
 TEST_CASE("is_ot_match", "[overmap][terrain]") {
@@ -476,6 +513,47 @@ TEST_CASE("mutable_overmap_placement", "[overmap][slow]") {
         }
 
         CHECK(successes > num_trials_per_overmap / 2);
+    }
+}
+
+/// Checks that `overmap_origin` limits where `place_special` puts a special.
+/// `place_special( id, center, 0, 3 )` tries the tiles 1 or 2 OMT away from `center`, so the
+/// test fills that 5x5 square with field first. Far from the origin, placement fails. Near it,
+/// the special lands only on origin tiles: [10, 20] for an exact origin, x 30-32 and y 40-41
+/// for a range. The test uses overmap (5, 5): other tests generate submaps on overmap (0, 0),
+/// and `place_special` skips tiles that have submaps.
+TEST_CASE("overmap_special_origin_restricts_placement", "[overmap]") {
+    clear_all_state();
+    const auto om_pos = point_abs_om(5, 5);
+    auto& om = ACTIVE_OVERMAP_BUFFER.get(om_pos);
+    const auto square = [](const tripoint_om_omt& center) {
+        return tripoint_range<
+            tripoint_om_omt>(center - point_rel_omt(2, 2), center + point_rel_omt(2, 2));
+    };
+    const auto place_near = [&](const overmap_special_id& id, const tripoint_om_omt& center) {
+        for (const auto& p : square(center)) { om.ter_set(p, oter_id("field")); }
+        return ACTIVE_OVERMAP_BUFFER.place_special(id, project_combine(om_pos, center), 0, 3);
+    };
+
+    SECTION("exact origin") {
+        const auto id = overmap_special_id("test_exact_origin");
+        CHECK_FALSE(place_near(id, tripoint_om_omt(60, 60, 0)));
+        CHECK(place_near(id, tripoint_om_omt(12, 20, 0)));
+        CHECK(om.check_overmap_special_type(id, tripoint_om_omt(10, 20, 0)));
+    }
+    SECTION("origin range") {
+        const auto id = overmap_special_id("test_origin_range");
+        const auto center = tripoint_om_omt(34, 40, 0);
+        CHECK_FALSE(place_near(id, tripoint_om_omt(60, 60, 0)));
+        CHECK(place_near(id, center));
+        for (const auto& p : square(center)) {
+            if (om.check_overmap_special_type(id, p)) {
+                CHECK(p.x() >= 30);
+                CHECK(p.x() <= 32);
+                CHECK(p.y() >= 40);
+                CHECK(p.y() <= 41);
+            }
+        }
     }
 }
 
@@ -771,4 +849,22 @@ TEST_CASE("generates_slope_up_below_anthill_without_saved_joins", "[overmap][map
     om.ter_set(entrance + tripoint_above, oter_id(surface));
     om.ter_set(entrance, oter_id(tunnel));
     CHECK(generates_slope_up(om, entrance));
+}
+
+/// Checks that silo levels above the ground get no map extras.
+/// The upper silo levels are mostly open air, so the player saw map extras (such as corpses) in
+/// midair. The ground level must keep the rural extras. Every level above it must have an empty
+/// "extras" group.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/2268
+TEST_CASE("spawns_no_map_extras_on_silo_upper_levels", "[overmap]") {
+    for (const auto* id : {"2silos", "farm_1_silo", "2farm_6"}) {
+        CAPTURE(id);
+        CHECK_FALSE(oter_str_id(std::string(id) + "_north")->get_extras().empty());
+    }
+    for (const auto* id :
+         {"2silos_1", "2silos_2", "2silos_roof", "farm_1_silo_1", "farm_1_silo_2",
+          "farm_1_silo_roof", "2farm_6_1", "2farm_6_2", "2farm_6_3"}) {
+        CAPTURE(id);
+        CHECK(oter_str_id(std::string(id) + "_north")->get_extras().empty());
+    }
 }

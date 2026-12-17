@@ -1,4 +1,4 @@
-#include "gamemode.h"
+#include "game/gamemode.h"
 
 #include "debug.h"
 #include "gamemode_defense.h"

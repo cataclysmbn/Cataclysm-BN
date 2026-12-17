@@ -1,7 +1,7 @@
-#include "catalua_mapgen.h"
+#include "catalua/catalua_mapgen.h"
 
 #include "catalua.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "game.h"
 #include "init.h"
 #include "mapgen/mapgen_constructor.h"

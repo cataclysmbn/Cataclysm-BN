@@ -4,9 +4,9 @@
 #include "fstream_utils.h"
 #include "game.h"
 #include "mod_manager.h"
-#include "path_info.h"
-#include "string_formatter.h"
 #include "utils/json_files.h"
+#include "utils/path_info.h"
+#include "utils/string_formatter.h"
 #include "world.h"
 
 #include <sstream>

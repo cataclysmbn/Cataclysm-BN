@@ -11,14 +11,14 @@
 #include <vector>
 #include <string>
 
-#include "sdl_geometry.h"
+#include "sdl/sdl_geometry.h"
 #include "color.h"
 #include "color_loader.h"
 #include "debug.h"
-#include "font_loader.h"
-#include "point.h"
+#include "sdl/font_loader.h"
+#include "math/point.h"
 #include "hash_utils.h"
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 
 using palette_array = std::array<SDL_Color, color_loader<SDL_Color>::COLOR_NAMES_COUNT>;
 

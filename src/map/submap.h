@@ -1,6 +1,5 @@
 #pragma once
 
-#include "active_item_cache.h"
 #include "active_tile_data.h"
 #include "calendar.h"
 #include "computer.h"
@@ -8,9 +7,10 @@
 #include "field.h"
 #include "game_constants.h"
 #include "item.h"
+#include "item/active_item_cache.h"
 #include "legacy_pathfinding.h"
+#include "math/point.h"
 #include "monster.h"
-#include "point.h"
 #include "sounds.h"
 #include "type_id.h"
 #include "utils/poly_serialized.h"
@@ -22,6 +22,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -104,6 +105,13 @@ public:
     auto set_position(const tripoint_abs_sm& position) -> void;
 
     auto get_trap(const point_sm_ms& p) const -> trap_id { return trp[p.x()][p.y()]; }
+
+    auto get_ter_view() const -> std::span<const ter_id, 144> {
+        return std::span<const ter_id, 144>(&ter[0][0], 144);
+    }
+    auto get_trap_view() const -> std::span<const trap_id, 144> {
+        return std::span<const trap_id, 144>(&trp[0][0], 144);
+    }
 
     /// The effective trap at a tile: a terrain-attached trap (ter_t::trap) takes
     /// precedence over a standalone trap in the trp array. Mirrors map::tr_at().

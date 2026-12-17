@@ -15,7 +15,7 @@
 #    include "cursesdef.h"
 #    include "cursesport.h"
 #    include "debug.h"
-#    include "dynamic_atlas.h"
+#    include "sdl/dynamic_atlas.h"
 #    include "enchantments/enchantment_vision.h"
 #    include "filesystem.h"
 #    include "flag.h"
@@ -29,7 +29,7 @@
 #    include "item_factory.h"
 #    include "itype.h"
 #    include "json.h"
-#    include "line.h"
+#    include "math/line.h"
 #    include "make_static.h"
 #    include "map/field.h"
 #    include "map/field_type.h"
@@ -47,26 +47,28 @@
 #    include "npc.h"
 #    include "options.h"
 #    include "output.h"
-#    include "overlay_ordering.h"
+#    include "sdl/overlay_ordering.h"
 #    include "overmap/omdata.h"
 #    include "overmap/overmap.h"
 #    include "overmap/overmap_location.h"
 #    include "overmap/overmapbuffer.h"
-#    include "path_info.h"
+#    include "utils/path_info.h"
 #    include "pixel_minimap.h"
 #    include "player.h"
 #    include "profile.h"
 #    include "rect_range.h"
 #    include "scent_map.h"
+#    include "utils/sprite_override.h"
+#    include "sdl/temperature_heatmap.h"
 #    include "sdl_utils.h"
-#    include "sdl_wrappers.h"
+#    include "sdl/sdl_wrappers.h"
 #    include "sdltiles.h"
 #    include "sounds.h"
-#    include "string_formatter.h"
-#    include "string_id.h"
-#    include "string_utils.h"
+#    include "utils/string_formatter.h"
+#    include "utils/string_id.h"
+#    include "utils/string_utils.h"
 #    include "thread_pool.h"
-#    include "tileray.h"
+#    include "math/tileray.h"
 #    include "tileset_loading.h"
 #    include "translations.h"
 #    include "trap.h"
@@ -1600,7 +1602,6 @@ texture_result tileset::get_or_default( const int sprite_index,
         SDL_FillSurfaceRect( st_surf, &st_sub_rect,
                              SDL_MapRGBA( SDL_GetPixelFormatDetails( st_surf->format ),
                                           nullptr, 255, 0, 255, 255 ) );
-        tileset_atlas->readback_load();
         const auto copy_sprite = [&]( const texture & tex, SDL_Rect dst ) {
             const auto [found, sheet_surf, src] = tileset_atlas->readback_find( tex );
             if( found && sheet_surf != nullptr ) {
@@ -1756,17 +1757,7 @@ std::tuple<bool, SDL_Surface *, SDL_Rect> tileset::get_sprite_surface( int sprit
         return std::make_tuple( false, nullptr, SDL_Rect{} );
     }
 
-    // Note: Caller must ensure readback_load() has been called on the atlas
-    // before calling this function. This is done once per character in
-    // draw_entity_with_overlays to avoid repeated GPU->CPU transfers.
     return tileset_atlas->readback_find( tex_it->second.tex );
-}
-
-void tileset::ensure_readback_loaded() const
-{
-    if( tileset_atlas ) {
-        tileset_atlas->readback_load();
-    }
 }
 
 size_t tileset::register_warp_surface( SDL_Surface_Ptr surface, const point offset,
@@ -2384,7 +2375,6 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
     ts.tileset_id = tileset_id;
 #if defined(DYNAMIC_ATLAS)
     ts.tileset_atlas->end_batch();
-    ts.tileset_atlas->readback_load();
 #endif
 }
 
@@ -3509,30 +3499,20 @@ void cata_tiles::draw( point dest, const tripoint_bub_ms &center, int width, int
 
                 // Add temperature value to the overlay_strings list for every visible tile when displaying temperature
                 if( g->display_overlay_state( ACTION_DISPLAY_TEMPERATURE ) && !invis ) {
-                    const auto temp = get_weather().get_temperature( tripoint_abs_omt{temp_x, temp_y, center.z()} );
-                    short color;
-                    const short bold = 8;
-                    if( temp > 40_c ) {
-                        color = catacurses::red;
-                    } else if( temp > 25_c ) {
-                        color = catacurses::yellow + bold;
-                    } else if( temp > 10_c ) {
-                        color = catacurses::green + bold;
-                    } else if( temp > 0_c ) {
-                        color = catacurses::white + bold;
-                    } else if( temp > -10_c ) {
-                        color = catacurses::cyan + bold;
-                    } else {
-                        color = catacurses::blue + bold;
-                    }
+                    const auto tile_pos = point_bub_ms( temp_x, temp_y );
+                    const auto temp = get_weather().get_temperature( map_local_to_abs( here,
+                                      tripoint_bub_ms( tile_pos, center.z() ) ) );
+                    auto block_color = temperature_heatmap_color( temp );
+                    block_color.a = 100;
+                    color_blocks.first = SDL_BLENDMODE_BLEND;
+                    color_blocks.second.emplace( player_to_screen( tile_pos ), block_color );
                     const auto display_option = get_option<std::string>( "USE_CELSIUS" );
                     const int temp_value = display_option == "kelvin" ? units::to_kelvins( temp )
                                            : display_option == "fahrenheit" ? units::to_fahrenheit( temp )
                                            : units::to_celsius( temp );
 
-                    overlay_strings.emplace( player_to_screen( point_bub_ms( temp_x, temp_y ) ) + point( tile_width / 2,
-                                             0 ),
-                                             formatted_text( std::to_string( temp_value ), color,
+                    overlay_strings.emplace( player_to_screen( tile_pos ) + point( tile_width / 2, 0 ),
+                                             formatted_text( std::to_string( temp_value ), catacurses::white + 8,
                                                      direction::NORTH ) );
                 }
 
@@ -4847,8 +4827,8 @@ bool cata_tiles::draw_from_id_string(
             }
             // NPC
             if( found_id.starts_with( "npc_" ) ) {
-                if( npc *const guy = g->critter_at<npc>( tripoint_bub_ms( pos ) ) ) {
-                    seed = guy->getID().get_value();
+                if( npc *const npc_ = g->critter_at<npc>( tripoint_bub_ms( pos ) ) ) {
+                    seed = npc_->getID().get_value();
                     break;
                 }
             }
@@ -6208,7 +6188,13 @@ bool cata_tiles::draw_critter_at( const tripoint_bub_ms &p, lit_level ll, int &h
                         }
                     }
 
-                    const auto [bgCol, fgCol] = get_monster_color( *m, get_map(), p );
+                    auto [bgCol, fgCol] = get_monster_color( *m, get_map(), p );
+                    if( const auto sprite_id = sprite_override_tile( *m ) ) {
+                        chosen_id = *sprite_id;
+                        // The colors of this monster do not belong on another sprite.
+                        bgCol = {};
+                        fgCol = {};
+                    }
 
                     const tile_search_params tile { chosen_id, ent_category, ent_subcategory, subtile, rot_facing };
                     result = draw_from_id_string(
@@ -6500,10 +6486,32 @@ std::tuple<SDL_Surface_Ptr, point> cata_tiles::build_composite_uv_modifier( cons
     return build_composite_uv_modifier( ch, width, height, {} );
 }
 
+auto cata_tiles::sprite_override_tile( const Creature &critter ) const -> std::optional<std::string>
+{
+    const auto sprite_id = critter.get_value( sprite_override_key );
+    if( sprite_id.empty() ) {
+        return std::nullopt;
+    }
+    auto found = find_tile_looks_like( sprite_id, C_MONSTER );
+    if( !found ) {
+        return std::nullopt;
+    }
+    // A seasonal variant is found by its base name only, so return that.
+    return without_season_suffix( found->id() );
+}
+
 void cata_tiles::draw_entity_with_overlays( const Character &ch, const tripoint_bub_ms &p,
         lit_level ll,
         int &height_3d, const bool as_independent_entity )
 {
+    // A sprite override replaces the body, clothes and weapon, on the map and on the overmap.
+    // Character previews keep the real look.
+    if( const auto sprite_id = as_independent_entity ? std::nullopt : sprite_override_tile( ch ) ) {
+        const tile_search_params tile { *sprite_id, C_MONSTER, empty_string, corner, ch.facing == FD_LEFT ? 4 : 0 };
+        draw_from_id_string( tile, p, std::nullopt, std::nullopt, ll, false, 0, false, height_3d );
+        return;
+    }
+
     std::string ent_name;
 
     if( ch.is_npc() ) {
@@ -6533,8 +6541,6 @@ void cata_tiles::draw_entity_with_overlays( const Character &ch, const tripoint_
 
     if( use_state_modifiers ) {
 #if defined(DYNAMIC_ATLAS)
-        tileset_ptr->ensure_readback_loaded();
-
         // Check if any groups apply to the base sprite
         bool any_base_groups = false;
         for( bool applies : base_signature ) {

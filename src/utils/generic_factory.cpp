@@ -1,4 +1,4 @@
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 
 auto one_char_symbol_reader(const JsonObject& jo, const std::string& member_name, int& sym, bool)
     -> bool {

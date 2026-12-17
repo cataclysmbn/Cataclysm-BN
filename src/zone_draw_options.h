@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "coordinates.h"
-#include "point.h"
+#include "math/point.h"
 
 /// Options for rendering zone previews and overlays.
 struct zone_draw_options {

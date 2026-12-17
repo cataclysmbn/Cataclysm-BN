@@ -6,7 +6,7 @@
 #include "json.h"
 #include "type_id.h"
 #include "type_id_implement.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 
 const flag_id flag_NULL = flag_id( "null" ); // intentionally invalid flag
 
@@ -397,7 +397,7 @@ const flag_id flag_TEMPORARY_ITEM( "TEMPORARY_ITEM" );
 
 namespace
 {
-generic_factory<json_flag> json_flags_all( "json_flags" );
+generic_factory<json_flag> json_flags_all( "Flags", "json_flag" );
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( json_flag, json_flags_all );
@@ -421,30 +421,18 @@ void json_flag::load( const JsonObject &jo, const std::string & )
     optional( jo, was_loaded, "conflicts", conflicts_ );
     optional( jo, was_loaded, "inherit", inherit_, true );
     optional( jo, was_loaded, "craft_inherit", craft_inherit_, false );
+    optional( jo, was_loaded, "disassemble_inherit", disassemble_inherit_, false );
+    optional( jo, was_loaded, "blocks_crafting", blocks_craft_, false );
     optional( jo, was_loaded, "requires_flag", requires_flag_ );
     optional( jo, was_loaded, "taste_mod", taste_mod_ );
     optional( jo, was_loaded, "restriction", restriction_ );
     optional( jo, was_loaded, "tag", tag_ );
+    optional( jo, was_loaded, "use_method", use_method_ );
     optional( jo, was_loaded, "dynamic_color", tag_color_, c_light_gray );
 
     // FIXME: most flags have a "context" field that isn't used for anything
     // Test for it here to avoid errors about unvisited members
     jo.get_member( "context" );
-}
-
-void json_flag::check_consistency()
-{
-    json_flags_all.check();
-}
-
-void json_flag::reset()
-{
-    json_flags_all.reset();
-}
-
-void json_flag::load_all( const JsonObject &jo, const std::string &src )
-{
-    json_flags_all.load( jo, src );
 }
 
 void json_flag::check() const
@@ -455,11 +443,6 @@ void json_flag::check() const
                       conflicting );
         }
     }
-}
-
-void json_flag::finalize_all()
-{
-    json_flags_all.finalize();
 }
 
 bool json_flag::is_ready()

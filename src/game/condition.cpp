@@ -1,34 +1,35 @@
-#include "condition.h"
+#include "game/condition.h"
 
 #include "auto_pickup.h"
 #include "avatar.h"
 #include "calendar.h"
 #include "character.h"
+#include "craft/recipe_groups.h"
 #include "debug.h"
 #include "dialogue.h"
-#include "enum_conversions.h"
 #include "game.h"
+#include "game/mission.h"
 #include "item.h"
 #include "item_category.h"
 #include "json.h"
-#include "line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
-#include "mission.h"
+#include "math/line.h"
+#include "math/point.h"
 #include "npc.h"
 #include "overmap/overmap.h"
 #include "overmap/overmapbuffer.h"
 #include "pimpl.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
-#include "recipe_groups.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/enum_conversions.h"
+#include "utils/string_id.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 
+#include <algorithm>
 #include <climits>
 #include <cstddef>
 #include <functional>
@@ -250,10 +251,13 @@ void conditional_t<T>::set_has_item_category(
     condition = [category_id, count, is_npc](const T& d) {
         player* actor = d.alpha;
         if (is_npc) { actor = dynamic_cast<player*>(d.beta); }
+        // A filled container takes the category of its contents. Count the contents only.
         const auto items_with = actor->items_with([category_id](const item& it) {
-            return it.get_category().get_id() == category_id;
+            return !(it.is_container() && !it.contents.empty())
+                && it.get_category().get_id() == category_id;
         });
-        return items_with.size() >= count;
+        const auto add_count = [](int sum, const item* it) { return sum + it->count(); };
+        return std::ranges::fold_left(items_with, 0, add_count) >= static_cast<int>(count);
     };
 }
 
@@ -311,7 +315,9 @@ void conditional_t<T>::set_at_om_location(
         const tripoint_abs_omt omt_pos = actor->abs_omt_pos();
         const oter_id& omt_ref = get_overmapbuffer(actor->get_dimension()).ter(omt_pos);
 
-        return omt_ref == oter_id(oter_no_dir(oter_id(location)));
+        // Match "pond_swamp" and "pond_swamp_north" on the tile "pond_swamp_north", and "road" on
+        // "road_ns".
+        return omt_ref.id().str() == location || omt_ref->get_type_id().str() == location;
     };
 }
 
@@ -366,10 +372,10 @@ void conditional_t<T>::set_compare_var(
 template <class T> void conditional_t<T>::set_npc_role_nearby(const JsonObject& jo) {
     const std::string& role = jo.get_string("npc_role_nearby");
     condition = [role](const T& d) {
-        const std::vector<npc*> available = g->get_npcs_if([&](const npc& guy) {
-            return d.alpha->bub_pos().z() == guy.bub_pos().z()
-                && guy.companion_mission_role_id == role
-                && (rl_dist(d.alpha->bub_pos(), guy.bub_pos()) <= 48);
+        const std::vector<npc*> available = g->get_npcs_if([&](const npc& npc_) {
+            return d.alpha->bub_pos().z() == npc_.bub_pos().z()
+                && npc_.companion_mission_role_id == role
+                && (rl_dist(d.alpha->bub_pos(), npc_.bub_pos()) <= 48);
         });
         return !available.empty();
     };

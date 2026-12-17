@@ -1,14 +1,14 @@
 #include "fungal_effects.h"
 
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "creature.h"
 #include "debug.h"
 #include "enums.h"
 #include "game.h"
 #include "item.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "map/field_type.h"
 #include "map/map.h"
 #include "map/mapdata.h"
@@ -17,11 +17,13 @@
 #include "monster.h"
 #include "mtype.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
+#include "vehicle/veh_type.h"
+#include "vehicle/vpart_position.h"
 
 #include <algorithm>
 #include <memory>
@@ -80,6 +82,11 @@ void fungal_effects::fungalize( const tripoint_bub_ms &p, Creature *origin, doub
     } else if( gm.u.bub_pos() == p && gm.u.get_effect_int( effect_fungus ) < 3 ) {
         // TODO: Make this accept NPCs when they understand fungals
         player &pl = gm.u;
+        // Keep spores out of an NBC sealed vehicle, like spore fields.
+        if( const auto vp = m.veh_at( p ); pl.in_vehicle && vp &&
+            vp->part_with_feature( VPFLAG_NOFIELDS, true ) ) {
+            return;
+        }
         ///\EFFECT_DEX increases chance of knocking fungal spores away with your TAIL_CATTLE
         ///\EFFECT_MELEE increases chance of knocking fungal sports away with your TAIL_CATTLE
         if( pl.has_trait( trait_TAIL_CATTLE ) &&

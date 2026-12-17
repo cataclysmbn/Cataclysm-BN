@@ -9,13 +9,20 @@
     "price": "100 USD",
     "material": [ "wood" ],
     "weapon_category": [ "QUARTERSTAVES" ],
-    "flags": [ "SHEATH_SPEAR", "ALWAYS_TWOHAND", "FRAGILE_MELEE", "MAGIC_FOCUS" ],
+    "flags": [ "SHEATH_SPEAR", "ALWAYS_TWOHAND", "FRAGILE_MELEE", "MAGIC_FOCUS", "REACH_ATTACK" ],
     "relic_data": { "passive_effects": [ { "conditions": [ "WIELD" ], "values": [ { "value": "MANA_CAP", "multiply": 0.25 } ] } ] },
     "weight": "1400 g",
     "volume": "3 L",
     "category": "weapons",
-    "to_hit": 3,
-    "bashing": 17
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 17 } ] } },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 9 } ] }
+      }
+    ]
   },
   {
     "id": "magi_staff_lesser",
@@ -27,13 +34,20 @@
     "description": "A beautifully carved staff, made of enchanted wood and mithril.  It faintly glows with magic when you cast spells, but it is not a sturdy melee weapon.",
     "price": "400 USD",
     "material": "wood",
-    "flags": [ "SHEATH_SPEAR", "ALWAYS_TWOHAND", "FRAGILE_MELEE", "MAGIC_FOCUS" ],
+    "flags": [ "SHEATH_SPEAR", "ALWAYS_TWOHAND", "FRAGILE_MELEE", "MAGIC_FOCUS", "REACH_ATTACK" ],
     "relic_data": { "passive_effects": [ { "conditions": [ "WIELD" ], "values": [ { "value": "MANA_CAP", "multiply": 0.5 } ] } ] },
     "weight": "1400 g",
     "volume": "3 L",
-    "bashing": 19,
     "category": "weapons",
-    "to_hit": 3
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 19 } ] } },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 8 } ] }
+      }
+    ]
   },
   {
     "id": "magi_staff_greater",
@@ -46,13 +60,20 @@
     "price": "10 kUSD",
     "material": [ "wood", "mithril_metal" ],
     "weapon_category": [ "QUARTERSTAVES" ],
-    "flags": [ "SHEATH_SPEAR", "ALWAYS_TWOHAND", "FRAGILE_MELEE", "MAGIC_FOCUS" ],
+    "flags": [ "SHEATH_SPEAR", "ALWAYS_TWOHAND", "FRAGILE_MELEE", "MAGIC_FOCUS", "REACH_ATTACK" ],
     "relic_data": { "passive_effects": [ { "conditions": [ "WIELD" ], "values": [ { "value": "MANA_CAP", "multiply": 1.25 } ] } ] },
     "weight": "1400 g",
     "volume": "3 L",
     "category": "weapons",
-    "to_hit": 3,
-    "bashing": 21
+    "attacks": [
+      { "id": "BASH_NEAR", "to_hit": 3, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 21 } ] } },
+      {
+        "id": "BASH_REACH",
+        "to_hit": 1,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 9 } ] }
+      }
+    ]
   },
   {
     "id": "wizard_hat",

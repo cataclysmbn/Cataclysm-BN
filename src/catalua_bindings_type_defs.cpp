@@ -1,22 +1,27 @@
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "bionics.h"
 #include "catalua_bindings.h"
 #include "catalua_bindings_utils.h"
 #include "catalua_luna_doc.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "faction.h"
 #include "itype.h"
 #include "magic/magic.h"
 #include "map/mapdata.h"
-#include "material.h"
-#include "mission.h"
+#include "item/harvest.h"
+#include "item/material.h"
+#include "game/mission.h"
+#include "map/field_type.h"
+#include "monstergenerator.h"
 #include "mutation.h"
 #include "mtype.h"
-#include "perk.h"
+#include "game/perk.h"
 #include "scenario.h"
 #include "type_id.h"
 #include "units_volume.h"
-#include "vitamin.h"
+#include "weather/weather.h"
+#include "weather/weather_type.h"
+#include "item/vitamin.h"
 
 #include <algorithm>
 #include <iterator>
@@ -165,6 +170,35 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
     }
 #undef UT_CLASS
 
+#define UT_CLASS harvest_entry
+    {
+        auto ut = luna::new_usertype<harvest_entry>( lua, luna::no_bases, luna::no_constructor );
+
+        DOC( "Kind of drop: `flesh`, `bone`, `skin`, `offal`, `blood`, `bionic` or `bionic_group`." );
+        SET_MEMB_RO( type );
+        DOC( "Item this entry drops. Nil if `type` is `bionic_group`; use `get_item_group` then." );
+        luna::set_fx( ut, "get_item", []( const UT_CLASS & x ) -> sol::optional<itype_id> {
+            return x.type == "bionic_group" ? sol::nullopt : sol::make_optional( itype_id( x.drop ) );
+        } );
+        DOC( "Id of the item group this entry drops from. Nil unless `type` is `bionic_group`." );
+        luna::set_fx( ut, "get_item_group", []( const UT_CLASS & x ) -> sol::optional<std::string> {
+            return x.type == "bionic_group" ? sol::make_optional( x.drop ) : sol::nullopt;
+        } );
+        DOC( "Share of the monster weight this entry can give. If not 0, the `base_*`, `scale_*` and `max` values are not used." );
+        SET_MEMB_RO( mass_ratio );
+        DOC( "Lowest amount before skill." );
+        luna::set_fx( ut, "base_min", []( const UT_CLASS & x ) -> float { return x.base_num.first; } );
+        DOC( "Highest amount before skill." );
+        luna::set_fx( ut, "base_max", []( const UT_CLASS & x ) -> float { return x.base_num.second; } );
+        DOC( "Added to `base_min` for each point of the butchery roll." );
+        luna::set_fx( ut, "scale_min", []( const UT_CLASS & x ) -> float { return x.scale_num.first; } );
+        DOC( "Added to `base_max` for each point of the butchery roll." );
+        luna::set_fx( ut, "scale_max", []( const UT_CLASS & x ) -> float { return x.scale_num.second; } );
+        DOC( "Upper limit of the amount." );
+        SET_MEMB_RO( max );
+    }
+#undef UT_CLASS
+
 #define UT_CLASS mtype
     {
         auto ut = luna::new_usertype<mtype>( lua, luna::no_bases, luna::no_constructor );
@@ -180,7 +214,62 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
         SET_MEMB_RO( melee_damage );
         DOC( "Intensity of the grabbed effect this monster type applies." );
         SET_MEMB_RO( grab_strength );
+        DOC( "Whether this type has an upgrade path." );
+        SET_MEMB_RO( upgrades );
+        DOC( "Base days between upgrades, before world options. -1 if not used." );
+        SET_MEMB_RO( half_life );
+        DOC( "Days until this type grows up. -1 if not used." );
+        SET_MEMB_RO( age_grow );
+        DOC( "Type this one upgrades into. Null id if it uses `upgrade_group` or does not upgrade." );
+        SET_MEMB_RO( upgrade_into );
+        DOC( "Group an upgrade is picked from. Null id if it uses `upgrade_into` or does not upgrade." );
+        SET_MEMB_RO( upgrade_group );
+        DOC( "Type a corpse of this type becomes when it burns. Null id if none." );
+        SET_MEMB_RO( burn_into );
+        DOC( "Type a corpse of this type turns into when it rots. Null id if none." );
+        SET_MEMB_RO( zombify_into );
+        DOC( "Type this one becomes when fungalized. If none, the id is empty and not null: check `is_valid()`, not `is_null()`." );
+        SET_MEMB_RO( fungalize_into );
+        DOC( "Base maximum hit points." );
+        SET_MEMB_RO( hp );
+        DOC( "Base speed. A human has 100." );
+        SET_MEMB_RO( speed );
+        SET_MEMB_RO( size );
+        SET_MEMB_RO( volume );
+        SET_MEMB_RO( weight );
         SET_FX_T( nname, std::string( unsigned int ) const );
+        DOC( "Translated description." );
+        SET_FX( get_description );
+        DOC( "Whether this type belongs to the species. Always true for the species `ALL`." );
+        SET_FX_T( in_species, bool( const species_id & ) const );
+        DOC( "All species this type belongs to. Can be empty." );
+        luna::set_fx( ut, "get_species", []( const UT_CLASS & x ) -> std::vector<species_id> {
+            return x.species | std::ranges::to<std::vector<species_id>>();
+        } );
+        DOC( "Whether this type belongs to the category, such as `CLASSIC` or `WILDLIFE`." );
+        SET_FX( in_category );
+        SET_FX( has_flag );
+        DOC( "Whether this type is made of the material." );
+        SET_FX( made_of );
+        DOC( "All materials this type is made of." );
+        luna::set_fx( ut, "get_materials", []( const UT_CLASS & x ) -> std::vector<material_id> { return x.mat; } );
+        DOC( "Field type of the blood this type bleeds, such as `fd_blood` or `fd_acid`. Nil if it has no blood." );
+        luna::set_fx( ut, "get_blood_type", []( const UT_CLASS & x ) -> sol::optional<field_type_str_id> {
+            const auto blood = x.bloodType();
+            return blood == fd_null ? sol::nullopt : sol::make_optional( blood.id() );
+        } );
+        DOC( "Item of the `blood` entry in the harvest of this type, such as `blood` or `animal_blood`. Nil if there is none. `ACT_BLEED` gives this item. A syringe gives it too, but always gives `acid` if the blood type is acid. Does not check if the corpse has the `BLED` flag." );
+        luna::set_fx( ut, "get_blood_item", []( const UT_CLASS & x ) -> sol::optional<itype_id> {
+            const auto &entries = x.harvest->entries();
+            const auto blood = std::ranges::find( entries, "blood", &harvest_entry::type );
+            return blood == entries.end() ? sol::nullopt : sol::make_optional( itype_id( blood->drop ) );
+        } );
+        DOC( "Everything butchering this type can give. The real amounts also depend on skill, tools, corpse damage and the butchering method." );
+        luna::set_fx( ut, "get_harvest", []( const UT_CLASS & x ) -> std::vector<harvest_entry> {
+            return x.harvest->entries() | std::ranges::to<std::vector<harvest_entry>>();
+        } );
+        DOC( "Item id of the meat this type gives. Null id if none." );
+        SET_FX( get_meat_itype );
     }
 #undef UT_CLASS
 
@@ -286,6 +375,60 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
         SET_FX( is_null );
         SET_FX_N( id, "vitamin_id" );
         SET_FX_N( type, "vitamin_type" );
+    }
+#undef UT_CLASS
+
+#define UT_CLASS weather_state
+    {
+        auto ut = luna::new_usertype<weather_state>( lua, luna::no_bases, luna::no_constructor );
+
+        DOC( "Id of the current weather." );
+        SET_MEMB_RO( weather_id );
+        DOC( "Data of the current weather type, or nil if the weather is not set yet." );
+        luna::set_prop( ut, "type", []( const UT_CLASS & x ) -> const weather_type* { return x.weather_id.is_valid() ? &x.weather_id.obj() : nullptr; } );
+        DOC( "Air temperature in Celsius." );
+        SET_MEMB_RO( temperature );
+        DOC( "Air temperature in Fahrenheit." );
+        SET_MEMB_RO( temperature_f );
+        DOC( "Wind speed in km/h." );
+        SET_MEMB_RO( windspeed );
+        DOC( "Wind direction in degrees." );
+        SET_MEMB_RO( winddirection );
+        DOC( "Humidity percentage." );
+        SET_MEMB_RO( humidity );
+        DOC( "Atmospheric pressure." );
+        SET_MEMB_RO( pressure );
+        DOC( "Whether the player is sheltered from the weather." );
+        SET_MEMB_RO( is_sheltered );
+    }
+#undef UT_CLASS
+
+#define UT_CLASS weather_type
+    {
+        auto ut = luna::new_usertype<weather_type>( lua, luna::no_bases, luna::no_constructor );
+
+        DOC( "Id of this weather type." );
+        SET_MEMB_RO( id );
+        DOC( "Translated display name of the weather." );
+        luna::set_fx( ut, "name", []( const weather_type & w ) -> std::string { return w.name.translated(); } );
+        DOC( "Penalty to ranged attacks." );
+        SET_MEMB_RO( ranged_penalty );
+        DOC( "Multiplier on per-tile visibility." );
+        SET_MEMB_RO( sight_penalty );
+        DOC( "Modification to ambient light." );
+        SET_MEMB_RO( light_modifier );
+        DOC( "Sound attenuation." );
+        SET_MEMB_RO( sound_attn );
+        DOC( "Whether this weather interrupts activities." );
+        SET_MEMB_RO( dangerous );
+        DOC( "Amount of precipitation." );
+        SET_MEMB_RO( precip );
+        DOC( "Whether precipitation falls as rain." );
+        SET_MEMB_RO( rains );
+        DOC( "Whether precipitation is acidic." );
+        SET_MEMB_RO( acidic );
+        DOC( "Sunlight intensity." );
+        SET_MEMB_RO( sun_intensity );
     }
 #undef UT_CLASS
 }

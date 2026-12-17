@@ -1,28 +1,22 @@
-#include "ascii_art.h"
+#include "game/ascii_art.h"
 
-#include "assign.h"
 #include "catacharset.h"
 #include "debug.h"
-#include "generic_factory.h"
 #include "output.h"
-#include "string_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <set>
 
 static const int ascii_art_width = 42;
 
 namespace {
-generic_factory<ascii_art> ascii_art_factory("ascii_art");
+generic_factory<ascii_art> ascii_art_factory("Ascii Art", "ascii_art");
 } // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS(ascii_art, ascii_art_factory);
-
-void ascii_art::reset() { ascii_art_factory.reset(); }
-
-void ascii_art::load_ascii_art(const JsonObject& jo, const std::string& src) {
-    ascii_art_factory.load(jo, src);
-}
 
 void ascii_art::load(const JsonObject& jo, const std::string&) {
     assign(jo, "id", id);

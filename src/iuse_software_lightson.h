@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "cursesdef.h"
-#include "point.h"
+#include "math/point.h"
 
 class lightson_game
 {

@@ -1,18 +1,20 @@
 // Associated headers here are the ones for which their only non-inline
 // functions are serialization functions.  This allows IWYU to check the
 // includes in such headers.
-#include "active_item_cache.h"
+#include "dimension_info.h"
+#include "item/active_item_cache.h"
+#include "addiction.h"
 #include "activity_actor.h"
-#include "assign.h"
+#include "utils/assign.h"
 #include "auto_pickup.h"
 #include "avatar.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #include "cata_cartesian_product.h"
 #include "cata_io.h"
 #include "cata_utility.h"
-#include "cata_variant.h"
+#include "utils/cata_variant.h"
 #include "character.h"
 #include "character_encumbrance.h"
 #include "character_id.h"
@@ -27,13 +29,13 @@
 #include "creature.h"
 #include "creature_tracker.h"
 #include "debug.h"
-#include "digital_media.h"
-#include "digital_recipes.h"
-#include "drop_token.h"
+#include "item/digital_media.h"
+#include "item/digital_recipes.h"
+#include "item/drop_token.h"
 #include "effect.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h" // IWYU pragma: associated
-#include "event.h"
+#include "event/event.h"
 #include "faction.h"
 #include "flag.h"
 #include "flat_set.h"
@@ -46,8 +48,8 @@
 #include "item_factory.h"
 #include "itype.h"
 #include "json.h"
-#include "kill_tracker.h"
-#include "lru_cache.h"
+#include "event/kill_tracker.h"
+#include "utils/lru_cache.h"
 #include "magic/magic.h"
 #include "magic/magic_teleporter_list.h"
 #include "map/field.h"
@@ -57,7 +59,7 @@
 #include "map/submap.h"
 #include "map_memory.h"
 #include "mattack_common.h"
-#include "mission.h"
+#include "game/mission.h"
 #include "monster.h"
 #include "morale.h"
 #include "morale_types.h"
@@ -74,21 +76,22 @@
 #include "player.h"
 #include "player_activity.h"
 #include "pldata.h" // IWYU pragma: associated
-#include "point.h"
+#include "math/point.h"
 #include "profession.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "relic.h"
 #include "requirements.h"
 #include "rng.h"
 #include "scenario.h"
 #include "skill.h"
-#include "stats_tracker.h"
-#include "stomach.h"
-#include "string_id.h"
+#include "event/stats_tracker.h"
+#include "item/stomach.h"
+#include "utils/string_id.h"
 #include "text_snippets.h"
-#include "tileray.h"
+#include "math/tileray.h"
 #include "trait_group.h"
+#include "trap.h"
 #include "uistate.h"
 #include "units.h"
 #include "value_ptr.h"
@@ -97,8 +100,8 @@
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
 #include "vehicle/vpart_range.h"
-#include "vitamin.h"
-#include "world_type.h"
+#include "item/vitamin.h"
+#include "game/world_type.h"
 
 #include <algorithm>
 #include <array>
@@ -818,6 +821,10 @@ void Character::load( const JsonObject &data )
         pmap.allow_omitted_members();
         const tripoint p( pmap.get_int( "x" ), pmap.get_int( "y" ), pmap.get_int( "z" ) );
         const std::string t = pmap.get_string( "trap" );
+        // Skip always visible traps. Old saves hold one entry for each seen ledge.
+        if( const auto tid = trap_str_id( t ); tid.is_valid() && tid->get_visibility() < 0 ) {
+            continue;
+        }
         known_traps.insert( trap_map::value_type( p, t ) );
     }
 }
@@ -992,6 +999,15 @@ void player::store( JsonOut &json ) const
     // "Looks like I picked the wrong week to quit smoking." - Steve McCroskey
     json.member( "addictions", addictions );
     json.member( "followers", follower_ids );
+    json.member( "controlling_vehicle", controlling_vehicle );
+    json.member( "focus_pool", focus_pool );
+
+    // bio_portal_tap persistent link
+    if( bio_portal_tap_linked ) {
+        json.member( "bio_portal_tap_linked", bio_portal_tap_linked );
+        json.member( "bio_portal_tap_dim_id", bio_portal_tap_dim_id.str() );
+        json.member( "bio_portal_tap_pos", bio_portal_tap_pos.raw() );
+    }
 
     json.member( "worn", worn ); // also saves contents
     json.member( "inv" );
@@ -999,8 +1015,8 @@ void player::store( JsonOut &json ) const
 
 
     if( const auto lt_ptr = last_target.lock() ) {
-        if( const npc *const guy = dynamic_cast<const npc *>( lt_ptr.get() ) ) {
-            json.member( "last_target", guy->getID() );
+        if( const npc *const npc_ = dynamic_cast<const npc *>( lt_ptr.get() ) ) {
+            json.member( "last_target", npc_->getID() );
             json.member( "last_target_type", +1 );
         } else if( const monster *const mon = dynamic_cast<const monster *>( lt_ptr.get() ) ) {
             // monsters don't have IDs, so get its index in the Creature_tracker instead
@@ -1043,7 +1059,25 @@ void player::load( const JsonObject &data )
     }
 
     data.read( "addictions", addictions );
+    // Addictions from removed mods have no type anymore; drop them instead of
+    // reporting the missing type every turn.
+    std::erase_if( addictions, []( const addiction & add ) {
+        return add.type.is_empty() || !add.type.is_valid();
+    } );
     data.read( "followers", follower_ids );
+    data.read( "controlling_vehicle", controlling_vehicle );
+    data.read( "focus_pool", focus_pool );
+
+    // bio_portal_tap persistent link
+    if( data.has_member( "bio_portal_tap_linked" ) ) {
+        data.read( "bio_portal_tap_linked", bio_portal_tap_linked );
+        auto raw_bio_portal_tap_dim_id = std::string{};
+        data.read( "bio_portal_tap_dim_id", raw_bio_portal_tap_dim_id );
+        bio_portal_tap_dim_id = dimension_id( raw_bio_portal_tap_dim_id );
+        auto raw = tripoint{};
+        data.read( "bio_portal_tap_pos", raw );
+        bio_portal_tap_pos = tripoint_abs_ms( raw );
+    }
 
     // Add the earplugs.
     if( has_bionic( bionic_id( "bio_ears" ) ) && !has_bionic( bionic_id( "bio_earplugs" ) ) ) {
@@ -1064,6 +1098,8 @@ void player::load( const JsonObject &data )
             }
         }
     }
+    set_highest_cat_level();
+    drench_mut_calc();
 
     int tmptar;
     int tmptartyp = 0;
@@ -1102,22 +1138,9 @@ void avatar::store( JsonOut &json ) const
     if( g->scen != nullptr ) {
         json.member( "scenario", g->scen->ident() );
     }
-    // someday, npcs may drive
-    json.member( "controlling_vehicle", controlling_vehicle );
-
     // shopping carts, furniture etc
     json.member( "grab_point", grab_point );
     json.member( "grab_type", obj_type_name[static_cast<int>( grab_type ) ] );
-
-    // misc player specific stuff
-    json.member( "focus_pool", focus_pool );
-
-    // bio_portal_tap persistent link
-    if( bio_portal_tap_linked ) {
-        json.member( "bio_portal_tap_linked", bio_portal_tap_linked );
-        json.member( "bio_portal_tap_dim_id", bio_portal_tap_dim_id.str() );
-        json.member( "bio_portal_tap_pos", bio_portal_tap_pos.raw() );
-    }
 
     if( shadow_npc ) {
         json.member( "shadow_npc", *shadow_npc );
@@ -1185,8 +1208,6 @@ void avatar::load( const JsonObject &data )
 {
     player::load( data );
 
-    data.read( "controlling_vehicle", controlling_vehicle );
-
     data.read( "grab_point", grab_point );
     std::string grab_typestr = "OBJECT_NONE";
     if( grab_point.x() != 0 || grab_point.y() != 0 ) {
@@ -1197,19 +1218,6 @@ void avatar::load( const JsonObject &data )
     grab( iter == obj_type_name.end() ?
           OBJECT_NONE : static_cast<object_type>( std::distance( obj_type_name.begin(), iter ) ),
           grab_point );
-
-    data.read( "focus_pool", focus_pool );
-
-    // bio_portal_tap persistent link
-    if( data.has_member( "bio_portal_tap_linked" ) ) {
-        data.read( "bio_portal_tap_linked", bio_portal_tap_linked );
-        auto raw_bio_portal_tap_dim_id = std::string{};
-        data.read( "bio_portal_tap_dim_id", raw_bio_portal_tap_dim_id );
-        bio_portal_tap_dim_id = dimension_id( raw_bio_portal_tap_dim_id );
-        tripoint raw;
-        data.read( "bio_portal_tap_pos", raw );
-        bio_portal_tap_pos = tripoint_abs_ms( raw );
-    }
 
     if( data.has_member( "shadow_npc" ) ) {
         shadow_npc = std::make_unique<npc>();
@@ -1232,8 +1240,6 @@ void avatar::load( const JsonObject &data )
 
     data.read( "magic", magic );
 
-    set_highest_cat_level();
-    drench_mut_calc();
     std::string scen_ident = "(null)";
     if( data.read( "scenario", scen_ident ) && string_id<scenario>( scen_ident ).is_valid() ) {
         g->scen = &string_id<scenario>( scen_ident ).obj();
@@ -2758,7 +2764,7 @@ void item::io( Archive &archive )
     archive.io( "damaged", damage_, 0 );
     archive.io( "active", active, false );
     if( is_tool() ) {
-        archive.io( "turns_active", type->tool->turns_active, 0 );
+        archive.io( "turns_active", turns_active, 0 );
     }
     archive.io( "is_favorite", is_favorite, false );
     archive.io( "item_counter", item_counter, static_cast<decltype( item_counter )>( 0 ) );
@@ -2812,9 +2818,9 @@ void item::io( Archive &archive )
     if constexpr( Archive::is_input::value ) {
         auto dim = dimension_info{};
         if( archive.read( "pocket_dim", dim ) ) {
-            pocket_dim = dim;
+            pocket_dim = cata::make_value<dimension_info>( dim );
         }
-    } else if( pocket_dim.has_value() ) {
+    } else if( pocket_dim ) {
         archive.io( "pocket_dim", *pocket_dim );
     }
 
@@ -4155,9 +4161,10 @@ void tripoint::serialize( JsonOut &jsout ) const
 void addiction::serialize( JsonOut &json ) const
 {
     json.start_object();
-    json.member( "type_enum", type );
+    json.member( "type", type );
     json.member( "intensity", intensity );
     json.member( "sated", sated );
+    json.member( "withdrawal_timer", withdrawal_timer );
     json.end_object();
 }
 
@@ -4165,9 +4172,15 @@ void addiction::deserialize( JsonIn &jsin )
 {
     JsonObject jo = jsin.get_object();
     jo.allow_omitted_members();
-    type = static_cast<add_type>( jo.get_int( "type_enum" ) );
+    if( jo.has_string( "type" ) ) {
+        type = addiction_type_id( jo.get_string( "type" ) );
+    } else {
+        // Old saves store the addiction type as the legacy enum int
+        type = addiction_id_from_legacy( static_cast<add_type>( jo.get_int( "type_enum" ) ) );
+    }
     intensity = jo.get_int( "intensity" );
     jo.read( "sated", sated );
+    jo.read( "withdrawal_timer", withdrawal_timer );
 }
 
 void serialize( const recipe_subset &value, JsonOut &jsout )
@@ -4900,7 +4913,16 @@ void submap::load( JsonIn &jsin, const std::string &member_name, int version,
         while( !jsin.end_array() ) {
             point_sm_ms p;
             jsin.read( p );
-            active_furniture[p].deserialize( jsin );
+            auto &atd = active_furniture[p];
+            atd.deserialize( jsin );
+            // Saves before version 30 store wind turbines as `steady_consumer`.
+            // Replace such data with the furniture's current `active` type.
+            const auto &def = get_furn( p ).obj().active;
+            if( version < 30 && def && atd && atd->get_type() != def->get_type() ) {
+                const auto last_updated = atd->get_last_updated();
+                atd.reset( def->clone() );
+                atd->set_last_updated( last_updated );
+            }
         }
     } else if( member_name == "furniture_vars" ) {
         jsin.start_array();

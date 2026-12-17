@@ -1,14 +1,32 @@
 #pragma once
 
 #include "coordinates.h"
+#include "game_constants.h"
 #include "item.h"
 #include "type_id.h"
 #include "units.h"
 
+#include <bitset>
+#include <cstddef>
 #include <vector>
 
 class submap;
 class mapbuffer;
+
+/// Calls @p fn once for each tile of @p field_cache, in list order. A tile gets one more entry each
+/// time a field type that it does not have is added, and keeps its entries after its fields are
+/// removed, until the next compaction. Use this for work that must happen once per tile, such as
+/// field aging. Example: {(0,0), (1,0), (0,0)} calls (0,0), (1,0).
+template <typename Fn>
+auto for_each_field_tile(const std::vector<point_sm_ms>& field_cache, Fn&& fn) -> void {
+    auto seen = std::bitset<SEEX * SEEY>{};
+    for (const auto& local : field_cache) {
+        const auto idx = static_cast<std::size_t>(local.x() + local.y() * SEEX);
+        if (seen.test(idx)) { continue; }
+        seen.set(idx);
+        fn(local);
+    }
+}
 
 /**
  * Create byproducts of item combustion.  Pure function — no map context needed.

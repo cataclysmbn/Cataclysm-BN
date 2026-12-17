@@ -317,8 +317,17 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { "|": "t_wall_y", "+": "t_door_locked" },
+      "terrain": {
+        ">": "t_stairs_down",
+        ".": "t_flat_roof",
+        " ": "t_open_air",
+        "_": "t_floor",
+        "-": "t_gutter",
+        "5": "t_gutter_drop",
+        "|": "t_wall_y",
+        "+": "t_door_locked"
+      },
+      "furniture": { "&": "f_roof_turbine_vent", "=": "f_vent_pipe", "A": "f_air_conditioner" },
       "place_items": [ { "item": "roof_trash", "x": [ 4, 13 ], "y": [ 4, 18 ], "chance": 50, "repeat": [ 1, 3 ] } ],
       "place_nested": [
         {

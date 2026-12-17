@@ -13,17 +13,19 @@
 #include "game.h"
 #include "inventory.h"
 #include "item.h"
+#include "item/material.h"
+#include "item/stomach.h"
+#include "item/vitamin.h"
 #include "itype.h"
 #include "make_static.h"
 #include "map_helpers.h"
-#include "material.h"
 #include "npc.h"
 #include "pimpl.h"
 #include "player.h"
 #include "player_activity.h"
-#include "stomach.h"
-#include "string_id.h"
+#include "skill.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <cstddef>
 #include <list>
@@ -71,6 +73,8 @@ void clear_character(player& dummy, bool debug_storage) {
 
     dummy.recalculate_enchantment_cache();
 
+    for (const auto& v : vitamin::all()) { dummy.vitamin_set(v.id, 0); }
+
     // Clear stomach and then eat a nutritious meal to normalize stomach
     // contents (needs to happen before clear_morale).
     dummy.stomach.empty();
@@ -83,6 +87,9 @@ void clear_character(player& dummy, bool debug_storage) {
     dummy.environmental_revert_effect();
 
     dummy.clear_skills();
+    // forget_all_recipes stamps an empty skill map, so an avatar with no skill entries does not
+    // relearn autolearn recipes. Add level 0 entries.
+    for (const auto& skill : Skill::skills) { dummy.set_skill_level(skill.ident(), 0); }
     dummy.clear_morale();
     // Replace the activity: set_to_null keeps index, values and targets for a continued read.
     dummy.activity = std::make_unique<player_activity>();
@@ -103,6 +110,13 @@ void clear_character(player& dummy, bool debug_storage) {
     dummy.clear_effects();   // mark effects for removal
     dummy.process_effects(); // actually remove them
     dummy.set_underwater(false);
+
+    // Reset what clear_mutations and clear_effects leave, so that tests do not affect each other.
+    dummy.mutation_category_level.clear();
+    dummy.thresh_category = mutation_category_id::NULL_ID();
+    dummy.thresh_tier = 0;
+    dummy.bio_portal_tap_linked = false;
+    dummy.mounted_creature = nullptr;
 
     // Make stats nominal.
     dummy.str_max = 8;
@@ -129,7 +143,18 @@ void clear_character(player& dummy, bool debug_storage) {
 
 void clear_avatar() {
     g->u.grab(OBJECT_NONE);
+    g->u.reset_all_missions();
     clear_character(g->u);
+}
+
+control_npc_guard::control_npc_guard(npc& follower)
+    : follower(follower),
+      id(g->u.getID()),
+      follower_id(follower.getID()) {}
+
+control_npc_guard::~control_npc_guard() {
+    if (g->u.getID() == follower_id) { g->u.control_npc(follower); }
+    g->u.setID(id, true);
 }
 
 void process_activity(player& dummy) {
@@ -140,14 +165,14 @@ void process_activity(player& dummy) {
 }
 
 auto spawn_npc(const tripoint_bub_ms& p, const std::string& npc_class) -> npc& {
-    const string_id<npc_template> test_guy(npc_class);
-    const character_id model_id = g->m.place_npc(p, test_guy, true);
+    const string_id<npc_template> test_npc(npc_class);
+    const character_id model_id = g->m.place_npc(p, test_npc, true);
     g->load_npcs();
 
-    npc* guy = g->find_npc(model_id);
-    REQUIRE(guy != nullptr);
-    CHECK(!guy->in_vehicle);
-    return *guy;
+    npc* npc_ = g->find_npc(model_id);
+    REQUIRE(npc_ != nullptr);
+    CHECK(!npc_->in_vehicle);
+    return *npc_;
 }
 
 void give_and_activate_bionic(player& p, const bionic_id& bioid) {

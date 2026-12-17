@@ -10,11 +10,13 @@
 #include "effect.h"
 #include "faction.h"
 #include "game.h"
+#include "game/condition.h"
+#include "game/mission.h"
 #include "inventory.h"
 #include "item.h"
 #include "item_category.h"
+#include "json.h"
 #include "map_helpers.h"
-#include "mission.h"
 #include "npc.h"
 #include "npc_favor.h"
 #include "npctalk.h"
@@ -22,12 +24,13 @@
 #include "player.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 
 #include <cstdio>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -268,6 +271,9 @@ TEST_CASE("npc_talk_service", "[npc_talk]") {
     CHECK(d.responses[2].text == "This is an npc available test response.");
 }
 
+/// Checks "u_at_om_location" on rotated and linear overmap terrain. "pond_swamp" must match the
+/// tile "pond_swamp_north", "road" must match "road_ns", and "field" must match only "field".
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/4122
 TEST_CASE("npc_talk_location", "[npc_talk]") {
     clear_all_state();
     dialogue d;
@@ -276,12 +282,16 @@ TEST_CASE("npc_talk_location", "[npc_talk]") {
     change_om_type("pond_swamp_north");
     d.add_topic("TALK_TEST_LOCATION");
     d.gen_responses(d.topic_stack.back());
-    gen_response_lines(d, 1);
+    gen_response_lines(d, 2);
     CHECK(d.responses[0].text == "This is a basic test response.");
+    CHECK(d.responses[1].text == "This is a om_location_pond_swamp test response.");
     change_om_type("field");
     gen_response_lines(d, 2);
     CHECK(d.responses[0].text == "This is a basic test response.");
     CHECK(d.responses[1].text == "This is a om_location_field test response.");
+    change_om_type("road_ns");
+    gen_response_lines(d, 2);
+    CHECK(d.responses[1].text == "This is a om_location_road test response.");
 }
 
 TEST_CASE("npc_talk_role", "[npc_talk]") {
@@ -319,7 +329,7 @@ TEST_CASE("npc_talk_allies", "[npc_talk]") {
     dialogue d;
     npc& talker_npc = prep_test(d);
 
-    for (npc* guy : g->allies()) { talk_function::leave(*guy); }
+    for (npc* npc_ : g->allies()) { talk_function::leave(*npc_); }
     talk_function::follow(talker_npc);
     d.add_topic("TALK_TEST_NPC_ALLIES");
     gen_response_lines(d, 2);
@@ -1055,4 +1065,33 @@ TEST_CASE("npc_talk_effect_change_first_topic", "[npc_talk]") {
     talk_effect_t& effect_2 = d.responses[1].success;
     effect_2.apply(d);
     CHECK(talker_npc.chatbin.first_topic == "TALK_TEST_CHANGE_FIRST_TOPIC_1");
+}
+
+/// Checks "u_has_item_category" with 50 rounds of 9mm ammo.
+/// The condition must count rounds: "count": 50 passes and "count": 51 fails.
+/// The rounds are 1 stack, or 49 in a box plus 1 loose. A filled box takes the "ammo" category of
+/// its contents, so the box itself must not count as 1 more.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10980
+TEST_CASE("u_has_item_category_counts_rounds", "[npc_talk]") {
+    clear_all_state();
+    auto d = dialogue();
+    prep_test(d);
+    auto& you = get_avatar();
+    const auto condition = [](const std::string& json) {
+        auto in = std::istringstream(json);
+        auto jsin = JsonIn(in);
+        return conditional_t<dialogue>(jsin.get_object());
+    };
+
+    SECTION("one stack") { you.i_add(item::spawn("9mm", calendar::turn, 50)); }
+    SECTION("49 rounds in a box and 1 loose round") {
+        auto box = item::spawn("test_ammo_box");
+        box->put_in(item::spawn("9mm", calendar::turn, 49));
+        REQUIRE(box->get_category().get_id() == item_category_id("ammo"));
+        you.i_add(std::move(box));
+        you.i_add(item::spawn("9mm", calendar::turn, 1));
+    }
+
+    CHECK(condition(R"({ "u_has_item_category": "ammo", "count": 50 })")(d));
+    CHECK_FALSE(condition(R"({ "u_has_item_category": "ammo", "count": 51 })")(d));
 }

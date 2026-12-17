@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "sol/forward.hpp"
+#include "type_id.h"
 
 class Character;
 class item;
@@ -29,6 +30,10 @@ const std::vector<std::string> &ignored_keys = {} ) -> lua_item_filters;
 /// predicates bound to the given character.
 auto character_item_predicates_from_lua( const Character &c, const sol::table &filters,
 const std::vector<std::string> &ignored_keys = {} ) -> std::vector<item_predicate>;
+
+/// Reads an AddictionType enum value or an addiction type id string (e.g. "alcohol").
+/// Shows a debug message for an unknown id.
+auto addiction_type_from_lua( const sol::object &type ) -> addiction_type_id;
 
 /// Whether the item matches every predicate in the set.
 auto matches_item_filters( const lua_item_filters &filters, const item &it ) -> bool;

@@ -125,6 +125,7 @@
     "symbol": "6",
     "color": "cyan_red",
     "move_cost": 0,
+    "roof": "t_flat_roof",
     "flags": [ "TRANSPARENT", "NOITEM", "PERMEABLE", "THIN_OBSTACLE" ],
     "examine_action": "controls_gate",
     "bash": {
@@ -163,6 +164,7 @@
     "symbol": "6",
     "color": "cyan_red",
     "move_cost": 0,
+    "roof": "t_flat_roof",
     "flags": [ "TRANSPARENT", "NOITEM", "PERMEABLE", "THIN_OBSTACLE" ],
     "examine_action": "controls_gate",
     "bash": {
@@ -201,6 +203,7 @@
     "symbol": "6",
     "color": "cyan_red",
     "move_cost": 0,
+    "roof": "t_flat_roof",
     "flags": [ "TRANSPARENT", "NOITEM", "PERMEABLE", "THIN_OBSTACLE" ],
     "examine_action": "controls_gate",
     "bash": {
@@ -239,6 +242,7 @@
     "symbol": "6",
     "color": "white",
     "move_cost": 0,
+    "roof": "t_flat_roof",
     "flags": [ "TRANSPARENT", "NOITEM", "COLLAPSES", "THIN_OBSTACLE" ],
     "examine_action": "controls_gate",
     "bash": {

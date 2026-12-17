@@ -1,11 +1,11 @@
-#include "creature_functions.h"
+#include "game/creature_functions.h"
 
 #include "avatar.h"
 #include "coordinates.h"
 #include "game.h"
-#include "line.h"
 #include "map/map.h"
 #include "map_iterator.h"
+#include "math/line.h"
 #include "monster.h"
 #include "npc.h"
 #include "vehicle/vehicle.h"

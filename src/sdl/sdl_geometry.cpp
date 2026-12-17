@@ -1,5 +1,5 @@
 #if defined(TILES)
-#    include "sdl_geometry.h"
+#    include "sdl/sdl_geometry.h"
 
 #    include "debug.h"
 #    include "sdl_utils.h"

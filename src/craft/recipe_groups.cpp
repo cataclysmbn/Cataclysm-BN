@@ -1,13 +1,13 @@
-#include "recipe_groups.h"
+#include "craft/recipe_groups.h"
 
 #include "debug.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "overmap/overmap.h"
-#include "string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/generic_factory.h"
+#include "utils/string_id.h"
 
 #include <set>
 #include <string>
@@ -32,7 +32,7 @@ struct recipe_group_data {
     void check() const;
 };
 
-generic_factory<recipe_group_data> recipe_groups_data("recipe group type");
+generic_factory<recipe_group_data> recipe_groups_data("Recipe Groups", "recipe_group");
 
 } // namespace
 
@@ -93,11 +93,3 @@ auto recipe_group::get_recipes_by_id(const std::string& id, const std::string& o
     }
     return group.recipes;
 }
-
-void recipe_group::load(const JsonObject& jo, const std::string& src) {
-    recipe_groups_data.load(jo, src);
-}
-
-void recipe_group::check() { recipe_groups_data.check(); }
-
-void recipe_group::reset() { recipe_groups_data.reset(); }

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "cata_utility.h"
-#include "point.h"
+#include "math/point.h"
 #include "math/point_traits.h"
 
 // The following templates check existence of parent class and template type

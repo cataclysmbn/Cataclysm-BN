@@ -5,15 +5,15 @@
 #include "enums.h"
 #include "hash_utils.h"
 #include "hsv_color.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/lightmap.h"
 #include "map_memory.h"
 #include "options.h"
 #include "overmap/overmapbuffer.h"
 #include "pimpl.h"
-#include "sdl_geometry.h"
+#include "sdl/sdl_geometry.h"
 #include "sdl_utils.h"
-#include "sdl_wrappers.h"
+#include "sdl/sdl_wrappers.h"
 #include "type_id.h"
 #include "weather/weather.h"
 #include "weighted_list.h"
@@ -490,11 +490,10 @@ class tileset
         }
 
 #if defined(DYNAMIC_ATLAS)
-        /** Get sprite surface data for UV remapping. Call ensure_readback_loaded() first. */
+        /// Finds the pixels of sprite @p sprite_index for UV remapping, without a GPU readback.
+        /// Returns true, the CPU copy of its atlas sheet and the sprite's rectangle in it, or
+        /// false, nullptr and an empty rectangle when the tileset has no such sprite.
         std::tuple<bool, SDL_Surface *, SDL_Rect> get_sprite_surface( int sprite_index ) const;
-
-        /** Ensures atlas readback surfaces are loaded. Call before get_sprite_surface(). */
-        void ensure_readback_loaded() const;
 
         /**
          * Register a warp (UV modifier) surface and return its content hash.
@@ -677,6 +676,7 @@ class idle_animation_manager
 using color_block_overlay_container = std::pair<SDL_BlendMode, std::multimap<point, SDL_Color>>;
 
 struct tile_render_info;
+class Creature;
 
 struct tile_search_result {
     const tile_type *tt;
@@ -966,6 +966,9 @@ class cata_tiles
         bool draw_item_highlight( const tripoint_bub_ms &pos );
 
     public:
+        /// The tile to draw instead of the creature's own sprite, if one is set and the tileset
+        /// has a sprite for it.
+        auto sprite_override_tile( const Creature &critter ) const -> std::optional<std::string>;
         auto find_tile_looks_like( const std::string &id, TILE_CATEGORY category,
                                    int looks_like_jumps_limit = 10 ) const -> std::optional<tile_lookup_res>;
 

@@ -1,4 +1,4 @@
-#include "clothing_utils.h"
+#include "item/clothing_utils.h"
 
 #include "character.h"
 #include "flag.h"

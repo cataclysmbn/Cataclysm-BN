@@ -3,12 +3,15 @@
 #include "coordinates.h"
 #include "game.h"
 #include "item.h"
+#include "itype.h"
+#include "iuse.h"
 #include "monster.h"
 #include "mtype.h"
 #include "player.h"
+#include "player_helpers.h"
 #include "state_helpers.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <climits>
 #include <memory>
@@ -49,4 +52,17 @@ TEST_CASE("manhack", "[iuse_actor][manhack]") {
     REQUIRE(new_manhack != nullptr);
     REQUIRE(new_manhack->type->id == mtype_id("mon_manhack"));
     g->clear_zombies();
+}
+
+/// Checks that a tool with contents is not deployed as furniture. Deploying uses up the tool, so a
+/// metal charcoal kiln holding 10 units of water would lose the water. The filled kiln fails
+/// can_use, the empty kiln passes.
+TEST_CASE("deploying_a_filled_kiln_is_refused", "[iuse_actor]") {
+    clear_avatar();
+    auto& you = get_avatar();
+    auto& held = you.i_add(item::spawn("metal_charcoal_kiln"));
+    const auto* deploy = held.type->get_use("deploy_furn")->get_actor_ptr();
+    CHECK(deploy->can_use(you, held, false, you.bub_pos()).success());
+    held.put_in(item::spawn("water", calendar::turn, 10));
+    CHECK_FALSE(deploy->can_use(you, held, false, you.bub_pos()).success());
 }

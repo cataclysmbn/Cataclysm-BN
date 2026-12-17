@@ -87,7 +87,7 @@ class item_contents
          */
         void set_item_defaults();
 
-        void handle_liquid_or_spill( Character &guy );
+        void handle_liquid_or_spill( Character &you );
         void casings_handle( const std::function < detached_ptr<item>( detached_ptr<item> && ) > &func );
 
         item *get_item_with( const std::function<bool( const item & )> &filter );

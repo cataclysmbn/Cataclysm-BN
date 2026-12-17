@@ -4,11 +4,11 @@
 
 #include "character_id.h"
 #include "coordinates.h"
+#include "game/location_ptr.h"
 #include "hsv_color.h"
 #include "item.h"
 #include "item_group.h"
-#include "location_ptr.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 #include "visitable.h"
 

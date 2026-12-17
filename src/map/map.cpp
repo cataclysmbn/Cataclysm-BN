@@ -1,13 +1,9 @@
 #include "map.h"
 
 #include "../overmap/overmapbuffer.h"
-#include "active_item_cache.h"
 #include "active_tile_data.h"
-#include "ammo.h"
-#include "ammo_effect.h"
 #include "artifact.h"
 #include "avatar.h"
-#include "bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_cartesian_product.h"
@@ -22,14 +18,12 @@
 #include "coordinates.h"
 #include "creature.h"
 #include "cursesdef.h"
-#include "damage.h"
 #include "debug.h"
-#include "detached_ptr.h"
 #include "distribution_grid.h"
 #include "drawing_primitives.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "explosion.h"
 #include "explosion_queue.h"
 #include "faction.h"
@@ -42,13 +36,19 @@
 #include "fragment_cloud.h"
 #include "fungal_effects.h"
 #include "game.h"
+#include "game/bodypart.h"
+#include "game/damage.h"
+#include "game/mission.h"
 #include "game_constants.h"
 #include "hanging_rope.h"
-#include "harvest.h"
 #include "iexamine.h"
 #include "input.h"
 #include "int_id.h"
 #include "item.h"
+#include "item/active_item_cache.h"
+#include "item/ammo.h"
+#include "item/ammo_effect.h"
+#include "item/harvest.h"
 #include "item/item_charge.h"
 #include "item_category.h"
 #include "item_contents.h"
@@ -59,7 +59,6 @@
 #include "iuse_actor.h"
 #include "legacy_pathfinding.h"
 #include "lightmap.h"
-#include "line.h"
 #include "map_feature_descriptions.h"
 #include "map_iterator.h"
 #include "map_memory.h"
@@ -67,10 +66,13 @@
 #include "mapbuffer.h"
 #include "mapdata.h"
 #include "mapgen/mapgen_async.h"
+#include "math/line.h"
+#include "math/point.h"
+#include "math/rng_seed.h"
+#include "math/tileray.h"
 #include "math_defines.h"
 #include "memory_fast.h"
 #include "messages.h"
-#include "mission.h"
 #include "mongroup.h"
 #include "monster.h"
 #include "morale_types.h"
@@ -79,7 +81,6 @@
 #include "options.h"
 #include "output.h"
 #include "player.h"
-#include "point.h"
 #include "point_float.h"
 #include "profile.h"
 #include "projectile.h"
@@ -88,18 +89,19 @@
 #include "safe_reference.h"
 #include "scent_map.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "submap.h"
+#include "submap_fields.h"
 #include "submap_load_manager.h"
 #include "thread_pool.h"
-#include "tileray.h"
 #include "timed_event.h"
 #include "translations.h"
 #include "trap.h"
 #include "ui_manager.h"
 #include "units_energy.h"
+#include "utils/detached_ptr.h"
 #include "utils/map_functions.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -177,6 +179,20 @@ static const std::string str_DOOR_LOCKING("DOOR_LOCKING");
 static const std::string str_OPENCLOSE_INSIDE("OPENCLOSE_INSIDE");
 
 namespace {
+
+#if defined(CATA_SDL)
+/// Whether @p device holds valid transparency, floor, vehicle and lightmap buffers for a
+/// visibility pass over @p cache. False until build_map_cache uploads them, and again after the
+/// cache size changes or an input is invalidated.
+auto resident_lighting_ready(SDL_GPUDevice* const device, const level_cache& cache) -> bool {
+    return cata_gpu::resident_lighting_ready_for_visibility({
+        .device = device,
+        .cache_x = cache.cache_x,
+        .cache_y = cache.cache_y,
+        .z_count = OVERMAP_LAYERS,
+    });
+}
+#endif
 
 auto horde_should_avoid_vehicle_tile(
     const map& here, const tripoint_bub_ms& p, const mongroup& group) -> bool {
@@ -553,8 +569,9 @@ void map::on_submap_loaded(const tripoint_abs_sm& p, const dimension_id& dim_id)
     if (sm != nullptr && !sm->trap_cache.empty()) {
         for (const point_sm_ms& lp : sm->trap_cache) {
             if (sm->get_effective_trap(lp).obj().is_funnel()) {
-                if (!std::ranges::contains(funnel_locations_, std::pair(p, lp))) {
-                    funnel_locations_.emplace_back(p, lp);
+                if (!std::ranges::contains(funnel_locations_, p)) {
+                    funnel_locations_.emplace_back(p);
+                    break;
                 }
             }
         }
@@ -575,9 +592,6 @@ void map::on_submap_unloaded(const tripoint_abs_sm& pos, const dimension_id& dim
 
     // Stop tracking active items for this submap.
     get_mapbuffer().forget_active_item_submap_index(pos);
-
-    // Remove any funnel locations belonging to this submap.
-    std::erase_if(funnel_locations_, [&](const auto& e) { return e.first == pos; });
 }
 
 void map::set_transparency_cache_dirty(const int zlev) {
@@ -971,8 +985,8 @@ auto map::detach_vehicle(vehicle* veh) -> std::unique_ptr<vehicle> {
         }
     };
 
-    // Unboard all passengers before detaching
-    for (auto const& part : veh->get_avail_parts(VPFLAG_BOARDABLE)) {
+    // Unboard all passengers before detaching, also from broken seats
+    for (auto const& part : veh->get_any_parts(VPFLAG_BOARDABLE)) {
         player* passenger = part.get_passenger();
         if (passenger) { unboard_vehicle(part, passenger); }
     }
@@ -1159,7 +1173,7 @@ void map::vehmove() {
     // incrementally by the existing update_vehicle_list() / vehicle removal
     // paths; a full per-move scan is redundant and O(M²) in the worst case.
 
-    // 15 equals 3 >50mph vehicles, or up to 15 slow (1 square move) ones
+    // 15 equals 3 >80 km/h vehicles, or up to 15 slow (1 square move) ones
     // But 15 is too low for V12 death-bikes, let's put 100 here
     auto moved_count = int64_t{0};
     for (int count = 0; count < 100; ++count) {
@@ -1579,10 +1593,8 @@ auto map::vehicle_vehicle_collision(
     float dmg_veh2 = 0;
     // Vertical collisions will be simpler for a while (1D)
     if (!vertical) {
-        // For reference, a cargo truck weighs ~25300, a bicycle 690,
-        //  and 38mph is 3800 'velocity'
-        // Converting away from 100*mph, because mixing unit systems is bad.
-        // 1 mph = 0.44704m/s = 100 "velocity". For velocity to m/s, *0.0044704
+        // For reference, a cargo truck weighs ~25300, a bicycle 690.
+        // Velocity is in cm/s.
         rl_vec2d velo_veh1 = veh.velo_vec();
         rl_vec2d velo_veh2 = veh2.velo_vec();
         const float m1 = to_kilogram(veh.total_mass());
@@ -1629,20 +1641,12 @@ auto map::vehicle_vehicle_collision(
         rl_vec2d final1 = (collision_axis_y * vel1_y_a + collision_axis_x * vel1_x_a) * 100.0;
         rl_vec2d final2 = (collision_axis_y * vel2_y_a + collision_axis_x * vel2_x_a) * 100.0;
 
-        veh.move.init(point_rel_ms(final1.as_point()));
-        if (final1.dot_product(veh.face_vec()) < 0) {
-            // Car is being pushed backwards. Make it move backwards
-            veh.velocity = -final1.magnitude();
-        } else {
-            veh.velocity = final1.magnitude();
-        }
-
-        veh2.move.init(point_rel_ms(final2.as_point()));
-        if (final2.dot_product(veh2.face_vec()) < 0) {
-            // Car is being pushed backwards. Make it move backwards
-            veh2.velocity = -final2.magnitude();
-        } else {
-            veh2.velocity = final2.magnitude();
+        // A vehicle moves along `move` times the sign of `velocity`. A vehicle that is pushed
+        // backwards gets a negative speed, so `move` points against its new velocity.
+        for (auto [v, vel] : {std::pair{&veh, final1}, std::pair{&veh2, final2}}) {
+            const auto backwards = vel.dot_product(v->face_vec()) < 0;
+            v->move.init(point_rel_ms((backwards ? vel * -1.0f : vel).as_point()));
+            v->velocity = backwards ? -vel.magnitude() : vel.magnitude();
         }
 
         // give veh2 the initiative to proceed next before veh1
@@ -1717,9 +1721,14 @@ auto map::vehicle_vehicle_collision(
         veh2.damage_all(dmg2_part / 2, dmg2_part, DT_BASH, tripoint_mnt_veh(epicenter2.raw()));
     }
 
-    if (dmg_veh1 > 800) { veh.skidding = true; }
-
-    if (dmg_veh2 > 800) { veh2.skidding = true; }
+    // Skid when the collision changes the speed of a vehicle by more than 5.3 m/s, the old limit of
+    // 800 damage for a 1500 kg car. A heavy vehicle that hits a light one keeps its course.
+    constexpr auto skid_delta_v_mps = 5.3f;
+    const auto skid_impulse = [](const vehicle& v) {
+        return skid_delta_v_mps * to_kilogram(v.total_mass());
+    };
+    if (dmg_veh1 > 0 && veh1_impulse > skid_impulse(veh)) { veh.skidding = true; }
+    if (dmg_veh2 > 0 && veh2_impulse > skid_impulse(veh2)) { veh2.skidding = true; }
 
     // Return the impulse of the collision
     return dmg_veh1;
@@ -3306,7 +3315,7 @@ void map::decay_fields_and_scent(const time_duration& amount) {
         }
 
         if (to_proc > 0) {
-            for (const auto sm_ms : cur_submap->field_cache) {
+            for_each_field_tile(cur_submap->field_cache, [&](const point_sm_ms& sm_ms) {
                 const auto ms_pos = project_combine(p, sm_ms);
 
                 field& fields = cur_submap->get_field(sm_ms);
@@ -3324,7 +3333,7 @@ void map::decay_fields_and_scent(const time_duration& amount) {
                         }
                     }
                 }
-            }
+            });
         }
 
         if (to_proc > 0) {
@@ -4119,6 +4128,7 @@ auto map::bash_ter_furn(const tripoint_bub_ms& p, const bash_params& params) -> 
         }
         // Linear interpolation from str_min to str_max
         const int resistance = smin + (params.roll * (smax - smin));
+        result.resistance = resistance;
         if (params.strength >= resistance) { result.success = true; }
     }
 
@@ -4301,6 +4311,7 @@ auto bash_results::operator|=(const bash_results& other) -> bash_results& {
     did_bash |= other.did_bash;
     success |= other.success;
     bashed_solid |= other.bashed_solid;
+    resistance = std::max(resistance, other.resistance);
     subresults.push_back(other);
     return *this;
 }
@@ -5848,21 +5859,27 @@ static void use_charges_from_furn(
                 grid.mod_resource(quantity - initial_quantity);
             }
         } else if (itt.tool && !itt.tool->ammo_id.empty()) {
-            const itype_id ammo = ammotype(*itt.tool->ammo_id.begin())->default_ammotype();
-            if (itt.tool->subtype != type && type != ammo && itt.get_id() != type) { continue; }
-            auto stack = m->i_at(p);
-            auto iter = std::ranges::find_if(stack, [ammo](const item* const& i) {
-                return i->typeId() == ammo;
+            const auto& ammo_types = itt.tool->ammo_id;
+            const auto is_default_ammo = std::ranges::any_of(ammo_types, [&](const auto& at) {
+                return at->default_ammotype() == type;
             });
-            if (iter != stack.end()) {
-
-                (*iter)->attempt_detach(
-                    [&filter, &ammo, &quantity, &ret, &p](detached_ptr<item>&& it) {
-                        if (filter(*it)) {
-                            return item::use_charges(std::move(it), ammo, quantity, ret, p);
-                        }
-                        return std::move(it);
-                    });
+            if (itt.tool->subtype != type && !is_default_ammo && itt.get_id() != type) { continue; }
+            // Use every item of the ammo types, such as coal in a charcoal forge.
+            auto fuels = std::vector<item*>{};
+            std::ranges::copy_if(m->i_at(p), std::back_inserter(fuels), [&](const item* i) {
+                return is_default_ammo
+                         ? i->typeId() == type
+                         : i->is_ammo() && ammo_types.contains(i->ammo_type());
+            });
+            for (item* fuel : fuels) {
+                if (quantity <= 0) { break; }
+                const auto fuel_id = fuel->typeId();
+                fuel->attempt_detach([&](detached_ptr<item>&& it) {
+                    if (filter(*it)) {
+                        return item::use_charges(std::move(it), fuel_id, quantity, ret, p);
+                    }
+                    return std::move(it);
+                });
             }
         }
     }
@@ -6304,7 +6321,7 @@ void map::update_submap_active_item_status(const tripoint_bub_ms& p) {
 auto map::gpu_visibility_params(const int zlev, const visibility_variables& vars) const
     -> cata_gpu::run_gpu_visibility_params {
     const auto player_pos = g->u.bub_pos();
-    return cata_gpu::run_gpu_visibility_params{
+    return {
         .m = this,
         .zlev = zlev,
         .player_x = player_pos.x(),
@@ -6328,15 +6345,7 @@ auto map::begin_visibility_prefetch(const int zlev) -> void {
     if (!cata_compute::uses_sdl_gpu_compute()) { return; }
     SDL_GPUDevice* const gpu_device = cata_gpu::get_device();
     if (gpu_device == nullptr) { return; }
-    const auto& cache = get_cache_ref(zlev);
-    if (!cata_gpu::resident_lighting_ready_for_visibility({
-            .device = gpu_device,
-            .cache_x = cache.cache_x,
-            .cache_y = cache.cache_y,
-            .z_count = OVERMAP_LAYERS,
-        })) {
-        return;
-    }
+    if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) { return; }
     cata_gpu::begin_gpu_visibility(
         gpu_device, gpu_visibility_params(zlev, make_visibility_variables(zlev)));
 #else
@@ -6355,22 +6364,9 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
             debugmsg("SDL_GPU visibility is required, but no GPU device is available");
             return;
         }
-        const auto& visibility_cache_for_residency = get_cache_ref(zlev);
-        const auto visibility_cache_x = visibility_cache_for_residency.cache_x;
-        const auto visibility_cache_y = visibility_cache_for_residency.cache_y;
-        if (!cata_gpu::resident_lighting_ready_for_visibility({
-                .device = gpu_device,
-                .cache_x = visibility_cache_x,
-                .cache_y = visibility_cache_y,
-                .z_count = OVERMAP_LAYERS,
-            })) {
+        if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) {
             build_map_cache(zlev);
-            if (!cata_gpu::resident_lighting_ready_for_visibility({
-                    .device = gpu_device,
-                    .cache_x = visibility_cache_x,
-                    .cache_y = visibility_cache_y,
-                    .z_count = OVERMAP_LAYERS,
-                })) {
+            if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) {
                 debugmsg(
                     "SDL_GPU visibility residency bootstrap failed; see debug.log for details");
                 return;
@@ -6715,6 +6711,16 @@ auto map::dont_draw_lower_floor(const tripoint_bub_ms& p) -> bool {
 auto map::draw_maptile(
     const catacurses::window& w, const tripoint_bub_ms& p, const maptile& curr_maptile,
     const drawsq_params& params) const -> bool {
+    // Curses also draws here outside a redraw, for example along a shrapnel line, and tiles does
+    // not, and the map memory of the save keeps the symbol. Pick the random symbol of a trap or a
+    // field from its place and the turn, so that neither the game RNG nor the clock picks it.
+    const auto random_symbol = [&] {
+        const auto seed = rng_seed({
+            .seed = static_cast<unsigned int>(to_turn<int>(calendar::turn)),
+            .pos = map_local_to_abs(*this, p).raw(),
+        });
+        return "*08&+"[seed % 5];
+    };
     drawsq_params param = params;
     nc_color tercol;
     const ter_t& curr_ter = curr_maptile.get_ter_t();
@@ -6748,23 +6754,7 @@ auto map::draw_maptile(
     if (curr_trap.can_see(p, g->u)) {
         tercol = curr_trap.color;
         if (curr_trap.sym == '%') {
-            switch (rng(1, 5)) {
-                case 1:
-                    sym = '*';
-                    break;
-                case 2:
-                    sym = '0';
-                    break;
-                case 3:
-                    sym = '8';
-                    break;
-                case 4:
-                    sym = '&';
-                    break;
-                case 5:
-                    sym = '+';
-                    break;
-            }
+            sym = random_symbol();
         } else {
             sym = curr_trap.sym;
         }
@@ -6777,23 +6767,7 @@ auto map::draw_maptile(
             // Do nothing, a '&' indicates invisible fields.
         } else if (field_symbol == "*") {
             // A random symbol.
-            switch (rng(1, 5)) {
-                case 1:
-                    sym = '*';
-                    break;
-                case 2:
-                    sym = '0';
-                    break;
-                case 3:
-                    sym = '8';
-                    break;
-                case 4:
-                    sym = '&';
-                    break;
-                case 5:
-                    sym = '+';
-                    break;
-            }
+            sym = random_symbol();
         } else {
             // A field symbol '%' indicates the field should not hide
             // items/terrain. When the symbol is not '%' it will
@@ -6987,9 +6961,9 @@ auto map::sees(
         bresenham_slope = 0;
         return false; // Out of range!
     }
-    // Cannonicalize the order of the tripoints so the cache is reflexive.
-    const tripoint_bub_ms& min = F < T ? F : T;
-    const tripoint_bub_ms& max = !(F < T) ? F : T;
+    // The line from F to T can pass other tiles than the line from T to F or a line with another
+    // start offset. Cache only lines with start offset 0, and key them in query order.
+    const auto cached = bresenham_slope == 0;
     // Pack two tripoints into one int64_t: 29 bits each (12 x + 12 y + 5 z).
     // Handles coordinates up to 4095 — safe for g_mapsize up to ~340.
     auto pack_tp = [](const tripoint_bub_ms& p) -> int64_t {
@@ -6997,11 +6971,11 @@ auto map::sees(
              | (static_cast<int64_t>(p.y()) & 0xFFF) << 5
              | (static_cast<int64_t>(p.z() + OVERMAP_DEPTH) & 0x1F);
     };
-    const int64_t key = (pack_tp(min) << 29) | pack_tp(max);
+    const auto key = (pack_tp(F) << 29) | pack_tp(T);
     // P-6 / PERF-LOSS-1: shared_lock for the cache lookup so concurrent readers
     // don't serialize against each other.  The ray trace runs fully unlocked.
     const auto slot_idx = std::hash<int64_t>{}(key) & (vision_cache_slots - 1);
-    {
+    if (cached) {
         std::shared_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
         const auto& slot = skew_vision_cache[slot_idx];
         if (slot.key == key && slot.generation == skew_vision_generation) { return slot.value > 0; }
@@ -7028,7 +7002,7 @@ auto map::sees(
                       last_point = point_bub_ms(new_point);
                       return true;
                   });
-        {
+        if (cached) {
             std::unique_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
             skew_vision_cache[slot_idx] =
                 {.key = key,
@@ -7067,7 +7041,7 @@ auto map::sees(
             last_point = tripoint_bub_ms(new_point);
             return true;
         });
-    {
+    if (cached) {
         std::unique_lock<std::shared_mutex> lock(*skew_vision_cache_mutex);
         skew_vision_cache[slot_idx] =
             {.key = key,
@@ -8818,13 +8792,7 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
 #if defined(CATA_SDL)
     SDL_GPUDevice* const gpu_device = use_sdl_gpu_compute ? cata_gpu::get_device() : nullptr;
     if (!skip_lightmap && use_sdl_gpu_compute && gpu_device != nullptr) {
-        const auto& visibility_cache = get_cache_ref(zlev);
-        if (!cata_gpu::resident_lighting_ready_for_visibility({
-                .device = gpu_device,
-                .cache_x = visibility_cache.cache_x,
-                .cache_y = visibility_cache.cache_y,
-                .z_count = OVERMAP_LAYERS,
-            })) {
+        if (!resident_lighting_ready(gpu_device, get_cache_ref(zlev))) {
             force_seen_rebuild_for_gpu_residency = true;
             invalidate_lightmap_caches();
             mark_visibility_cache_dirty(zlev);
@@ -9005,7 +8973,7 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
                     build_sunlight_cache(zlev);
                     // Apply character/NPC lights serially to avoid racing on per-level caches.
                     apply_character_light(get_player_character());
-                    for (npc& guy : g->all_npcs()) { apply_character_light(guy); }
+                    for (npc& npc_ : g->all_npcs()) { apply_character_light(npc_); }
                     // Apply monster lights serially (all_monsters() uses non-atomic weak_ptr_fast
                     // refcounts, so iterating from worker threads would be a data race).
                     for (monster& critter : g->all_monsters()) {
@@ -9705,7 +9673,7 @@ auto map::current_lightmap_source_signature() -> std::size_t {
     });
 
     hash_character_light_state(seed, get_player_character());
-    for (npc& guy : g->all_npcs()) { hash_character_light_state(seed, guy); }
+    for (npc& npc_ : g->all_npcs()) { hash_character_light_state(seed, npc_); }
     for (monster& critter : g->all_monsters()) {
         if (critter.is_hallucination()) { continue; }
         const auto has_fire_light = critter.has_effect(effect_onfire);

@@ -1,15 +1,15 @@
-#include "mission.h" // IWYU pragma: associated
+#include "game/mission.h" // IWYU pragma: associated
 
 #include <algorithm>
 #include <cstdlib>
 #include <set>
 
-#include "assign.h"
+#include "utils/assign.h"
 #include "calendar.h"
-#include "condition.h"
+#include "game/condition.h"
 #include "debug.h"
-#include "enum_conversions.h"
-#include "generic_factory.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
 #include "init.h"
 #include "item.h"
 #include "json.h"
@@ -184,19 +184,13 @@ std::string enum_to_string<mission_goal>( mission_goal data )
 }
 } // namespace io
 
-generic_factory<mission_type> mission_type_factory( "mission_type" );
+generic_factory<mission_type> mission_type_factory( "Missions", "mission_definition" );
 static DynamicDataLoader::deferred_json deferred;
 
 IMPLEMENT_STRING_AND_INT_IDS( mission_type, mission_type_factory );
 
-void mission_type::load_mission_type( const JsonObject &jo, const std::string &src )
-{
-    mission_type_factory.load( jo, src );
-}
-
 void mission_type::reset()
 {
-    mission_type_factory.reset();
     deferred.clear();
 }
 
@@ -310,24 +304,22 @@ bool mission_type::test_goal_condition( const mission_goal_condition_context &d 
     return true;
 }
 
-void mission_type::finalize()
+void mission_type::finalize_all()
 {
     DynamicDataLoader::get_instance().load_deferred( deferred );
 }
 
-void mission_type::check_consistency()
+void mission_type::check() const
 {
-    for( const auto &m : get_all() ) {
-        if( !m.item_id.is_empty() && !m.item_id.is_valid() ) {
-            debugmsg( "Mission %s has undefined item id %s", m.id.c_str(), m.item_id.c_str() );
-        }
-        // 40 is an arbitrary limit, but it's enough to convey the meaning.
-        // Any extra details and such belong in the 'description' field.
-        if( json_report_strict && m.name.debug_get_raw().length() > 40 ) {
-            debugmsg( "Mission %s has name that exceeds recommended width of 40 characters (\"%s\").  "
-                      "Consider moving the details into 'description' field.",
-                      m.id, m.name.debug_get_raw() );
-        }
+    if( !item_id.is_empty() && !item_id.is_valid() ) {
+        debugmsg( "Mission %s has undefined item id %s", id.c_str(), item_id.c_str() );
+    }
+    // 40 is an arbitrary limit, but it's enough to convey the meaning.
+    // Any extra details and such belong in the 'description' field.
+    if( json_report_strict && name.debug_get_raw().length() > 40 ) {
+        debugmsg( "Mission %s has name that exceeds recommended width of 40 characters (\"%s\").  "
+                  "Consider moving the details into 'description' field.",
+                  id, name.debug_get_raw() );
     }
 }
 

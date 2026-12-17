@@ -8,11 +8,11 @@
 #include "map/mapbuffer_registry.h"
 #include "mapgen/map_extras.h"
 #include "mapgen/mapgen_constructor.h"
+#include "math/point.h"
 #include "overmap/omdata.h"
-#include "point.h"
 #include "state_helpers.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <array>
@@ -97,5 +97,20 @@ TEST_CASE("mx_minefield theoretical spawn", "[map_extra][overmap][!mayfail]") {
     // successfully.
     for (om_direction::type dir : om_direction::all) {
         CHECK(setup_terrain_and_generate(target, dir));
+    }
+}
+
+/// Checks the names that the debug menu lists for "Spawn map extra".
+/// The debug menu spawns the chosen entry by its map extra id.
+/// Some extras have a generator id that differs from the map extra id.
+/// Spawning by a generator id fails with "invalid map extra id".
+/// Every name that MapExtras::get_all_function_names returns must be a valid map extra id.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/2905
+TEST_CASE("debug_menu_lists_valid_map_extra_ids", "[map_extra]") {
+    const auto names = MapExtras::get_all_function_names();
+    REQUIRE_FALSE(names.empty());
+    for (const auto& name : names) {
+        CAPTURE(name);
+        CHECK(string_id<map_extra>(name).is_valid());
     }
 }

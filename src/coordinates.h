@@ -9,7 +9,7 @@
 #include "enums.h"
 #include "game_constants.h"
 #include "map_iterator.h"
-#include "point.h"
+#include "math/point.h"
 #include "point_float.h"
 #include "debug.h"
 

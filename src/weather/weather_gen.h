@@ -2,6 +2,7 @@
 
 #include "calendar.h"
 #include "coordinates.h"
+#include "units/speed.h"
 #include "units_temperature.h"
 #include "weather_type.h"
 
@@ -20,8 +21,10 @@ struct w_point {
     units::temperature temperature = 0_f;
     double humidity = 0;
     double pressure = 0;
+    /// Wind speed in km/h.
     double windpower = 0;
     std::string wind_desc;
+    /// Wind direction in degrees, drawn by get_weather() from the world seed and the time.
     int winddirection = 0;
     bool acidic = false;
     std::unordered_map<weather_pattern_id, double> pattern_values;
@@ -42,7 +45,7 @@ public:
     double base_pressure = 0;
     double base_acid = 0;
     // Average yearly windspeed
-    double base_wind = 0;
+    units::speed base_wind;
     // How much the wind peaks above average
     int base_wind_distrib_peaks = 0;
     std::array<season_modifier, 4> season_stats;
@@ -54,8 +57,6 @@ public:
     // Half the difference between coldest point in 3D coords and warmest one
     units::temperature temperature_noise_amplitude = 8_c;
 
-    // TODO: Remove this horrible static variable!
-    static int current_winddir;
     std::vector<weather_type_id> weather_types;
     std::vector<weather_pattern_id> weather_patterns;
     weather_generator();
@@ -79,8 +80,6 @@ public:
     auto get_weather_conditions(const tripoint_abs_ms&, const time_point&, unsigned seed) const
         -> const weather_type_id&;
     auto get_weather_conditions(const w_point&) const -> const weather_type_id&;
-    auto get_wind_direction(season_type) const -> int;
-    auto convert_winddir(int) const -> int;
     void test_weather(unsigned) const;
 
     auto get_weather_temperature(
@@ -102,7 +101,8 @@ struct weather_pattern {
     double offset = 0.0;
     double humidity_mod = 0.0;
     double pressure_mod = 0.0;
-    double windpower_mod = 0.0;
+    /// Wind added to `w_point::windpower` for each 1.0 of pattern value.
+    units::speed windpower_mod;
     units::temperature temperature_mod = 0_c;
     double active_threshold = 0.0;
     bool acidic = false;
@@ -113,16 +113,8 @@ struct weather_pattern {
 
 namespace weather_patterns {
 const weather_pattern& get(const weather_pattern_id& id);
-void load(const JsonObject& jo, const std::string& src);
-void finalize_all();
-void reset();
-void check_consistency();
 } // namespace weather_patterns
 
 namespace base_weathers {
 const weather_generator& get(const base_weather_id& id);
-void load(const JsonObject& jo, const std::string& src);
-void finalize_all();
-void reset();
-void check_consistency();
 } // namespace base_weathers

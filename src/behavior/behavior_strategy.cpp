@@ -1,6 +1,6 @@
-#include "behavior_strategy.h"
+#include "behavior/behavior_strategy.h"
 
-#include "behavior.h"
+#include "behavior/behavior.h"
 
 #include <unordered_map>
 

@@ -1,7 +1,7 @@
-#include "dependency_tree.h"
+#include "utils/dependency_tree.h"
 
 #include "output.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <array>

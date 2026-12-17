@@ -2,7 +2,7 @@
 #include "catch/catch.hpp"
 #include "map_setup_helpers.h"
 #include "state_helpers.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 static void cata_assert(bool expr) {
     assert(expr);

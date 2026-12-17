@@ -61,7 +61,6 @@
     "method": "json",
     "om_terrain": "church_roof",
     "object": {
-      "fill_ter": "t_shingle_flat_roof",
       "rows": [
         "                        ",
         "     5------------5     ",
@@ -88,14 +87,17 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
       "terrain": {
-        "O": "t_column",
-        ".": "t_shingle_flat_roof",
         ">": "t_stairs_down",
         "<": "t_stairs_up",
+        ".": "t_shingle_flat_roof",
+        " ": "t_open_air",
+        "_": "t_floor",
+        "-": "t_gutter",
+        "5": "t_gutter_drop",
         "#": "t_wall_w",
-        "Q": "t_open_air_rooved"
+        "Q": "t_open_air_rooved",
+        "O": "t_column"
       }
     }
   },
@@ -104,7 +106,6 @@
     "method": "json",
     "om_terrain": "church_steeple",
     "object": {
-      "fill_ter": "t_floor",
       "rows": [
         "                        ",
         "                        ",
@@ -131,8 +132,15 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { "<": "t_stairs_up", ">": "t_stairs_down", "o": "t_wall_glass", "#": "t_wall_w", "Q": "t_open_air_rooved" }
+      "terrain": {
+        ">": "t_stairs_down",
+        "<": "t_stairs_up",
+        " ": "t_open_air",
+        "_": "t_floor",
+        "#": "t_wall_w",
+        "Q": "t_open_air_rooved",
+        "o": "t_wall_glass"
+      }
     }
   },
   {
@@ -140,7 +148,6 @@
     "method": "json",
     "om_terrain": "church_steeple_end",
     "object": {
-      "fill_ter": "t_floor",
       "rows": [
         "                        ",
         "                        ",
@@ -167,8 +174,14 @@
         "                        ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { ">": "t_stairs_down", "#": "t_wall_w", "o": "t_wall_glass", "Q": "t_open_air_rooved" }
+      "terrain": {
+        ">": "t_stairs_down",
+        " ": "t_open_air",
+        "_": "t_floor",
+        "#": "t_wall_w",
+        "Q": "t_open_air_rooved",
+        "o": "t_wall_glass"
+      }
     }
   },
   {
@@ -176,7 +189,6 @@
     "method": "json",
     "om_terrain": "church_steeple_roof",
     "object": {
-      "fill_ter": "t_shingle_flat_roof",
       "rows": [
         "                        ",
         "                        ",
@@ -318,9 +330,9 @@
         "  wGGGw          wGGGw  ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
       "terrain": {
         ".": "t_floor",
+        " ": "t_open_air",
         "x": "t_rock_wall_half",
         "w": "t_rock_wall",
         "+": "t_door_locked",
@@ -332,7 +344,15 @@
         "<": "t_stairs_up",
         "G": "t_window_stained_green"
       },
-      "furniture": { "d": "f_desk", "H": "f_bookcase", "c": "f_armchair", "b": "f_bench", "h": "f_chair", "f": "f_filing_cabinet" },
+      "furniture": {
+        "d": "f_desk",
+        "H": "f_bookcase",
+        "c": "f_armchair",
+        "b": "f_bench",
+        "h": "f_chair",
+        "f": "f_filing_cabinet",
+        "y": [ "f_indoor_plant_y", "f_indoor_plant" ]
+      },
       "items": {
         "d": { "item": "cubical_office", "chance": 20 },
         "H": { "item": "religious_books", "chance": 50 },
@@ -382,9 +402,9 @@
         "  wBGBw          wBGBw  ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
       "terrain": {
         ".": "t_floor",
+        " ": "t_open_air",
         "x": "t_rock_wall_half",
         "w": "t_rock_wall",
         "+": "t_door_locked",
@@ -396,12 +416,19 @@
       },
       "furniture": {
         "d": "f_desk",
+        "c": "f_counter",
+        "t": "f_table",
         "H": "f_bookcase",
         "K": "f_wardrobe",
         "m": "f_armchair",
         "j": "f_bed",
         "h": "f_chair",
-        "f": "f_filing_cabinet"
+        "f": "f_filing_cabinet",
+        "S": "f_sink",
+        "s": "f_sofa",
+        "e": "f_oven",
+        "F": "f_fridge",
+        "y": [ "f_indoor_plant_y", "f_indoor_plant" ]
       },
       "items": {
         "d": { "item": "cubical_office", "chance": 5 },
@@ -411,7 +438,8 @@
         "j": { "item": "bed", "chance": 70, "repeat": [ 2, 4 ] },
         "f": { "item": "office_paper", "chance": 70, "repeat": [ 2, 4 ] },
         "F": { "item": "fridgesnacks", "chance": 60, "repeat": [ 2, 4 ] }
-      }
+      },
+      "toilets": { "T": {  } }
     }
   },
   {
@@ -446,8 +474,8 @@
         "  xxxxx          xxxxx  ",
         "                        "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { "x": "t_rock_wall_half", ".": "t_rock_floor_no_roof" }
+      "terrain": { "x": "t_rock_wall_half", ".": "t_rock_floor_no_roof", " ": "t_open_air" },
+      "furniture": { ":": "f_cellphone_booster", "X": "f_small_satelitte_dish", "A": "f_air_conditioner" }
     }
   }
 ]

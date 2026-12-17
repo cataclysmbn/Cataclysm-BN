@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "coordinates.h"
-#include "point.h"
+#include "math/point.h"
 
 class Creature;
 

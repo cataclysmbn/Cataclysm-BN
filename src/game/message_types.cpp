@@ -1,6 +1,6 @@
-#include "message_types.h"
+#include "game/message_types.h"
 
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 
 auto msg_type_and_names() -> const std::vector<std::pair<game_message_type, const char*>>& {
     static const std::vector<std::pair<game_message_type, const char*>> type_n_names = {

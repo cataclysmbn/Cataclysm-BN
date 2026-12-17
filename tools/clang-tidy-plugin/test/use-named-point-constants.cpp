@@ -1,7 +1,7 @@
 // RUN: %check_clang_tidy %s cata-use-named-point-constants %t -- --load=%cata_plugin -- -isystem %cata_include
 
 #define CATA_NO_STL
-#include "point.h"
+#include "math/point.h"
 
 point p0( 0, 0 );
 // CHECK-MESSAGES: warning: Prefer constructing 'point' from named constant 'point_zero' rather than explicit integer arguments. [cata-use-named-point-constants]

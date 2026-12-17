@@ -57,7 +57,7 @@
     "damage_modifier": 10,
     "durability": 15,
     "description": "A small wind turbine.  Will slowly recharge the vehicle's electrical power when exposed to the wind depending on wind speed.",
-    "epower": 30,
+    "epower": 67,
     "item": "wind_turbine",
     "location": "on_roof",
     "requirements": {
@@ -97,7 +97,7 @@
     "damage_modifier": 10,
     "durability": 70,
     "description": "A large wind turbine with stabilizing legs.  Will recharge the vehicle's electrical power when exposed to the wind depending on wind speed.  Will cause extra drag on the vehicle.",
-    "epower": 90,
+    "epower": 201,
     "item": "xl_wind_turbine",
     "location": "on_roof",
     "power": -3000,

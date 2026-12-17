@@ -43,6 +43,12 @@
   },
   {
     "type": "overmap_terrain",
+    "id": [ "cargo_ship_surface", "lake_lab_surface" ],
+    "copy-from": "lake_surface",
+    "looks_like": "lake_surface"
+  },
+  {
+    "type": "overmap_terrain",
     "id": "lake_water_cube",
     "copy-from": "generic_water",
     "name": "lake (submerged)",
@@ -98,7 +104,7 @@
   },
   {
     "type": "overmap_terrain",
-    "id": [ "wooden_shipwreck_a", "wooden_shipwreck_b" ],
+    "id": [ "wooden_shipwreck_a", "wooden_shipwreck_b", "wooden_shipwreck_a_2", "wooden_shipwreck_b_2" ],
     "copy-from": "cargo_ship_a",
     "name": "sunken ship",
     "color": "brown"

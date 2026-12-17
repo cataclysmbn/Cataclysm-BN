@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-#include "bonuses.h"
+#include "game/bonuses.h"
 #include "calendar.h"
 #include "catalua_type_operators.h"
 #include "input.h"
@@ -24,9 +24,6 @@ struct itype;
 class weapon_category
 {
     public:
-        static void load_weapon_categories( const JsonObject &jo, const std::string &src );
-        static void reset();
-
         void load( const JsonObject &jo, const std::string &src );
 
         static const std::vector<weapon_category> &get_all();
@@ -93,6 +90,7 @@ struct ma_requirements {
     bool is_valid_weapon( const item &i ) const;
 
     void load( const JsonObject &jo, const std::string &src );
+    void check( const std::string &source = "" ) const;
 };
 
 class ma_technique
@@ -101,6 +99,7 @@ class ma_technique
         ma_technique();
 
         void load( const JsonObject &jo, const std::string &src );
+        void check() const;
 
         matec_id id;
         bool was_loaded = false;
@@ -193,7 +192,7 @@ class ma_buff
         float tg_armor_mult( const Character &u, damage_type dt ) const;
 
         // returns the armor bonus for various armor stats (equivalent to armor)
-        int armor_bonus( const Character &guy, damage_type dt ) const;
+        int armor_bonus( const Character &you, damage_type dt ) const;
 
         // returns the stat bonus for the various damage stats (for rolls)
         float damage_bonus( const Character &u, damage_type dt ) const;
@@ -237,6 +236,8 @@ class ma_buff
         bool stealthy = false; // do we make less noise when moving?
 
         void load( const JsonObject &jo, const std::string &src );
+        void finalize();
+        void check() const;
 
         LUA_TYPE_OPS( ma_buff, id );
 };
@@ -247,6 +248,7 @@ class martialart
         martialart();
 
         void load( const JsonObject &jo, const std::string &src );
+        void check() const;
 
         // modifies a Character's "current" stats with various types of bonuses
         void apply_static_buffs( Character &u ) const;
@@ -334,11 +336,6 @@ class ma_style_callback : public uilist_callback
         ~ma_style_callback() override = default;
 };
 
-void load_technique( const JsonObject &jo, const std::string &src );
-void load_martial_art( const JsonObject &jo, const std::string &src );
-void check_martialarts();
-void clear_techniques_and_martial_arts();
-void finialize_martial_arts();
 std::string martialart_difficulty( const matype_id &mstyle );
 
 std::vector<matype_id> all_martialart_types();

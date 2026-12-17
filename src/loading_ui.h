@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "point.h"
+#include "math/point.h"
 
 struct loading_image_cache;
 struct loading_image_selection_state {

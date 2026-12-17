@@ -239,10 +239,12 @@
         "-......................................................................-",
         "------------------------------------------------------------------------"
       ],
-      "palettes": [ "roof_palette" ],
-      "liquids": { "6": { "liquid": "water", "amount": [ 0, 100 ] }, "Y": { "liquid": "water_clean", "amount": [ 100, 1000 ] } },
       "terrain": {
         ">": "t_ladder_down",
+        ".": "t_flat_roof",
+        " ": "t_open_air",
+        "-": "t_gutter",
+        "5": "t_gutter_drop",
         "_": "t_thconc_floor",
         "#": "t_brick_wall",
         "+": "t_door_metal_c",
@@ -257,7 +259,17 @@
         "=": "t_flat_roof",
         "p": "t_machinery_old"
       },
-      "furniture": { "Y": "f_standing_tank", "6": "f_water_heater", "7": "f_roof_turbine_vent" },
+      "furniture": {
+        "6": "f_water_heater",
+        "C": [ "f_crate_c", "f_cardboard_box" ],
+        "&": "f_roof_turbine_vent",
+        "A": "f_air_conditioner",
+        ":": "f_cellphone_booster",
+        "Y": "f_standing_tank",
+        "X": "f_small_satelitte_dish",
+        "=": "f_vent_pipe"
+      },
+      "liquids": { "6": { "liquid": "water", "amount": [ 0, 100 ] }, "Y": { "liquid": "water_clean", "amount": [ 100, 1000 ] } },
       "items": { "C": { "item": "snacks", "chance": 30, "repeat": [ 6, 12 ] } }
     }
   },

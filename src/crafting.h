@@ -5,7 +5,7 @@
 #include <set>
 #include <vector>
 
-#include "point.h"
+#include "math/point.h"
 #include "ret_val.h"
 #include "type_id.h"
 #include "activity_speed_adapters.h"

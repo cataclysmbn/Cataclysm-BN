@@ -17,17 +17,17 @@
 #include "init.h"
 #include "input.h"
 #include "runtime_handlers.h"
-#include "path_info.h"
+#include "utils/path_info.h"
 #include "filesystem.h"
 #include "debug.h"
 #include "cata_utility.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "color_loader.h"
-#include "font_loader.h"
+#include "sdl/font_loader.h"
 #include "platform_win.h"
 #include "mmsystem.h"
 #include "ui_manager.h"
-#include "wcwidth.h"
+#include "utils/wcwidth.h"
 
 //***********************************
 //Globals                           *
@@ -676,7 +676,7 @@ void input_manager::pump_events()
     previously_pressed_key = 0;
 }
 
-input_event input_manager::get_input_event()
+auto input_manager::read_input_event() -> input_event
 {
     // standards note: getch is sometimes required to call refresh
     // see, e.g., http://linux.die.net/man/3/getch
@@ -708,7 +708,6 @@ input_event input_manager::get_input_event()
         ShowCursor( false );
     }
 
-    previously_pressed_key = 0;
     input_event rval;
     if( lastchar == ERR ) {
         if( input_timeout > 0 ) {
@@ -719,12 +718,10 @@ input_event input_manager::get_input_event()
     } else {
         // == Unicode DELETE
         if( lastchar == 127 ) {
-            previously_pressed_key = KEY_BACKSPACE;
             return input_event( KEY_BACKSPACE, input_event_t::keyboard );
         }
         rval.type = input_event_t::keyboard;
         rval.text = utf32_to_utf8( lastchar );
-        previously_pressed_key = lastchar;
         // for compatibility only add the first byte, not the code point
         // as it would  conflict with the special keys defined by ncurses
         rval.add_input( lastchar );

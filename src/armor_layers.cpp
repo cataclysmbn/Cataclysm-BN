@@ -12,7 +12,7 @@
 #include "cata_utility.h"
 #include "catacharset.h" // used for utf8_width()
 #include "character_display.h"
-#include "clothing_utils.h"
+#include "item/clothing_utils.h"
 #include "debug.h"
 #include "enums.h"
 #include "flag.h"
@@ -21,13 +21,13 @@
 #include "input.h"
 #include "inventory.h"
 #include "item.h"
-#include "line.h"
+#include "math/line.h"
 #include "output.h"
 #include "player_activity.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "ui_manager.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 
 
 namespace

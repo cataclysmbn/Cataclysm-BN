@@ -157,8 +157,8 @@ void main( uint3 group_id : SV_GroupID, uint3 thread_id : SV_GroupThreadID )
     int steps = max( abs( sdx ), max( abs( sdy ), (int)ceil( (float)abs( sdz ) * z_scale ) ) );
     steps = max( steps, 1 );
 
-    // Initialise to open-air so adjacent tiles (steps == 1, loop body never
-    // executes) decay correctly with exp(-OPEN_AIR * dist).
+    // Initialise to open-air so adjacent tiles (steps == 1, no intermediate
+    // step) decay correctly with exp(-OPEN_AIR * dist).
     float avg_transparency = LIGHT_TRANSPARENCY_OPEN_AIR;
     bool  blocked          = false;
 
@@ -186,7 +186,9 @@ void main( uint3 group_id : SV_GroupID, uint3 thread_id : SV_GroupThreadID )
         }
     }
 
-    for( int i = 1; i < steps; ++i ) {
+    // On the last step (i == steps), the ray goes into the target tile.  On that
+    // step, check only the vehicle diagonal.  The player can see an opaque target.
+    for( int i = 1; i <= steps; ++i ) {
         int prev_ix = player_x + round_nearest_int( (float)sdx * ( (float)( i - 1 ) / (float)steps ) );
         int prev_iy = player_y + round_nearest_int( (float)sdy * ( (float)( i - 1 ) / (float)steps ) );
         int prev_iz = player_z_idx + round_nearest_int( (float)sdz * ( (float)( i - 1 ) / (float)steps ) );
@@ -202,11 +204,14 @@ void main( uint3 group_id : SV_GroupID, uint3 thread_id : SV_GroupThreadID )
         iy = clamp( iy, 0, cache_y - 1 );
         iz = clamp( iz, 0, z_count - 1 );
 
-        if( blocked_by_player_vision_adjustment( ix, iy, iz ) ) {
+        if( blocked_by_vehicle_diagonal( prev_ix, prev_iy, prev_iz, ix, iy, iz ) ) {
             blocked = true;
             break;
         }
-        if( blocked_by_vehicle_diagonal( prev_ix, prev_iy, prev_iz, ix, iy, iz ) ) {
+        if( i == steps ) {
+            break;
+        }
+        if( blocked_by_player_vision_adjustment( ix, iy, iz ) ) {
             blocked = true;
             break;
         }

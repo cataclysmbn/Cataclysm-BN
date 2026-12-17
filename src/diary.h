@@ -4,11 +4,11 @@
 #include <list>
 #include <vector>
 
-#include "achievement.h"
+#include "event/achievement.h"
 #include "character.h"
-#include "kill_tracker.h"
+#include "event/kill_tracker.h"
 #include "skill.h"
-#include "stats_tracker.h"
+#include "event/stats_tracker.h"
 #include "ui.h"
 #include "units.h"
 

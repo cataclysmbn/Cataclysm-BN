@@ -1,14 +1,14 @@
 // Monster movement code; essentially, the AI
 
 #include "avatar.h"
-#include "behavior.h"
+#include "behavior/behavior.h"
 #include "bionics.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catalua.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_hooks.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "catalua_sol.h"
 #include "creature_tracker.h"
 #include "debug.h"
@@ -18,7 +18,7 @@
 #include "game_constants.h"
 #include "init.h"
 #include "int_id.h"
-#include "line.h"
+#include "math/line.h"
 #include "make_static.h"
 #include "map/field.h"
 #include "map/field_type.h"
@@ -29,24 +29,24 @@
 #include "map_iterator.h"
 #include "mattack_common.h"
 #include "messages.h"
-#include "monfaction.h"
+#include "game/monfaction.h"
 #include "monster.h" // IWYU pragma: associated
-#include "monster_hallucination.h"
-#include "monster_oracle.h"
+#include "game/monster_hallucination.h"
+#include "behavior/monster_oracle.h"
 #include "mtype.h"
 #include "npc.h"
 #include "options.h"
 #include "pathfinding.h"
 #include "pimpl.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "profile.h"
 #include "rng.h"
 #include "scent_map.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "tileray.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "math/tileray.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
@@ -202,13 +202,11 @@ bool monster::is_immune_field( const field_type_id &fid ) const
 bool monster::will_move_to( const tripoint_bub_ms &p ) const
 {
     if( g->m.impassable( p ) ) {
-        auto above_p = p + tripoint_above;
         if( digging() ) {
             if( !g->m.has_flag( "BURROWABLE", p ) ) {
                 return false;
             }
-        } else if( !( can_climb() && g->m.has_flag( "CLIMBABLE", p ) &&
-                      !g->m.has_floor_or_support( above_p ) ) ) {
+        } else if( !( can_climb() && map_funcs::can_climb_over( g->m, p ) ) ) {
             return false;
         }
     }
@@ -390,12 +388,9 @@ void monster::wander_to( const tripoint_bub_ms &p, int f )
 // positions, and a true result means the real sight check can be rejected early.
 // A false result is not visibility; callers still have to run Creature::sees().
 //
-// LOGIC-2 / P-5 note: x_in_y aggro-chance rolls inside compute_plan() run on
-// worker-thread RNG (tl_worker_engine).  This is data-race-free (P-5), but it
-// means aggro probabilities are no longer tied to the main-thread minstd_rand0
-// sequence, silently breaking save-file determinism and shifting all subsequent
-// main-thread RNG draws.  If determinism is required, move the x_in_y calls
-// into apply_plan() so they execute on the main thread with the shared engine.
+// compute_monster_plans() seeds the engine of each plan from one game random
+// number per game::monmove() call and the place of the monster in the list, so
+// random rolls inside compute_plan() give the same results on any thread.
 static auto terrain_los_cache_blocks_current_positions( const Creature &seer,
         const Creature &target ) -> bool
 {
@@ -511,7 +506,9 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
 
     bool smart_planning = has_flag( MF_PRIORITIZE_TARGETS );
     Creature *target = nullptr;
-    int max_sight_range = std::max( type->vision_day, type->vision_night );
+    // A nemesis targets the player across the reality bubble.
+    const auto max_sight_range = is_nemesis() ? g_max_view_distance :
+                                 std::max( type->vision_day, type->vision_night );
     float dist = !smart_planning ? max_sight_range : 8.6f;
     bool fleeing = false;
     bool docile  = local_friendly != 0 && has_effect( effect_docile );
@@ -553,7 +550,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                         local_anger += angers_hostile_near;
                     }
                     if( angers_hostile_near ) {
-                        // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                        // The engine of this plan, see the note above the LOS blocker cache.
                         if( x_in_y( local_anger, 100 ) ) {
                             result.aggro_triggers.push_back( "proximity" );
                         }
@@ -578,7 +575,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                             } else {
                                 local_anger += angers_mating_season;
                             }
-                            // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                            // The engine of this plan, see the note above the LOS blocker cache.
                             if( x_in_y( local_anger, 100 ) ) {
                                 result.aggro_triggers.push_back( "mating season" );
                             }
@@ -709,7 +706,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                         } else {
                             local_anger += angers_mating_season;
                         }
-                        // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                        // The engine of this plan, see the note above the LOS blocker cache.
                         if( x_in_y( local_anger, 100 ) ) {
                             result.aggro_triggers.push_back( "mating season" );
                         }
@@ -785,7 +782,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                     if( faction_att == MFA_NEUTRAL || faction_att == MFA_FRIENDLY ) {
                         continue;
                     }
-                    std::ranges::for_each( fac.second,
+                    std::ranges::for_each( fac.second | std::views::values,
                     [&]( const weak_ptr_fast<monster> &weak ) {
                         const shared_ptr_fast<monster> shared = weak.lock();
                         if( shared ) {
@@ -839,7 +836,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                 }
             } else {
                 // Main-thread fallback: use the live faction map with weak_ptr.
-                std::ranges::for_each( myfaction_iter->second,
+                std::ranges::for_each( myfaction_iter->second | std::views::values,
                 [&]( const weak_ptr_fast<monster> &weak ) {
                     const shared_ptr_fast<monster> shared = weak.lock();
                     if( shared ) {
@@ -942,7 +939,7 @@ monster_plan_t monster::compute_plan( const monster::compute_plan_context &ctx )
                     local_anger += anger_amount;
                 }
                 if( local_anger <= 40 ) {
-                    // LOGIC-2: worker-thread RNG; see P-5 note above the LOS blocker cache.
+                    // The engine of this plan, see the note above the LOS blocker cache.
                     if( x_in_y( local_anger, 100 ) ) {
                         result.aggro_triggers.push_back( "weakness" );
                     }
@@ -1183,7 +1180,8 @@ monster_action_t monster::decide_action() const
     // Vehicle harness / pet-in-moving-vehicle checks (reads only).
     // execute_action() handles the remove_effect(effect_harnessed) write.
     const auto vp = g->m.veh_at( pos );
-    if( vp && vp->vehicle().is_moving() && vp->vehicle().get_pet( vp->part_index() ) ) {
+    if( friendly != 0 && vp && vp->vehicle().is_moving() &&
+        vp->vehicle().get_pet( vp->part_index() ) ) {
         action.kind      = monster_action_kind::idle;
         action.move_cost = moves;
         return action;
@@ -1687,12 +1685,15 @@ void monster::execute_action( const monster_action_t &action )
             return false;
         }
         route_attempted = true;
+        // Consume the pending route request here, where it is actually handled;
+        // an empty route below re-arms it via !route_attempted.
+        this->repath_requested = false;
         ZoneScopedN( "mon_execute_repath" );
         std::vector<tripoint_bub_ms> maybe_new_path;
         if( get_option<bool>( "USE_LEGACY_PATHFINDING" ) )
         {
             ZoneScopedN( "mon_execute_route_legacy" );
-            auto pf_settings = get_legacy_pathfinding_settings();
+            auto pf_settings = get_legacy_pathfinding_settings_avoiding_hazards();
             maybe_new_path = g->m.route( bub_pos(), goal, pf_settings,
                                          get_legacy_path_avoid() );
         } else
@@ -1757,7 +1758,7 @@ void monster::execute_action( const monster_action_t &action )
         const auto vp2        = g->m.veh_at( bub_pos() );
         const bool harness_part = static_cast<bool>(
                                       vp2.part_with_feature( "ANIMAL_CTRL", true ) );
-        if( vp2 && vp2->vehicle().is_moving() &&
+        if( friendly != 0 && vp2 && vp2->vehicle().is_moving() &&
             vp2->vehicle().get_pet( vp2->part_index() ) ) {
             moves = 0;
             return;
@@ -1809,8 +1810,12 @@ void monster::execute_action( const monster_action_t &action )
         this->path.clear();
     }
 
-    // Clear the repath flag now that we have handled it.
-    this->repath_requested = false;
+    // repath_requested is intentionally NOT cleared here: move/attack/bash
+    // actions never consult it, so an unconditional clear would drop a pending
+    // route request on a turn where greedy movement merely succeeded. The
+    // request must survive until the monster is blocked, so that the
+    // no-viable-step idle can convert it into a real route. try_repath()
+    // consumes it when it actually re-routes.
 
     // Shove vehicle at the chosen destination (was inline in the candidate
     //      loop in old move(); now runs once for the chosen step).
@@ -2217,12 +2222,22 @@ int monster::calc_movecost( const tripoint_bub_ms &f, const tripoint_bub_ms &t )
         movecost = ( ( 50 * source_cost ) + ( 50 * dest_cost ) ) / 2.0;
     }
 
-    // If we're leading a pet around by a leash, make it a bit easier for them to catch up if they fall behind too much.
-    if( has_effect( effect_led_by_leash ) && rl_dist( f, g->u.bub_pos() ) > 4 ) {
-        // Only give a bonus if the destination gets them closer to the player
-        if( rl_dist( f, g->u.bub_pos() ) > rl_dist( t, g->u.bub_pos() ) ) {
+    // A pet led by a leash keeps pace with the player, with an extra bonus to catch up if it falls behind too much.
+    // Only applies if the destination gets them closer to the player.
+    if( has_effect( effect_led_by_leash ) &&
+        rl_dist( f, g->u.bub_pos() ) > rl_dist( t, g->u.bub_pos() ) ) {
+        // Turns needed to cross a flat tile
+        const auto player_time = g->u.run_cost( 100 ) / static_cast<float>( std::max( g->u.get_speed(),
+                                 1 ) );
+        const auto pet_time = 100.0f / std::max( get_speed(), 1 );
+        if( pet_time > player_time ) {
+            movecost = static_cast<int>( movecost * player_time / pet_time );
+        }
+        if( rl_dist( f, g->u.bub_pos() ) > 4 ) {
             movecost /= 2;
         }
+        // A cost of zero would cancel the move
+        movecost = std::max( movecost, 1 );
     }
 
     return movecost;
@@ -2427,13 +2442,13 @@ bool monster::attack_at( const tripoint_bub_ms &p )
         return false;
     }
 
-    npc *const guy = g->critter_at<npc>( p );
-    if( guy && type->melee_dice > 0 ) {
+    npc *const npc_ = g->critter_at<npc>( p );
+    if( npc_ && type->melee_dice > 0 ) {
         // For now we're always attacking NPCs that are getting into our
         // way. This is consistent with how it worked previously, but
         // later on not hitting allied NPCs would be cool.
-        guy->on_attacked( *this ); // allow NPC hallucination to be one shot by monsters
-        melee_attack( *guy );
+        npc_->on_attacked( *this ); // allow NPC hallucination to be one shot by monsters
+        melee_attack( *npc_ );
         return true;
     }
 
@@ -2491,10 +2506,8 @@ bool monster::move_to( const tripoint_bub_ms &p, bool force, bool step_on_critte
 
     // Allows climbing monsters to move on terrain with movecost <= 0
     Creature *critter = g->critter_at( destination, is_hallucination() );
-    if( g->m.has_flag( "CLIMBABLE", destination ) ) {
-        auto above_dest = destination + tripoint_above;
-        if( g->m.impassable( destination ) && critter == nullptr &&
-            !g->m.has_floor_or_support( above_dest ) ) {
+    if( map_funcs::can_climb_over( g->m, destination ) ) {
+        if( g->m.impassable( destination ) && critter == nullptr ) {
             if( flies() ) {
                 moves -= 100;
                 force = true;
@@ -2520,7 +2533,8 @@ bool monster::move_to( const tripoint_bub_ms &p, bool force, bool step_on_critte
             return false;
         }
         const auto attitude_to_critter = attitude_to( *critter );
-        if( attitude_to_critter == Attitude::A_HOSTILE || has_flag( MF_ATTACKMON ) ) {
+        if( attitude_to_critter == Attitude::A_HOSTILE ||
+            ( critter->is_monster() && has_flag( MF_ATTACKMON ) ) ) {
             return attack_at( destination );
         }
     }
@@ -2972,7 +2986,7 @@ bool monster::will_reach( const point_bub_ms &p )
     }
 
     auto path = g->m.route( bub_pos(), tripoint_bub_ms( p, bub_pos().z() ),
-                            get_legacy_pathfinding_settings() );
+                            get_legacy_pathfinding_settings_avoiding_hazards() );
     if( path.empty() ) {
         return false;
     }
@@ -2998,7 +3012,7 @@ int monster::turns_to_reach( const point_bub_ms &p )
 {
     // HACK: This function is a(n old) temporary hack that should soon be removed
     auto path = g->m.route( bub_pos(), tripoint_bub_ms( p, bub_pos().z() ),
-                            get_legacy_pathfinding_settings() );
+                            get_legacy_pathfinding_settings_avoiding_hazards() );
     if( path.empty() ) {
         return 999;
     }

@@ -5,10 +5,10 @@
 #include "creature_tracker.h"
 #include "dimension_info.h"
 #include "game_constants.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 #include "mapgen/mapgen_functions.h"
+#include "math/point.h"
 #include "memory_fast.h"
-#include "point.h"
 #include "profile.h"
 #include "submap_load_manager.h"
 #include "type_id.h"
@@ -435,9 +435,9 @@ public:
     auto make_abs_tile_reader(mapbuffer_lookup_options options = {}) -> mapbuffer_abs_tile_reader;
     auto creature_tracker() -> Creature_tracker&;
     auto creature_tracker() const -> const Creature_tracker&;
-    auto add_active_npc(const shared_ptr_fast<npc>& guy) -> bool;
-    auto update_active_npc_pos(const npc& guy, const tripoint_abs_ms& new_pos) -> bool;
-    auto remove_active_npc(const npc& guy) -> void;
+    auto add_active_npc(const shared_ptr_fast<npc>& npc_) -> bool;
+    auto update_active_npc_pos(const npc& npc_, const tripoint_abs_ms& new_pos) -> bool;
+    auto remove_active_npc(const npc& npc_) -> void;
     auto find_active_npc(const tripoint_abs_ms& p) const -> shared_ptr_fast<npc>;
     auto creature_at(const tripoint_abs_ms& p, bool allow_hallucination = false) const
         -> const Creature*;
@@ -778,7 +778,7 @@ private:
     auto unindex_vehicle_footprint_unlocked(const vehicle* veh) -> void;
     auto indexed_vehicle_part_at_unlocked(const tripoint_abs_ms& p) -> optional_vpart_position;
     auto vehicle_part_at_loaded_tile(const tripoint_abs_ms& p) -> optional_vpart_position;
-    auto remove_active_npc_from_location_map(const npc& guy) -> void;
+    auto remove_active_npc_from_location_map(const npc& npc_) -> void;
     auto run_omt_pillar_post_pass_if_complete(const point_abs_omt& omt_pos) -> bool;
 
     /// Guards all accesses to `submaps` that may overlap with background
@@ -803,6 +803,10 @@ private:
     std::map<tripoint_abs_omt, std::string> pending_writes_;
     /// Evicted OMTs flushed by the current save, retained until its transaction finishes.
     std::map<tripoint_abs_omt, std::string> transaction_pending_writes_;
+    /// OMTs that lookup_submap() did not find in memory, in pending writes or on disk.
+    /// lookup_submap() returns nullptr for them without reading the disk again.
+    /// Guarded by @c pending_writes_mutex_. Cleared at the end of save() and finish_save_tx().
+    std::set<tripoint_abs_omt> missing_omts_;
 
 public:
     auto begin() -> submap_map_t::iterator { return submaps.begin(); }

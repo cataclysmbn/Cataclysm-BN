@@ -3,10 +3,12 @@
 #include <string>
 #include <vector>
 
-class Character;
+#include "character.h"
+
 class Creature;
 class monster;
 class item;
+class ma_technique;
 struct damage_instance;
 struct attack_statblock;
 
@@ -41,7 +43,7 @@ extern melee_statistic_data melee_stats;
  * @param acc Final to-hit of the attack minus attacker's dodge
  * See @ref melee_hit_range
  */
-float hit_chance( float acc );
+double hit_chance( double to_hit, double dodge );
 auto is_technique_prompt_suppressed() -> bool;
 
 struct mutation_attack_prompt_entry {
@@ -54,6 +56,12 @@ struct mutation_attack_prompt_entry {
 
 auto mutation_attack_prompt_entries( const Character &self, const Creature &target ) ->
 std::vector<mutation_attack_prompt_entry>;
+
+/// Returns why the manual technique menu greys out @p tec.
+/// Returns an empty string if the player can pick it.
+auto technique_unavailable_reason( Character &self, Creature &target,
+                                   const Character::technique_query_options &options,
+                                   const ma_technique &tec ) -> std::string;
 
 class technique_prompt_suppression_guard
 {

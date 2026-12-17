@@ -1,4 +1,4 @@
-#include "batch_turns.h"
+#include "utils/batch_turns.h"
 
 #include "calendar.h"
 #include "game_constants.h"
@@ -6,6 +6,7 @@
 #include "map/field.h"
 #include "map/field_type.h"
 #include "map/submap.h"
+#include "map/submap_fields.h"
 #include "profile.h"
 #include "vehicle/vehicle.h"
 
@@ -45,7 +46,7 @@ void batch_turns_field(submap& sm, int n) {
     ZoneScoped;
     if (n <= 0 || sm.field_count == 0) { return; }
 
-    std::ranges::for_each(sm.field_cache, [&](const point_sm_ms& local) {
+    for_each_field_tile(sm.field_cache, [&](const point_sm_ms& local) {
         field& curfield = sm.get_field(local);
         if (!curfield.displayed_field_type()) { return; }
         for (auto it = curfield.begin(); it != curfield.end();) {

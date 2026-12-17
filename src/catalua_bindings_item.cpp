@@ -1,5 +1,5 @@
-#include "ammo.h"
-#include "ammo_effect.h"
+#include "item/ammo.h"
+#include "item/ammo_effect.h"
 #include "artifact.h"
 #include "avatar.h"
 #include "catalua_bindings.h"
@@ -7,18 +7,18 @@
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 #include "character.h"
-#include "disease.h"
-#include "enum_conversions.h"
+#include "game/disease.h"
+#include "utils/enum_conversions.h"
 #include "explosion.h"
 #include "faction.h"
-#include "fault.h"
+#include "item/fault.h"
 #include "flag.h"
 #include "gun_mode.h"
 #include "hsv_color.h"
 #include "itype.h"
 #include "map/emit.h"
 #include "martialarts.h"
-#include "material.h"
+#include "item/material.h"
 #include "mod_manager.h"
 #include "mongroup.h"
 #include "mtype.h"
@@ -27,7 +27,7 @@
 #include "skill.h"
 #include "translations.h"
 #include "type_id.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 
 #include <ranges>
 #include <vector>
@@ -305,7 +305,7 @@ void reg_item( sol::state &lua )
         sol::usertype<item> ut = luna::new_usertype<item>( lua, luna::no_bases, luna::no_constructor );
 
         luna::set_fx( ut, "get_type", &item::typeId );
-        DOC( "Almost for a corpse." );
+        DOC( "Monster type of a corpse. Null id if the item has none. Use `:obj()` on the id to read its species, flags and other data." );
         luna::set_fx( ut, "get_mtype",
         []( const item & it ) { return it.get_mtype() ? it.get_mtype()->id : mtype_id::NULL_ID(); } );
 
@@ -523,6 +523,8 @@ void reg_item( sol::state &lua )
 
         SET_FX( ammo_data );
         SET_FX( ammo_required );
+        DOC( "Whether the item holds enough ammo or charges for `qty` uses. Defaults to 1." );
+        luna::set_fx( ut, "ammo_sufficient", []( const UT_CLASS & it, sol::optional<int> qty ) -> bool { return it.ammo_sufficient( qty.value_or( 1 ) ); } );
         SET_FX( ammo_current );
 
         SET_FX( ammo_consume );
@@ -788,7 +790,6 @@ void reg_islot( sol::state &lua )
         SET_MEMB_RO( revert_msg );
         SET_MEMB_RO( revert_to );
         SET_MEMB_RO( subtype );
-        SET_MEMB_RO( turns_active );
         SET_MEMB_RO( turns_per_charge );
         SET_MEMB_RO( ups_eff_mult );
         SET_MEMB_RO( ups_recharge_rate );

@@ -1,12 +1,12 @@
-#include "bodypart.h"
 #include "cached_options.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "debug.h"
+#include "game/bodypart.h"
 #include "json.h"
-#include "string_formatter.h"
 #include "type_id.h"
 #include "utils/memory_stream.h"
+#include "utils/string_formatter.h"
 
 #include <list>
 #include <sstream>

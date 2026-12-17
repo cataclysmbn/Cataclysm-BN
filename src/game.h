@@ -15,7 +15,7 @@
 #include "map/submap_load_manager.h"
 #include "memory_fast.h"
 #include "pimpl.h"
-#include "point.h"
+#include "math/point.h"
 #include "type_id.h"
 #include "zone_draw_options.h"
 
@@ -235,8 +235,6 @@ class game : public submap_load_listener
         void draw_ter( bool draw_sounds = true );
         void draw_ter( const tripoint_bub_ms &center, bool looking = false, bool draw_sounds = true );
         auto visibility_cache_z() -> int;
-        /// False while an activity or sleep skips visibility (ACTIVITY_SKIP_VISIBILITY).
-        auto player_visibility_refresh_allowed() -> bool;
         auto refresh_player_visibility_cache_if_needed( bool player_map_cache_current = false,
                 bool skip_lightmap = false ) -> void;
 
@@ -975,6 +973,8 @@ class game : public submap_load_listener
         void place_player_overmap( const tripoint_abs_omt &om_dest );
 
         unsigned int get_seed() const;
+        /// The number of map rerolls. Overmap and map seeds include it.
+        auto get_map_rerolls() const -> int;
 
         /** If invoked, NPCs will be reloaded before next turn. */
         void set_npcs_dirty();
@@ -1226,7 +1226,7 @@ class game : public submap_load_listener
 
         auto clear_turn_los_blocker_cache() -> void;
         // True means terrain LOS is blocked between these two positions.
-        // The key is canonicalized, so a check from either end warms both directions.
+        // Each direction has its own cache entry, because the answer can differ by direction.
         // It is not a creature visibility or perception result.
         auto terrain_los_blocks_sight_between( const tripoint_bub_ms &from,
                                                const tripoint_bub_ms &to ) -> bool;
@@ -1291,6 +1291,9 @@ class game : public submap_load_listener
 
         /** Seed for all the random numbers that should have consistent randomness (weather). */
         unsigned int seed = 0;
+        /// Counts the new-game retries and the Lua dimension resets and deletes. Overmap and map
+        /// seeds include this count, so that a reroll generates another map.
+        int map_rerolls_ = 0;
 
         // Preview for auto move route
         std::vector<tripoint_bub_ms> destination_preview;
@@ -1331,6 +1334,9 @@ class game : public submap_load_listener
         // Set during dimension transitions to prevent temperature/weather code from
         // accessing partially-loaded map data. Reset to false at the start of the next turn.
         bool swapping_dimensions = false;
+        /// Releases the load requests of the reality bubble and its pre-load border.
+        /// Call it before the map is replaced, as load() does.
+        auto release_active_load_regions() -> void;
     private:
         /// Sets both current_dimension_id_ and g_active_dimension_id to @p dim_id.
         /// Always use this instead of assigning the two fields separately.
@@ -1344,7 +1350,6 @@ class game : public submap_load_listener
         /// is set and before bind_dimension().
         auto activate_dimension_state( const dimension_id &new_dim_id,
                                        const dimension_id &old_dim_id ) -> void;
-        auto release_active_load_regions() -> void;
         auto update_active_load_regions( const dimension_id &dim_id,
                                          const point_abs_sm &begin,
                                          const point_abs_sm &end ) -> void;

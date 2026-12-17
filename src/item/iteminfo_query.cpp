@@ -1,4 +1,4 @@
-#include "iteminfo_query.h"
+#include "item/iteminfo_query.h"
 
 #include <string>
 #include <vector>

@@ -3,12 +3,12 @@
 #include "../src/vehicle/vpart_position.h"
 #include "avatar.h"
 #include "avatar_action.h"
-#include "bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "game.h"
+#include "game/bodypart.h"
 #include "hash_utils.h"
 #include "item.h"
 #include "map/field_type.h"
@@ -17,6 +17,7 @@
 #include "player.h"
 #include "player_activity.h"
 #include "player_helpers.h"
+#include "recipe.h"
 #include "skill.h"
 #include "state_helpers.h"
 #include "units.h"
@@ -218,7 +219,7 @@ static auto converge_temperature(
     -> std::vector<int> {
     constexpr size_t n_history = 10;
     REQUIRE(get_weather().weather_id == WEATHER_CLOUDY);
-    REQUIRE(get_weather().windspeed == 0);
+    REQUIRE(get_weather().windspeed == units::from_kmh(0));
 
     for (auto& pr : p.get_body()) {
         pr.second.set_temp_cur(units::from_legacy_bodypart_temp(start_temperature));
@@ -330,7 +331,7 @@ const std::vector<std::string> arctic_clothing = {{
 static void guarantee_neutral_weather(const player& p, weather_manager& weather) {
     weather.weather_id = WEATHER_CLOUDY;
     weather.weather_override = WEATHER_CLOUDY;
-    weather.windspeed = 0;
+    weather.windspeed = units::from_kmh(0);
     weather.override_humidity(0);
     REQUIRE(!get_map().has_flag(TFLAG_SWIMMABLE, p.bub_pos()));
     REQUIRE(!get_map().has_flag(TFLAG_DEEP_WATER, p.bub_pos()));
@@ -340,12 +341,17 @@ static void guarantee_neutral_weather(const player& p, weather_manager& weather)
     const w_point& wp = weather.get_precise();
     const oter_id& cur_om_ter = ACTIVE_OVERMAP_BUFFER.ter(p.abs_omt_pos());
     bool sheltered = g->is_sheltered(p.bub_pos());
-    double total_windpower = get_local_windpower(
-        weather.windspeed, cur_om_ter, p.abs_pos(), weather.winddirection, sheltered);
+    const auto total_windpower = get_local_windpower({
+        .windpower = weather.windspeed,
+        .omter = cur_om_ter,
+        .location = p.abs_pos(),
+        .winddirection = weather.winddirection,
+        .sheltered = sheltered,
+    });
     int air_humidity = get_local_humidity(wp.humidity, weather.weather_id, sheltered);
 
     REQUIRE(air_humidity == 0);
-    REQUIRE(total_windpower == 0.0);
+    REQUIRE(total_windpower == units::from_kmh(0));
     REQUIRE(!const_cast<player&>(p).in_climate_control());
     REQUIRE(!p.can_use_floor_warmth());
     REQUIRE(get_heat_radiation(p.bub_pos(), true) == 0);
@@ -750,6 +756,15 @@ TEST_CASE("clear_skills_resets_exercise_and_highest_level", "[skill]") {
     CHECK(electronics.level() == 0);
     CHECK(electronics.exercise(true) == 0);
     CHECK(electronics.highestLevel() == 0);
+}
+
+TEST_CASE("clear_character_learns_autolearn_recipes_without_skill_entries", "[skill]") {
+    // A new avatar has no skill entries, like the start avatar of some test seeds. After
+    // clear_character it must know test_soldering_iron_autolearn, which needs electronics 0.
+    clear_all_state();
+    auto dummy = avatar{};
+    clear_character(dummy);
+    CHECK(dummy.knows_recipe(&recipe_id("test_soldering_iron_autolearn").obj()));
 }
 
 TEST_CASE("clear_character_leaves_no_activity_state", "[activity]") {

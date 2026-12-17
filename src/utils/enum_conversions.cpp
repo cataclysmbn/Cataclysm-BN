@@ -1,7 +1,7 @@
 ///
 /// A place for enum conversions which don't fit anywhere else
 ///
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 
 #include "calendar.h"
 #include "enums.h"

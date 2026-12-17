@@ -7,6 +7,7 @@
 #include "map/map.h"
 #include "map/mapbuffer.h"
 #include "map/submap.h"
+#include "map/wind_tile.h"
 #include "messages.h"
 #include "options.h"
 #include "overmap/overmapbuffer.h"
@@ -28,8 +29,7 @@ distribution_grid::distribution_grid( const std::vector<tripoint_abs_sm> &global
     for( const tripoint_abs_sm &sm_coord : submap_coords ) {
         submap *sm = mb.lookup_submap( sm_coord );
         if( sm == nullptr ) {
-            // Debugmsg already printed in mapbuffer.cpp
-            return;
+            continue;
         }
 
         for( auto &active : sm->active_furniture ) {
@@ -55,7 +55,7 @@ void distribution_grid::update( time_point to )
     for( const auto &c : contents ) {
         submap *sm = mb.lookup_submap( c.first );
         if( sm == nullptr ) {
-            return;
+            continue;
         }
 
         for( const tile_location &loc : c.second ) {
@@ -251,6 +251,7 @@ auto distribution_grid::get_power_stat_local() const -> power_stat
         const auto &pos = loc.absolute;
 
         if( auto *s = active_tiles::furn_at<solar_tile>( pos, mb ) ) { return to_stat( s->get_power_w() ); }
+        if( auto *w = active_tiles::furn_at<wind_tile>( pos, mb ) ) { return to_stat( w->get_power_w( pos, mb ) ); }
         if( auto *c = active_tiles::furn_at<charger_tile>( pos, mb ) ) { return to_stat( c->is_charging( pos, mb ) ? -c->power : 0 ); }
         if( auto *sc = active_tiles::furn_at<steady_consumer_tile>( pos, mb ) ) { return to_stat( -sc->power ); }
         if( auto *vc = active_tiles::furn_at<vehicle_connector_tile>( pos, mb ) ) { return get_vehicle_stats( vc ); }
@@ -764,7 +765,7 @@ void grid_furn_transform_queue::apply( mapbuffer &mb, distribution_grid_tracker 
         submap *sm = mb.lookup_submap( p_abs_sm );
         if( sm == nullptr ) {
             // Something transforming on a non-existant map...?
-            return;
+            continue;
         }
 
         const furn_t &old_t = sm->get_furn( p_within_sm ).obj();

@@ -20,7 +20,7 @@
 #include "debug.h"
 #include "catacharset.h"
 #include "fstream_utils.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 
 #if defined(_WIN32)
 #   include "platform_win.h"

@@ -2,8 +2,8 @@
 #include "catch/catch.hpp"
 #include "coordinates.h"
 #include "map_helpers.h"
+#include "math/point.h"
 #include "monster.h"
-#include "point.h"
 #include "state_helpers.h"
 #include "type_id.h"
 

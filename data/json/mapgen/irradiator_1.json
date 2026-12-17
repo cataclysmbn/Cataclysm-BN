@@ -367,7 +367,7 @@
       ],
       "palettes": [ "roof_palette" ],
       "terrain": { ">": "t_ladder_down", "R": "t_radio_tower" },
-      "furniture": { "D": "f_satellite" },
+      "furniture": { "D": "f_satellite", "M": "f_solar_unit" },
       "place_nested": [
         {
           "chunks": [

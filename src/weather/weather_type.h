@@ -1,12 +1,15 @@
 #pragma once
 
 #include "catacharset.h"
+#include "catalua_type_operators.h"
 #include "color.h"
 #include "hsv_color.h"
 #include "translations.h"
 #include "type_id.h"
+#include "units/speed.h"
 
 #include <climits>
+#include <limits>
 #include <map>
 #include <optional>
 #include <string>
@@ -69,8 +72,10 @@ struct weather_screen_color_overlay {
 };
 
 struct weather_requirements {
-    int windpower_min = INT_MIN;
-    int windpower_max = INT_MAX;
+    /// Allow this weather only when the wind is above `windpower_min` and below `windpower_max`.
+    units::speed windpower_min = units::from_meters_per_second(
+        std::numeric_limits<double>::lowest());
+    units::speed windpower_max = units::from_meters_per_second(std::numeric_limits<double>::max());
     int temperature_min = INT_MIN;
     int temperature_max = INT_MAX;
     int pressure_min = INT_MIN;
@@ -92,11 +97,13 @@ private:
 
 public:
     weather_type_id id;
-    translation name;                       // UI name of weather type.
-    nc_color color = c_magenta;             // UI color of weather type.
-    nc_color map_color = c_magenta;         // Map color of weather type.
-    uint32_t symbol = PERCENT_SIGN_UNICODE; // Map glyph of weather type.
-    int ranged_penalty = 0;                 // Penalty to ranged attacks.
+    translation name;                                      // UI name of weather type.
+    nc_color color = c_magenta;                            // UI color of weather type.
+    nc_color map_color = c_magenta;                        // Map color of weather type.
+    uint32_t symbol = PERCENT_SIGN_UNICODE;                // Map glyph of weather type.
+    static constexpr uint32_t default_sun_symbol = 0x263C; // WHITE SUN WITH RAYS
+    uint32_t sun_symbol = default_sun_symbol; // Glyph of the sun seen through this weather.
+    int ranged_penalty = 0;                   // Penalty to ranged attacks.
     float sight_penalty = 1.0f; // Penalty to per-square visibility, applied in transparency map.
     int light_modifier = 0;     // Modification to ambient light.
     int sound_attn = 0;         // Sound attenuation of a given weather type.
@@ -111,22 +118,17 @@ public:
     sun_intensity_type sun_intensity = sun_intensity_type::none;
     weather_requirements requirements = {};
 
+    LUA_TYPE_OPS(weather_type, id);
+
     weather_type() = default;
 
     void load(const JsonObject& jo, const std::string& src);
     void check() const;
 
     auto get_symbol() const -> std::string { return utf32_to_utf8(symbol); }
+    auto get_sun_symbol() const -> std::string { return utf32_to_utf8(sun_symbol); }
 };
 namespace weather_types {
 /** Get all currently loaded weather types */
 auto get_all() -> const std::vector<weather_type>&;
-/** Finalize all loaded weather types */
-void finalize_all();
-/** Clear all loaded weather types (invalidating any pointers) */
-void reset();
-/** Load weather type from JSON definition */
-void load(const JsonObject& jo, const std::string& src);
-/** Checks all loaded from JSON are valid */
-void check_consistency();
 } // namespace weather_types

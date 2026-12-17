@@ -1,4 +1,4 @@
-#include "panels_utility.h"
+#include "game/panels_utility.h"
 
 #include "catacharset.h"
 #include "color.h"

@@ -540,6 +540,7 @@
     "id": "overcharge_burn_scar",
     "type": "ARMOR",
     "name": { "str": "overcharge burn" },
+    "material": "concentrated_mana",
     "description": "Ouch, this really smarts!  It'll go away soon, maybe?",
     "weight": "1 g",
     "volume": "1 ml",

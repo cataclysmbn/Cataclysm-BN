@@ -1,6 +1,6 @@
 #include "projectile.h"
 
-#include "ammo_effect.h"
+#include "item/ammo_effect.h"
 #include "explosion.h"
 #include "game.h"
 #include "item.h"
@@ -8,7 +8,7 @@
 #include "map/map.h"
 #include "map_iterator.h"
 #include "rng.h"
-#include "string_id.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <memory>

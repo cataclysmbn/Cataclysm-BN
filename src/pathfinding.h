@@ -12,7 +12,7 @@
 
 #include "coordinates.h"
 #include "game_constants.h"
-#include "point.h"
+#include "math/point.h"
 #include "rng.h"
 
 
@@ -62,6 +62,10 @@ struct PathfindingSettings {
 
     // A map of tiles that have an extra G-cost assigned to them. Used for potential fields, preclosed tiles, etc.
     std::unordered_map<point_abs_ms, float> extra_g_costs;
+
+    // A tile whose sharp terrain and trap costs are ignored. Set to the actor's own tile when it
+    //   already stands on a hazard it avoids, otherwise no route could start there
+    std::optional<tripoint_abs_ms> hazard_exempt_tile;
 
     bool operator==( const PathfindingSettings &rhs ) const = default;
     int z_move_type() const;

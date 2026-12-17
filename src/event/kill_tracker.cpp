@@ -1,15 +1,15 @@
-#include "kill_tracker.h"
+#include "event/kill_tracker.h"
 
 #include "avatar.h"
-#include "cata_variant.h"
 #include "character_id.h"
 #include "color.h"
-#include "event.h"
+#include "event/event.h"
 #include "mtype.h"
 #include "options.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "translations.h"
+#include "utils/cata_variant.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 
 #include <memory>
 #include <tuple>

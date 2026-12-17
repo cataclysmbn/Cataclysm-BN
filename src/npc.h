@@ -29,14 +29,14 @@
 #include "int_id.h"
 #include "inventory.h"
 #include "item.h"
-#include "line.h"
-#include "lru_cache.h"
+#include "math/line.h"
+#include "utils/lru_cache.h"
 #include "pimpl.h"
 #include "player.h"
-#include "point.h"
+#include "math/point.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"
@@ -1450,7 +1450,7 @@ class npc_template
     public:
         npc_template() = default;
 
-        std::unique_ptr<npc> guy;
+        std::unique_ptr<npc> npc_;
         translation name_unique;
         translation name_suffix;
         enum class gender {

@@ -4,7 +4,7 @@
 #include "data_vars_cvt.h"
 #include "hash_utils.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include <concepts>
 #include <cstdint>
 #include <unordered_map>

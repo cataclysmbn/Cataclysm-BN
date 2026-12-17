@@ -14,7 +14,7 @@
 
 #include "animation.h"
 #include "avatar.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "calendar.h"
 #if defined(TILES)
 #   include "cata_tiles.h"
@@ -22,14 +22,14 @@
 #endif // TILES
 #include "cata_utility.h" // for normal_cdf
 #include "creature.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "dispersion.h"
 #include "enums.h"
 #include "explosion_queue.h"
 #include "game.h"
 #include "item.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "map_iterator.h"
 #include "messages.h"

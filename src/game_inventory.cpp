@@ -6,13 +6,14 @@
 #include "bionics.h"
 #include "calendar.h"
 #include "cata_utility.h"
+#include "catalua/consume_callbacks.h"
 #include "character.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
 #include "color.h"
 #include "crafting.h"
 #include "cursesdef.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "enums.h"
 #include "examine_item_menu.h"
@@ -27,28 +28,28 @@
 #include "iuse.h"
 #include "iuse_actor.h"
 #include "map/map.h"
-#include "material.h"
+#include "item/material.h"
 #include "npc.h"
 #include "options.h"
 #include "output.h"
 #include "player.h"
 #include "player_activity.h"
-#include "point.h"
+#include "math/point.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "requirements.h"
 #include "ret_val.h"
 #include "salvage.h"
 #include "skill.h"
-#include "stomach.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "item/stomach.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui_manager.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 
 #include <algorithm>
@@ -535,16 +536,17 @@ class comestible_inventory_preset : public inventory_selector_preset
         comestible_inventory_preset( const player &p ) : p( p ) {
 
             append_cell( [ &p, this ]( const item * loc ) {
-                const nutrients nutr = p.compute_effective_nutrients( get_consumable_item( loc ) );
-                return good_bad_none( nutr.kcal );
+                return good_bad_none( effective_consume_values( p, get_consumable_item( loc ) ).kcal );
             }, _( "CALORIES" ) );
 
-            append_cell( [ this ]( const item * loc ) {
-                return good_bad_none( get_edible_comestible( loc ).quench );
+            append_cell( [ &p, this ]( const item * loc ) {
+                const item &food = get_consumable_item( loc );
+                return good_bad_none( p.can_eat( food ).success()
+                                      ? effective_consume_values( p, food ).thirst : 0 );
             }, _( "QUENCH" ) );
 
             append_cell( [ &p, this ]( const item * loc ) {
-                const int consume_fun = p.fun_for( get_consumable_item( loc ) ).first;
+                const int consume_fun = effective_consume_values( p, get_consumable_item( loc ) ).fun;
                 if( consume_fun < 0 && p.has_active_bionic( bio_taste_blocker ) &&
                     p.get_power_level() > units::from_kilojoule( -consume_fun ) ) {
                     return string_format( "<color_light_gray>[%d]</color>", consume_fun );
@@ -869,7 +871,7 @@ class activatable_inventory_preset : public pickup_inventory_preset
                 ( *loc ).get_contained().type->has_use() ) {
                 return true;
             }
-            return loc->type->has_use();
+            return loc->has_use();
         }
 
         std::string get_denial( const item *loc ) const override {
@@ -1107,9 +1109,9 @@ class read_inventory_preset final: public inventory_selector_preset
 
         /** Splits books into groups: Unknown, CanTrainSkill, CanNotTrainSkillAnymore, ForFun.
         * 1. Unknown sorted by default algorithm.
-        * 2. CanTrainSkill grouped by skill and sorted by time to read
+        * 2. CanTrainSkill grouped by skill and sorted by level, then by time to read
         *    because player probably wants to level up certain skill faster.
-        * 3. CanNotTrainSkillAnymore grouped by skill.
+        * 3. CanNotTrainSkillAnymore grouped by skill and sorted by level.
         * 4. ForFun sorted to make most fun books first.
         */
         bool sort_compare( const inventory_entry &lhs, const inventory_entry &rhs ) const override {
@@ -1144,10 +1146,12 @@ class read_inventory_preset final: public inventory_selector_preset
                     bool can_still_learn = false;
                     bool is_learnable_already = true;
                     int time_to_levelup = 0;
+                    int level = 0;
                     int fun = 0;
 
                     book_info( const islot_book &book, const player &p ):
                         time_to_levelup( book.time ),
+                        level( book.level ),
                         fun( book.fun ),
                         book( book ) {
                         if( book.martial_art ) {
@@ -1199,18 +1203,20 @@ class read_inventory_preset final: public inventory_selector_preset
                 const auto a = std::make_tuple(
                                    skill_a,
                                    info_a.is_learnable_already ? 0 : 1,
+                                   info_a.level,
                                    info_a.time_to_levelup
                                );
                 const auto b = std::make_tuple(
                                    skill_b,
                                    info_b.is_learnable_already ? 0 : 1,
+                                   info_b.level,
                                    info_b.time_to_levelup
                                );
                 return ( a == b ) ? base_sort : ( a < b );
             }
 
             if( skill_a == skill_b ) {
-                return base_sort;
+                return ( info_a.level == info_b.level ) ? base_sort : info_a.level < info_b.level;
             }
             return skill_a < skill_b;
         }

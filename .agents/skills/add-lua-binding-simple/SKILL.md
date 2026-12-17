@@ -123,6 +123,6 @@ print(my_id:is_valid())
 
 ## References
 
-- Lua Integration Docs: `docs/en/mod/lua/explanation/lua_integration.md`
+- Lua Integration Docs: `docs/en/dev/code/lua_integration.md`
 - Existing Examples: `src/catalua_bindings_ids.cpp`
 - Luna System: `src/catalua_luna.h`

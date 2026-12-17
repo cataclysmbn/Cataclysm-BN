@@ -3,15 +3,15 @@
 #include "all_enum_values.h"
 #include "consistency_report.h"
 #include "debug.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "int_id.h"
 #include "json.h"
 #include "mapgen/map_extras.h"
 #include "options.h"
 #include "overmap/overmap_special.h"
 #include "rng.h"
-#include "string_formatter.h"
-#include "string_id.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 #include "translations.h"
 
 #include <algorithm>

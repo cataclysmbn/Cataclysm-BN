@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "calendar.h"
+#include "catalua_type_operators.h"
 #include "translations.h"
 #include "type_id.h"
 #include "coordinates.h"
@@ -81,7 +82,7 @@ struct construction {
         // Custom constructibility check
         std::function<bool( const tripoint_bub_ms & )> pre_special;
         // Custom after-effects
-        std::function<void( const tripoint_bub_ms & )> post_special;
+        std::function<bool( const tripoint_bub_ms & )> post_special;
         // Custom error message display
         std::function<void( const tripoint_bub_ms & )> explain_failure;
 
@@ -108,15 +109,14 @@ struct construction {
         // Can be built in the dark
         bool dark_craftable = false;
 
+        LUA_TYPE_OPS( construction, id );
+
     private:
         std::string get_time_string() const;
 };
 
 namespace constructions
 {
-void load( const JsonObject &jo, const std::string &src );
-void reset();
-void check_consistency();
 void finalize();
 
 const std::vector<construction_id> &get_all_sorted();

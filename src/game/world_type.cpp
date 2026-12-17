@@ -1,13 +1,13 @@
-#include "world_type.h"
+#include "game/world_type.h"
 
 #include "calendar.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "map/mapdata.h"
 #include "type_id_implement.h"
+#include "utils/generic_factory.h"
 
 namespace {
-generic_factory<world_type> world_type_factory("world_type");
+generic_factory<world_type> world_type_factory("World types", "world_type");
 const world_type_id default_world_type_id("default");
 } // namespace
 
@@ -57,39 +57,26 @@ void world_type::check() const {
     }
 }
 
-void world_types::reset() { world_type_factory.reset(); }
-
-void world_types::finalize_all() {
-    world_type_factory.finalize();
-
-    // Register per-dimension time configs with the calendar system.
-    for (const auto& wt : world_type_factory.get_all()) {
-        calendar::dim_time_config cfg;
-        cfg.sunrise_summer = wt.sunrise_summer;
-        cfg.sunrise_winter = wt.sunrise_winter;
-        cfg.sunrise_equinox = wt.sunrise_equinox;
-        cfg.sunset_summer = wt.sunset_summer;
-        cfg.sunset_winter = wt.sunset_winter;
-        cfg.sunset_equinox = wt.sunset_equinox;
-        cfg.permanent_daylight = wt.permanent_daylight;
-        cfg.permanent_night = wt.permanent_night;
-        // Only register if this world_type has any non-default time settings.
-        const bool has_time_overrides =
-            cfg.sunrise_summer >= 0 || cfg.sunrise_winter >= 0 || cfg.sunrise_equinox >= 0
-            || cfg.sunset_summer >= 0 || cfg.sunset_winter >= 0 || cfg.sunset_equinox >= 0
-            || cfg.permanent_daylight || cfg.permanent_night;
-        if (has_time_overrides) { calendar::register_dim_time_config(wt.id.str(), cfg); }
-    }
+void world_type::finalize() {
+    calendar::dim_time_config cfg;
+    cfg.sunrise_summer = sunrise_summer;
+    cfg.sunrise_winter = sunrise_winter;
+    cfg.sunrise_equinox = sunrise_equinox;
+    cfg.sunset_summer = sunset_summer;
+    cfg.sunset_winter = sunset_winter;
+    cfg.sunset_equinox = sunset_equinox;
+    cfg.permanent_daylight = permanent_daylight;
+    cfg.permanent_night = permanent_night;
+    // Only register if this world_type has any non-default time settings.
+    const bool has_time_overrides =
+        cfg.sunrise_summer >= 0 || cfg.sunrise_winter >= 0 || cfg.sunrise_equinox >= 0
+        || cfg.sunset_summer >= 0 || cfg.sunset_winter >= 0 || cfg.sunset_equinox >= 0
+        || cfg.permanent_daylight || cfg.permanent_night;
+    if (has_time_overrides) { calendar::register_dim_time_config(id.str(), cfg); }
 }
 
 auto world_types::get_all() -> const std::vector<world_type>& {
     return world_type_factory.get_all();
-}
-
-void world_types::check_consistency() { world_type_factory.check(); }
-
-void world_types::load(const JsonObject& jo, const std::string& src) {
-    world_type_factory.load(jo, src);
 }
 
 auto world_types::get_default() -> const world_type_id& { return default_world_type_id; }

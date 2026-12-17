@@ -5,7 +5,7 @@
 #include <map>
 
 #include "enums.h"
-#include "gamemode.h"
+#include "game/gamemode.h"
 
 template <typename E> struct enum_traits;
 

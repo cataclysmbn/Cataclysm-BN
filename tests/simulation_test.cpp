@@ -1,7 +1,6 @@
 #include "../src/map/submap.h"
 #include "../src/map/submap_load_manager.h"
 #include "avatar.h"
-#include "batch_turns.h"
 #include "cached_options.h"
 #include "cata_utility.h"
 #include "catch/catch.hpp"
@@ -15,12 +14,13 @@
 #include "map/mapbuffer_registry.h"
 #include "map/submap_fields.h"
 #include "map_helpers.h"
+#include "math/point.h"
 #include "options_helpers.h"
-#include "point.h"
 #include "rng.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "units.h"
+#include "utils/batch_turns.h"
 
 #include <array>
 #include <ranges>
@@ -564,6 +564,10 @@ TEST_CASE(
     "[simulation][field]") {
     clear_all_state();
     const auto no_autosave = override_option("AUTOSAVE", "false");
+    // Keep REALITY_BUBBLE_SIZE at the current bubble size. With the default of 6, do_turn() resizes
+    // the bubble, and later tests get a shifted map.
+    const auto bubble_size =
+        override_option("REALITY_BUBBLE_SIZE", std::to_string(g_reality_bubble_size));
     const auto pocket_sim = restore_on_out_of_scope(pocket_simulation_level);
     pocket_simulation_level = pocket_sim_level::off;
     const auto dim = dimension_id("sim_test_pocket_dim");

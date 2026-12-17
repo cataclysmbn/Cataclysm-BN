@@ -1,4 +1,4 @@
-#include "dynamic_atlas.h"
+#include "sdl/dynamic_atlas.h"
 #if defined(TILES)
 
 #    include "cata_tiles.h"
@@ -170,34 +170,10 @@ auto dynamic_atlas::find_sprite(const size_t id) -> std::optional<atlas_texture>
     return atlas_texture{sheets[sheet_idx].texture, rect};
 }
 
-void dynamic_atlas::readback_load() {
-    const auto& r = get_sdl_renderer();
-    const auto state = sdl_save_render_state(r.get());
-    for (auto& it : sheets) {
-        if (it.dirty) {
-            SDL_Texture_Ptr tmpTex;
-            if (use_texture_streaming()) {
-                tmpTex = CreateTexture(
-                    r, sdl_color_pixel_format, SDL_TEXTUREACCESS_TARGET, it.atlas_width,
-                    it.atlas_height);
-                SDL_SetRenderTarget(r.get(), tmpTex.get());
-                SDL_RenderTexture(r.get(), it.texture.get(), nullptr, nullptr);
-            } else {
-                SDL_SetRenderTarget(r.get(), it.texture.get());
-            }
-            // SDL3: SDL_RenderReadPixels returns a new surface owned by us.
-            it.surface.reset(SDL_RenderReadPixels(r.get(), nullptr));
-            it.dirty = false;
-        }
-    }
-    sdl_restore_render_state(r.get(), state);
-}
-
 void dynamic_atlas::start_batch() {
     if (is_batching) { return; }
 
     is_batching = true;
-    readback_load();
 }
 
 void dynamic_atlas::end_batch() {
@@ -353,7 +329,6 @@ auto dynamic_atlas::allocate_sprite_internal(const int w, const int h) -> atlas_
 }
 
 void dynamic_atlas::readback_dump(const std::string& s) {
-    readback_load();
     int i = 0;
     for (auto& q : sheets) {
         auto name = std::format("{}/tile_dump_{}.png", s, i++);

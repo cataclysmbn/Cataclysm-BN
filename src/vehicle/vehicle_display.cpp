@@ -7,10 +7,10 @@
 #include "itype.h"
 #include "options.h"
 #include "output.h"
-#include "string_formatter.h"
 #include "translations.h"
 #include "units.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
+#include "utils/string_formatter.h"
 #include "veh_type.h"
 #include "vehicle.h"
 #include "vehicle_part.h" // IWYU pragma: associated

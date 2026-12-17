@@ -11,11 +11,11 @@
 #include <utility>
 
 #include "anatomy.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "coordinates.h"
 #include "data_vars.h"
 #include "pimpl.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 #include "type_id.h"
 #include "units.h"

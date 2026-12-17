@@ -1,6 +1,6 @@
-#include "lua_action_menu.h"
+#include "catalua/lua_action_menu.h"
 
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 #include "debug.h"
 #include "input.h"
 

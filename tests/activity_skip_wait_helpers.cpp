@@ -73,7 +73,9 @@ auto build_hay_fire() -> void {
 
 auto setup_wait_scene(const wait_scene scene) -> void {
     clear_all_state();
-    g->place_player(tripoint_bub_ms(30, 66, 0));
+    // Stay in the center submap. A move to another submap shifts the map, and the new edge
+    // submaps keep terrain from earlier tests, such as a pit where the town scene puts a cow.
+    g->place_player(tripoint_bub_ms(g_half_mapsize_x + 6, g_half_mapsize_y + 6, 0));
     // Need to clear all sources of monsters (e.g. anthills) or the skip window will end.
     const auto map_omts = point_range<point_abs_omt>(
         project_to<coords::omt>(g->m.get_abs_sub()),
@@ -188,4 +190,12 @@ auto start_cracking(const time_duration& duration) -> void {
     g->m.furn_set(safe, furn_str_id("f_safe_l"));
     g->u.assign_activity(activity_id("ACT_CRACKING"), to_moves<int>(duration));
     g->u.activity->placement = bub_to_abs(safe);
+}
+
+auto start_auto_mining(const time_duration& duration) -> void {
+    const auto rock = g->u.bub_pos() + point_west;
+    g->m.ter_set(rock, ter_id("t_rock"));
+    g->u.assign_activity(activity_id("ACT_PICKAXE"), to_moves<int>(duration * 2), 0);
+    g->u.activity->placement = bub_to_abs(rock);
+    g->u.defer_move(rock);
 }

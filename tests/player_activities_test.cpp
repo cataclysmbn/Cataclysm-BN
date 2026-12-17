@@ -17,6 +17,7 @@
 #include "map_helpers.h"
 #include "player_activity.h"
 #include "player_helpers.h"
+#include "rng.h"
 #include "state_helpers.h"
 #include "trap.h"
 #include "type_id.h"
@@ -28,6 +29,9 @@
 #include "weather/weather.h"
 
 #include <algorithm>
+#include <functional>
+#include <memory>
+#include <utility>
 
 static const activity_id ACT_NULL = activity_id::NULL_ID();
 static const activity_id ACT_BOLTCUTTING("ACT_BOLTCUTTING");
@@ -924,6 +928,80 @@ TEST_CASE("oxytorch", "[activity][oxytorch]") {
     }
 }
 
+/// Checks that the items cut from a wall land at the worker's feet when no tile near the wall can
+/// hold items. The avatar stands on "test_t_oxytorch_half_wall" and cuts the
+/// "test_t_oxytorch_wall" north of it into another half wall. Both terrains have the NOITEM flag.
+/// All other tiles within 3 are "test_t_oxytorch_wall". Before the fix, the items vanished.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/6518
+TEST_CASE(
+    "drops_oxytorch_byproducts_at_the_feet_when_the_wall_has_no_room", "[activity][oxytorch]") {
+    clear_all_state();
+    auto& here = get_map();
+    auto& you = get_avatar();
+    const auto pos = you.bub_pos();
+    const auto target = pos + point_north;
+    const auto half_wall = ter_str_id("test_t_oxytorch_half_wall");
+    for (const auto& p : here.points_in_radius(target, 3)) {
+        here.ter_set(p, ter_str_id("test_t_oxytorch_wall"));
+    }
+    here.ter_set(pos, half_wall);
+    auto& torch = you.i_add(item::spawn(itype_test_oxytorch));
+    torch.ammo_set(itype_oxyacetylene, -1);
+    you.wield(torch);
+    auto act = std::make_unique<oxytorch_activity_actor>(target, safe_reference<item>(torch));
+    act->testing = true;
+    you.assign_activity(std::make_unique<player_activity>(std::move(act)));
+
+    process_activity(you);
+
+    REQUIRE(here.ter(target) == half_wall);
+    const auto count_at_feet = [&](const itype_id& id) {
+        auto count = 0;
+        for (const auto& it : here.i_at(pos)) { count += it->typeId() == id ? it->count() : 0; }
+        return count;
+    };
+    CHECK(count_at_feet(itype_id("test_rock")) == 3);
+    const auto planks = count_at_feet(itype_id("test_2x4"));
+    CHECK((7 <= planks && planks <= 9));
+}
+
+/// Checks that a player who hacks a card reader opens every locked metal door in a row that
+/// reaches within 3 tiles of it. A player who swipes an ID card opens the whole 4-connected row.
+/// Before the fix, a player who hacked the reader opened only the doors within 3 tiles.
+/// The test hacks a science card reader. A row of 8 locked doors is 2 tiles north of it, and 3 of
+/// these doors are more than 3 tiles away. A lone locked door 6 tiles east must stay locked.
+/// The test sets computer skill 10, intelligence 20 and a fixed seed so that the hack succeeds.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/10117
+TEST_CASE("opens_the_whole_door_row_when_hacking_a_card_reader", "[activity][hacking]") {
+    clear_all_state();
+    rng_set_engine_seed(1);
+    auto& here = get_map();
+    auto& you = get_avatar();
+    you.set_skill_level(skill_id("computer"), 10);
+    you.int_cur = 20;
+    const auto locked = ter_str_id("t_door_metal_locked");
+    const auto reader = you.bub_pos() + point_north;
+    here.ter_set(reader, ter_str_id("t_card_science"));
+    auto row = std::vector<tripoint_bub_ms>();
+    for (auto x = -1; x <= 6; ++x) {
+        row.push_back(reader + point(x, -2));
+        here.ter_set(row.back(), locked);
+    }
+    const auto lone_door = reader + point(6, 2);
+    here.ter_set(lone_door, locked);
+    you.assign_activity(
+        std::make_unique<player_activity>(std::make_unique<hacking_activity_actor>()));
+    you.activity->placement = bub_to_abs(reader);
+
+    process_activity(you);
+
+    REQUIRE(here.ter(reader) == ter_str_id("t_card_reader_broken"));
+    CHECK(std::ranges::all_of(row, [&](const auto& p) {
+        return here.ter(p) == ter_str_id("t_door_metal_c");
+    }));
+    CHECK(here.ter(lone_door) == locked);
+}
+
 namespace {
 
 /// Puts the avatar at noon on the north-west corner tile of a submap. Tiles west of it are on the
@@ -959,10 +1037,100 @@ TEST_CASE("try_fuel_fire_feeds_a_fire_on_the_next_submap", "[activity][fire]") {
     CHECK(g->m.i_at(pos + point_west).size() == 1);
 }
 
+/// Puts a 20 minute old fire in a TEST stove that holds 3 L, 1 tile west of the avatar.
+/// The firewood source 1 tile east holds a 4.4 L TEST plank and a 250 ml TEST rag.
+/// Expects the rag to go into the stove and the plank to stay on the firewood source.
+/// Before the fix, the avatar took the plank, which did not fit, so it landed next to the stove.
+TEST_CASE(
+    "try_fuel_fire_skips_fuel_too_big_for_the_fire_container", "[activity][fire][issue_542]") {
+    const auto pos = put_avatar_on_submap_corner();
+    const auto stove = pos + point_west;
+    const auto source = pos + point_east;
+    g->m.furn_set(stove, furn_str_id("test_f_small_stove"));
+    g->m.trap_set(source, trap_str_id("tr_firewood_source").id());
+    g->m.add_item(source, item::spawn(itype_id("test_2x4")));
+    g->m.add_item(source, item::spawn(itype_id("test_rag")));
+    REQUIRE(g->m.add_field(stove, fd_fire, 1, 20_minutes));
+    auto act = player_activity(activity_id("ACT_WAIT"));
+    try_fuel_fire(act, g->u);
+
+    REQUIRE(g->m.i_at(stove).size() == 1);
+    CHECK(g->m.i_at(stove).only_item().typeId() == itype_id("test_rag"));
+    REQUIRE(g->m.i_at(source).size() == 1);
+    CHECK(g->m.i_at(source).only_item().typeId() == itype_id("test_2x4"));
+}
+
 TEST_CASE("search_surroundings_spots_a_trap_on_the_next_submap", "[activity][trap]") {
     // tr_pit has visibility 0, so the 8 perception of the avatar spots it on every roll.
     const auto trap_pos = put_avatar_on_submap_corner() + point(-2, 0);
     g->m.trap_set(trap_pos, tr_pit);
     character_funcs::search_surroundings(g->u);
     CHECK(g->u.knows_trap(trap_pos));
+}
+
+/// Checks that a player with a shovel can clear floating trash.
+/// The player stands west of "f_rubble_water" on "t_water_dp" and examines it.
+/// After the activity, the tile must have no furniture and must still be "t_water_dp".
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/7318
+TEST_CASE("clears_floating_trash_with_a_shovel", "[activity][rubble]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    const auto pos = you.bub_pos() + point_east;
+    const auto deep_water = ter_str_id("t_water_dp").id();
+    g->m.ter_set(pos, deep_water);
+    g->m.furn_set(pos, furn_str_id("f_rubble_water").id());
+    you.i_add(item::spawn(itype_id("shovel")));
+    g->m.examine(you, pos);
+    process_activity(you);
+    CHECK(g->m.furn(pos) == f_null);
+    CHECK(g->m.ter(pos) == deep_water);
+}
+
+namespace {
+
+/// Runs a function on its first turn and records when it is destroyed.
+class probe_activity_actor: public activity_actor {
+public:
+    probe_activity_actor(bool& destroyed, std::function<void(player_activity&, Character&)> on_turn)
+        : destroyed(destroyed),
+          on_turn(std::move(on_turn)) {}
+    ~probe_activity_actor() override { destroyed = true; }
+
+    auto get_type() const -> activity_id override { return activity_id("ACT_MEDITATE"); }
+    void start(player_activity&, Character&) override { progress.emplace("probe", 100); }
+    void do_turn(player_activity& act, Character& who) override { on_turn(act, who); }
+    void finish(player_activity& act, Character&) override { act.set_to_null(); }
+    void serialize(JsonOut& jsout) const override { jsout.write_null(); }
+
+private:
+    bool& destroyed;
+    std::function<void(player_activity&, Character&)> on_turn;
+};
+
+} // namespace
+
+/// A running activity must stay alive until its turn ends when it resumes a suspended activity.
+TEST_CASE("resuming_a_suspended_activity_keeps_the_running_one_alive", "[activity]") {
+    clear_all_state();
+    auto& dummy = get_avatar();
+    const auto meditate = activity_id("ACT_MEDITATE");
+    auto destroyed = false;
+    auto destroyed_during_turn = false;
+    dummy.assign_activity(std::make_unique<player_activity>(
+        std::make_unique<probe_activity_actor>(destroyed, [&](player_activity& act, Character& who) {
+            act.set_to_null();
+            who.assign_activity(std::make_unique<player_activity>(meditate, 100));
+            destroyed_during_turn = destroyed;
+        })));
+    dummy.backlog.push_front(std::make_unique<player_activity>(meditate, 5000));
+
+    dummy.moves = 100;
+    dummy.activity->do_turn(dummy);
+
+    CHECK_FALSE(destroyed_during_turn);
+    CHECK(destroyed);
+    CHECK(dummy.backlog.empty());
+    CHECK(dummy.activity->id() == meditate);
+    CHECK(dummy.activity->moves_left == 5000);
+    clear_all_state();
 }

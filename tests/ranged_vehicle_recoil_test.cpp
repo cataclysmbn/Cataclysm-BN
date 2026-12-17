@@ -10,7 +10,7 @@
 #include "rng.h"
 #include "state_helpers.h"
 #include "type_id.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 

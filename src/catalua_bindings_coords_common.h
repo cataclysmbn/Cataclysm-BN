@@ -1,10 +1,10 @@
 #pragma once
 
 #include "catalua_bindings_utils.h"
-#include "catalua_coord.h"
+#include "catalua/catalua_coord.h"
 #include "catalua_luna_doc.h"
 #include "coordinates.h"
-#include "point.h"
+#include "math/point.h"
 #include "sol/forward.hpp"
 
 #include <optional>

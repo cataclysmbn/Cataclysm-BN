@@ -2,7 +2,7 @@
 
 #include "avatar_action.h"
 #include "bionics.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "character.h"
 #include "color.h"
 #include "creature.h"
@@ -10,8 +10,8 @@
 #include "effect.h"
 #include "enchantments/enchantment.h"
 #include "enums.h"
-#include "event.h"
-#include "event_bus.h"
+#include "event/event.h"
+#include "event/event_bus.h"
 #include "game.h"
 #include "handle_liquid.h"
 #include "item.h"
@@ -23,7 +23,7 @@
 #include "map/mapdata.h"
 #include "map_iterator.h"
 #include "math_defines.h"
-#include "memorial_logger.h"
+#include "event/memorial_logger.h"
 #include "monster.h"
 #include "options.h"
 #include "output.h"
@@ -31,7 +31,8 @@
 #include "overmap/overmapbuffer.h"
 #include "player_activity.h"
 #include "rng.h"
-#include "string_id.h"
+#include "sets_intersect.h"
+#include "utils/string_id.h"
 #include "translations.h"
 #include "units.h"
 #include "weighted_list.h"
@@ -1164,12 +1165,9 @@ bool Character::mutate_towards( const trait_id &mut )
     }
     const mutation_branch &mdata = mut.obj();
 
-    bool has_prereqs = false;
-    bool prereq1 = false;
-    bool prereq2 = false;
     std::vector<trait_id> canceltrait;
-    std::vector<trait_id> prereq = mdata.prereqs;
-    std::vector<trait_id> prereqs2 = mdata.prereqs2;
+    auto prereq = mdata.prereqs;
+    auto prereqs2 = mdata.prereqs2;
     std::vector<trait_id> cancel = mdata.cancels;
     std::vector<trait_id> same_type = get_mutations_in_types( mdata.types );
     std::vector<trait_id> all_prereqs = get_all_mutation_prereqs( mut );
@@ -1185,6 +1183,9 @@ bool Character::mutate_towards( const trait_id &mut )
         if( !has_trait( cancel[i] ) ) {
             cancel.erase( cancel.begin() + i );
             i--;
+        } else if( enchantment_cache->get_mutations().contains( cancel[i] ) ) {
+            // Stop if an enchantment grants this trait. unset_mutation does not remove such a trait.
+            return false;
         } else if( has_base_trait( cancel[i] ) && !get_option<bool>( "canmutprofmut" ) ) {
             //If we have the trait, but it's a base trait, don't allow it to be removed normally
             canceltrait.push_back( cancel[i] );
@@ -1193,40 +1194,45 @@ bool Character::mutate_towards( const trait_id &mut )
         }
     }
 
-    for( size_t i = 0; i < cancel.size(); i++ ) {
-        if( !cancel.empty() ) {
-            trait_id removed = cancel[i];
-            remove_mutation( removed );
-            cancel.erase( cancel.begin() + i );
-            i--;
-            // This checks for cases where one trait knocks out several others
-            // Probably a better way, but gets it Fixed Now--KA101
-            return mutate_towards( mut );
+    // Check the entire prerequisite path before removing any conflicting trait.
+    auto prevented = std::set<trait_id> {};
+    if( !prereq.empty() || !prereqs2.empty() ) {
+        for( const auto &m : get_mutations() ) {
+            if( !std::ranges::contains( cancel, m ) ) {
+                prevented.insert( m->prevents.begin(), m->prevents.end() );
+            }
+        }
+    }
+    if( !prevented.empty() ) {
+        const auto reachable = [&]( const auto & self, const trait_id & id ) -> bool {
+            const auto any_reachable = [&]( const std::vector<trait_id> &ids )
+            {
+                return ids.empty() || std::ranges::any_of( ids, [&]( const trait_id & p ) { return self( self, p ); } );
+            };
+            return has_trait( id ) ||
+                   ( !prevented.contains( id ) && any_reachable( id->prereqs ) && any_reachable( id->prereqs2 ) );
+        };
+        const auto unreachable = [&]( const trait_id & id ) { return !reachable( reachable, id ); };
+        std::erase_if( prereq, unreachable );
+        std::erase_if( prereqs2, unreachable );
+        if( ( prereq.empty() && !mdata.prereqs.empty() ) ||
+            ( prereqs2.empty() && !mdata.prereqs2.empty() ) ) {
+            return false;
         }
     }
 
-    for( size_t i = 0; ( !prereq1 ) && i < prereq.size(); i++ ) {
-        if( has_trait( prereq[i] ) ) {
-            prereq1 = true;
-        }
+    if( !cancel.empty() ) {
+        remove_mutation( cancel.front() );
+        // Removing a trait can bring back another conflict.
+        return mutate_towards( mut );
     }
 
-    for( size_t i = 0; ( !prereq2 ) && i < prereqs2.size(); i++ ) {
-        if( has_trait( prereqs2[i] ) ) {
-            prereq2 = true;
-        }
+    const auto has = [this]( const trait_id & id ) { return has_trait( id ); };
+    if( !prereq.empty() && std::ranges::none_of( prereq, has ) ) {
+        return mutate_towards( prereq );
     }
-
-    if( prereq1 && prereq2 ) {
-        has_prereqs = true;
-    }
-
-    if( !has_prereqs && ( !prereq.empty() || !prereqs2.empty() ) ) {
-        if( !prereq1 && !prereq.empty() ) {
-            return mutate_towards( prereq );
-        } else if( !prereq2 && !prereqs2.empty() ) {
-            return mutate_towards( prereqs2 );
-        }
+    if( !prereqs2.empty() && std::ranges::none_of( prereqs2, has ) ) {
+        return mutate_towards( prereqs2 );
     }
 
     // Check for threshold mutation, if needed
@@ -1273,8 +1279,7 @@ bool Character::mutate_towards( const trait_id &mut )
 
     // Check if one of the prerequisites that we have TURNS INTO this one
     trait_id replacing = trait_id::NULL_ID();
-    prereq = mdata.prereqs; // Reset it
-    for( auto &elem : prereq ) {
+    for( const auto &elem : mdata.prereqs ) {
         if( has_trait( elem ) ) {
             const trait_id &pre = elem;
             const auto &p = pre.obj();
@@ -1288,8 +1293,7 @@ bool Character::mutate_towards( const trait_id &mut )
 
     // Loop through again for prereqs2
     trait_id replacing2 = trait_id::NULL_ID();
-    prereq = mdata.prereqs2; // Reset it
-    for( auto &elem : prereq ) {
+    for( const auto &elem : mdata.prereqs2 ) {
         if( has_trait( elem ) ) {
             const trait_id &pre2 = elem;
             const auto &p = pre2.obj();
@@ -1397,89 +1401,45 @@ bool Character::mutate_towards( const trait_id &mut )
 void Character::remove_mutation( const trait_id &mut, bool silent )
 {
     const auto &mdata = mut.obj();
-    // Check if there's a prerequisite we should shrink back into
-    trait_id replacing = trait_id::NULL_ID();
-    std::vector<trait_id> originals = mdata.prereqs;
-    for( size_t i = 0; !replacing && i < originals.size(); i++ ) {
-        trait_id pre = originals[i];
-        const auto &p = pre.obj();
-        for( size_t j = 0; !replacing && j < p.replacements.size(); j++ ) {
-            if( p.replacements[j] == mut ) {
-                replacing = pre;
+    // Downgrade once per prerequisite group before restoring starting traits.
+    auto replacements = std::vector<trait_id> {};
+    const auto add_downgrade = [&]( const std::vector<trait_id> &originals ) {
+        const auto pre = std::ranges::find_if( originals, [&]( const trait_id & id ) {
+            return std::ranges::contains( id->replacements, mut );
+        } );
+        if( pre != originals.end() && !std::ranges::contains( replacements, *pre ) ) {
+            replacements.push_back( *pre );
+        }
+    };
+    add_downgrade( mdata.prereqs );
+    add_downgrade( mdata.prereqs2 );
+
+    // Cancellations can be one-way, e.g. CARNIVORE cancels VEGETARIAN.
+    const auto conflicts = []( const auto & base, const auto & other ) {
+        return are_opposite_traits( base, other ) || are_opposite_traits( other, base ) ||
+               cata::sets_intersect( base->types, other->types );
+    };
+    if( !get_option<bool>( "canmutprofmut" ) ) {
+        const auto held = get_mutations();
+        for( const auto &branch : mutation_branch::get_all() ) {
+            const auto &base = branch.id;
+            if( !has_base_trait( base ) || has_trait( base ) || !conflicts( base, mut ) ) {
+                continue;
+            }
+            const auto blocks = [&]( const auto & other ) {
+                return other != mut && ( other == base || conflicts( base, other ) );
+            };
+            if( std::ranges::none_of( held, blocks ) && std::ranges::none_of( replacements, blocks ) ) {
+                replacements.push_back( base );
             }
         }
     }
 
-    trait_id replacing2 = trait_id::NULL_ID();
-    std::vector<trait_id> originals2 = mdata.prereqs2;
-    for( size_t i = 0; !replacing2 && i < originals2.size(); i++ ) {
-        trait_id pre2 = originals2[i];
-        const auto &p = pre2.obj();
-        for( size_t j = 0; !replacing2 && j < p.replacements.size(); j++ ) {
-            if( p.replacements[j] == mut ) {
-                replacing2 = pre2;
-            }
-        }
-    }
-
-    // See if this mutation is canceled by a base trait
-    //Only if there's no prerequisite to shrink to, thus we're at the bottom of the trait line
-    if( !replacing ) {
-        //Check each mutation until we reach the end or find a trait to revert to
-        for( auto &iter : mutation_branch::get_all() ) {
-            //See if it's in our list of base traits but not active
-            if( has_base_trait( iter.id ) && !get_option<bool>( "canmutprofmut" ) && !has_trait( iter.id ) ) {
-                //See if that base trait cancels the mutation we are using
-                std::vector<trait_id> traitcheck = iter.cancels;
-                if( !traitcheck.empty() ) {
-                    for( size_t j = 0; !replacing && j < traitcheck.size(); j++ ) {
-                        if( traitcheck[j] == mut ) {
-                            replacing = ( iter.id );
-                        }
-                    }
-                }
-            }
-            if( replacing ) {
-                break;
-            }
-        }
-    }
-
-    // Duplicated for prereq2
-    if( !replacing2 ) {
-        //Check each mutation until we reach the end or find a trait to revert to
-        for( auto &iter : mutation_branch::get_all() ) {
-            //See if it's in our list of base traits but not active
-            if( has_base_trait( iter.id ) && !get_option<bool>( "canmutprofmut" ) && !has_trait( iter.id ) ) {
-                //See if that base trait cancels the mutation we are using
-                std::vector<trait_id> traitcheck = iter.cancels;
-                if( !traitcheck.empty() ) {
-                    for( size_t j = 0; !replacing2 && j < traitcheck.size(); j++ ) {
-                        if( traitcheck[j] == mut && ( iter.id ) != replacing ) {
-                            replacing2 = ( iter.id );
-                        }
-                    }
-                }
-            }
-            if( replacing2 ) {
-                break;
-            }
-        }
-    }
-
-    // make sure we don't toggle a mutation or trait twice, or it will cancel itself out.
-    if( replacing == replacing2 ) {
-        replacing2 = trait_id::NULL_ID();
-    }
-
-    // This should revert back to a removed base trait rather than simply removing the mutation
     unset_mutation( mut );
-
-    bool mutation_replaced = false;
 
     game_message_type rating;
 
-    if( replacing ) {
+    for( const auto &replacing : replacements ) {
         const auto &replace_mdata = replacing.obj();
         if( mdata.mixed_effect || replace_mdata.mixed_effect ) {
             rating = m_mixed;
@@ -1497,29 +1457,8 @@ void Character::remove_mutation( const trait_id &mut, bool silent )
                                    mdata.name(), replace_mdata.name() );
         }
         set_mutation( replacing );
-        mutation_replaced = true;
     }
-    if( replacing2 ) {
-        const auto &replace_mdata = replacing2.obj();
-        if( mdata.mixed_effect || replace_mdata.mixed_effect ) {
-            rating = m_mixed;
-        } else if( replace_mdata.points - mdata.points > 0 ) {
-            rating = m_good;
-        } else if( mdata.points - replace_mdata.points > 0 ) {
-            rating = m_bad;
-        } else {
-            rating = m_neutral;
-        }
-        if( !silent ) {
-            add_msg_player_or_npc( rating,
-                                   _( "Your %1$s mutation turns into %2$s." ),
-                                   _( "<npcname>'s %1$s mutation turns into %2$s." ),
-                                   mdata.name(), replace_mdata.name() );
-        }
-        set_mutation( replacing2 );
-        mutation_replaced = true;
-    }
-    if( !mutation_replaced ) {
+    if( replacements.empty() ) {
         if( mdata.mixed_effect ) {
             rating = m_mixed;
         } else if( mdata.points > 0 ) {
@@ -1566,10 +1505,10 @@ void Character::remove_child_flag( const trait_id &flag )
     }
 }
 
-static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, bool strong )
+static mutagen_rejection try_reject_mutagen( Character &you, const item &it, bool strong )
 {
-    if( guy.has_trait( trait_MUTAGEN_AVOID ) ) {
-        guy.add_msg_if_player( m_warning,
+    if( you.has_trait( trait_MUTAGEN_AVOID ) ) {
+        you.add_msg_if_player( m_warning,
                                //~ "Uh-uh" is a sound used for "nope", "no", etc.
                                _( "After what happened that last time?  uh-uh.  You're not drinking that chemical stuff." ) );
         return mutagen_rejection::rejected;
@@ -1585,44 +1524,44 @@ static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, boo
         return mutagen_rejection::accepted;
     }
 
-    if( guy.has_trait( trait_THRESH_MYCUS ) ) {
-        guy.add_msg_if_player( m_info, _( "This is a contaminant.  We reject it from the Mycus." ) );
-        if( guy.has_trait( trait_M_SPORES ) || guy.has_trait( trait_M_FERTILE ) ||
-            guy.has_trait( trait_M_BLOSSOMS ) || guy.has_trait( trait_M_BLOOM ) ) {
-            guy.add_msg_if_player( m_good, _( "We decontaminate it with spores." ) );
-            g->m.ter_set( guy.bub_pos(), t_fungus );
-            if( guy.is_avatar() ) {
+    if( you.has_trait( trait_THRESH_MYCUS ) ) {
+        you.add_msg_if_player( m_info, _( "This is a contaminant.  We reject it from the Mycus." ) );
+        if( you.has_trait( trait_M_SPORES ) || you.has_trait( trait_M_FERTILE ) ||
+            you.has_trait( trait_M_BLOSSOMS ) || you.has_trait( trait_M_BLOOM ) ) {
+            you.add_msg_if_player( m_good, _( "We decontaminate it with spores." ) );
+            g->m.ter_set( you.bub_pos(), t_fungus );
+            if( you.is_avatar() ) {
                 g->memorial().add(
                     pgettext( "memorial_male", "Destroyed a harmful invader." ),
                     pgettext( "memorial_female", "Destroyed a harmful invader." ) );
             }
             return mutagen_rejection::destroyed;
         } else {
-            guy.add_msg_if_player( m_bad,
+            you.add_msg_if_player( m_bad,
                                    _( "We must eliminate this contaminant at the earliest opportunity." ) );
             return mutagen_rejection::rejected;
         }
     }
 
-    if( guy.has_trait( trait_THRESH_MARLOSS ) ) {
-        guy.add_msg_player_or_npc( m_warning,
+    if( you.has_trait( trait_THRESH_MARLOSS ) ) {
+        you.add_msg_player_or_npc( m_warning,
                                    _( "The %s sears your insides white-hot, and you collapse to the ground!" ),
                                    _( "<npcname> writhes in agony and collapses to the ground!" ),
                                    it.tname() );
-        guy.vomit();
-        guy.mod_pain( 35 + ( strong ? 20 : 0 ) );
+        you.vomit();
+        you.mod_pain( 35 + ( strong ? 20 : 0 ) );
         // Lose a significant amount of HP, probably about 25-33%
-        guy.hurtall( rng( 20, 35 ) + ( strong ? 10 : 0 ), nullptr );
+        you.hurtall( rng( 20, 35 ) + ( strong ? 10 : 0 ), nullptr );
         // Hope you were eating someplace safe.  Mycus v. Goo in your guts is no joke.
-        guy.fall_asleep( 5_hours - 1_minutes * ( guy.int_cur + ( strong ? 100 : 0 ) ) );
-        guy.set_mutation( trait_MUTAGEN_AVOID );
+        you.fall_asleep( 5_hours - 1_minutes * ( you.int_cur + ( strong ? 100 : 0 ) ) );
+        you.set_mutation( trait_MUTAGEN_AVOID );
         // Injected mutagen purges marloss, ingested doesn't
         if( strong ) {
-            guy.unset_mutation( trait_THRESH_MARLOSS );
-            guy.add_msg_if_player( m_warning,
+            you.unset_mutation( trait_THRESH_MARLOSS );
+            you.add_msg_if_player( m_warning,
                                    _( "It was probably that marloss -- how did you know to call it \"marloss\" anyway?" ) );
-            guy.add_msg_if_player( m_warning, _( "Best to stay clear of that alien crap in future." ) );
-            if( guy.is_avatar() ) {
+            you.add_msg_if_player( m_warning, _( "Best to stay clear of that alien crap in future." ) );
+            if( you.is_avatar() ) {
                 g->memorial().add(
                     pgettext( "memorial_male",
                               "Burned out a particularly nasty fungal infestation." ),
@@ -1630,10 +1569,10 @@ static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, boo
                               "Burned out a particularly nasty fungal infestation." ) );
             }
         } else {
-            guy.add_msg_if_player( m_warning,
+            you.add_msg_if_player( m_warning,
                                    _( "That was some toxic %s!  Let's stick with Marloss next time, that's safe." ),
                                    it.tname() );
-            if( guy.is_avatar() ) {
+            if( you.is_avatar() ) {
                 g->memorial().add(
                     pgettext( "memorial_male", "Suffered a toxic marloss/mutagen reaction." ),
                     pgettext( "memorial_female", "Suffered a toxic marloss/mutagen reaction." ) );
@@ -1646,11 +1585,11 @@ static mutagen_rejection try_reject_mutagen( Character &guy, const item &it, boo
     return mutagen_rejection::accepted;
 }
 
-mutagen_attempt mutagen_common_checks( Character &guy, const item &it, bool strong,
+mutagen_attempt mutagen_common_checks( Character &you, const item &it, bool strong,
                                        const mutagen_technique technique )
 {
-    g->events().send<event_type::administers_mutagen>( guy.getID(), technique );
-    mutagen_rejection status = try_reject_mutagen( guy, it, strong );
+    g->events().send<event_type::administers_mutagen>( you.getID(), technique );
+    mutagen_rejection status = try_reject_mutagen( you, it, strong );
     if( status == mutagen_rejection::rejected ) {
         return mutagen_attempt( false, 0 );
     }
@@ -1661,26 +1600,26 @@ mutagen_attempt mutagen_common_checks( Character &guy, const item &it, bool stro
     return mutagen_attempt( true, 0 );
 }
 
-void test_crossing_threshold( Character &guy, const mutation_category_trait &m_category,
+void test_crossing_threshold( Character &you, const mutation_category_trait &m_category,
                               const unsigned short tier )
 {
     // Can't cross the same tier threshold multiple times
-    if( guy.thresh_tier >= tier ) {
+    if( you.thresh_tier >= tier ) {
         // Check for the incredibly stupid scenario where the player somehow has a tier but not any actual thresholds
         // Mostly an issue with debug quit and similar scenarios
-        if( guy.crossed_threshold() ) {
+        if( you.crossed_threshold() ) {
             return;
         } else {
             // The character does not have a threshold mutation but has a tier greater than 0
             // This must be a bug, reset their threshold information
-            guy.thresh_tier = 0;
-            guy.thresh_category = mutation_category_id::NULL_ID();
+            you.thresh_tier = 0;
+            you.thresh_category = mutation_category_id::NULL_ID();
         }
     }
 
     // No skipping tiers
-    if( guy.thresh_tier < tier - 1 ) {
-        test_crossing_threshold( guy, m_category, tier - 1 );
+    if( you.thresh_tier < tier - 1 ) {
+        test_crossing_threshold( you, m_category, tier - 1 );
         return;
     }
 
@@ -1692,26 +1631,26 @@ void test_crossing_threshold( Character &guy, const mutation_category_trait &m_c
 
     mutation_category_id mutation_category = m_category.id;
     // If you've already passed a threshold, you can't get a different tree's threshold
-    if( ( guy.thresh_tier > 0 ) && ( guy.thresh_category != mutation_category ) ) {
+    if( ( you.thresh_tier > 0 ) && ( you.thresh_category != mutation_category ) ) {
         // Check for the incredibly stupid scenario where the player somehow has a tier but not any actual thresholds
         // Mostly an issue with debug quit and similar scenarios
-        if( guy.crossed_threshold() ) {
+        if( you.crossed_threshold() ) {
             return;
         } else {
             // The character does not have a threshold mutation but has a tier greater than 0
             // This must be a bug, reset their threshold information
-            guy.thresh_tier = 0;
-            guy.thresh_category = mutation_category_id::NULL_ID();
+            you.thresh_tier = 0;
+            you.thresh_category = mutation_category_id::NULL_ID();
         }
     }
 
     int total = 0;
     for( const auto &iter : mutation_category_trait::get_all() ) {
-        total += guy.mutation_category_level[ iter.first ];
+        total += you.mutation_category_level[ iter.first ];
     }
     // Threshold-breaching
-    const mutation_category_id &primary = guy.get_highest_category();
-    int breach_power = guy.mutation_category_level[primary];
+    const mutation_category_id &primary = you.get_highest_category();
+    int breach_power = you.mutation_category_level[primary];
     // Only if you were pushing for more in your primary category.
     // You wanted to be more like it and less human.
     // That said, you're required to have hit third-stage dreams first.
@@ -1727,36 +1666,36 @@ void test_crossing_threshold( Character &guy, const mutation_category_trait &m_c
         }
         int breacher = breach_power + booster;
         if( x_in_y( breacher, total ) ) {
-            guy.add_msg_if_player( m_good,
+            you.add_msg_if_player( m_good,
                                    _( "Something strains mightily for a moment… and then… you're… FREE!" ) );
-            guy.set_mutation( mutation_thresh[tier] );
-            g->events().send<event_type::crosses_mutation_threshold>( guy.getID(), m_category.id );
-            guy.thresh_category = mutation_category; // Set the mutation category for the character
-            guy.thresh_tier++; // Increment mutation tier, since this should always be + 1 tier
+            you.set_mutation( mutation_thresh[tier] );
+            g->events().send<event_type::crosses_mutation_threshold>( you.getID(), m_category.id );
+            you.thresh_category = mutation_category; // Set the mutation category for the character
+            you.thresh_tier++; // Increment mutation tier, since this should always be + 1 tier
             // Manually removing Carnivore, since it tends to creep in
             // This is because carnivore is a prerequisite for the
             // predator-style post-threshold mutations.
             if( mutation_category == mutation_category_id( "URSINE" ) &&
-                guy.has_trait( trait_CARNIVORE ) ) {
-                guy.unset_mutation( trait_CARNIVORE );
-                guy.add_msg_if_player( _( "Your appetite for blood fades." ) );
+                you.has_trait( trait_CARNIVORE ) ) {
+                you.unset_mutation( trait_CARNIVORE );
+                you.add_msg_if_player( _( "Your appetite for blood fades." ) );
             }
         }
-    } else if( guy.has_trait( trait_NOPAIN ) ) {
+    } else if( you.has_trait( trait_NOPAIN ) ) {
         // With additional tiers of threshold, this is now possible to actually hit
-        guy.add_msg_if_player( m_bad, _( "You feel extremely disappointed as nothing happens." ) );
+        you.add_msg_if_player( m_bad, _( "You feel extremely disappointed as nothing happens." ) );
     } else if( breach_power > 100 ) {
-        guy.add_msg_if_player( m_bad, _( "You stagger with a piercing headache!" ) );
-        guy.mod_pain_noresist( 8 );
-        guy.add_effect( effect_stunned, rng( 3_turns, 5_turns ) );
+        you.add_msg_if_player( m_bad, _( "You stagger with a piercing headache!" ) );
+        you.mod_pain_noresist( 8 );
+        you.add_effect( effect_stunned, rng( 3_turns, 5_turns ) );
     } else if( breach_power > 80 ) {
-        guy.add_msg_if_player( m_bad,
+        you.add_msg_if_player( m_bad,
                                _( "Your head throbs with memories of your life, before all this…" ) );
-        guy.mod_pain_noresist( 6 );
-        guy.add_effect( effect_stunned, rng( 2_turns, 4_turns ) );
+        you.mod_pain_noresist( 6 );
+        you.add_effect( effect_stunned, rng( 2_turns, 4_turns ) );
     } else if( breach_power > 60 ) {
-        guy.add_msg_if_player( m_bad, _( "Images of your past life flash before you." ) );
-        guy.add_effect( effect_stunned, rng( 2_turns, 3_turns ) );
+        you.add_msg_if_player( m_bad, _( "Images of your past life flash before you." ) );
+        you.add_effect( effect_stunned, rng( 2_turns, 3_turns ) );
     }
 }
 

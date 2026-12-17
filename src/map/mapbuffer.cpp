@@ -3,12 +3,10 @@
 #include "../overmap/omdata.h"
 #include "../overmap/overmapbuffer.h"
 #include "avatar.h"
-#include "batch_turns.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "creature.h"
 #include "debug.h"
-#include "detached_ptr.h"
 #include "distribution_grid.h"
 #include "field_type.h"
 #include "filesystem.h"
@@ -17,16 +15,18 @@
 #include "fstream_utils.h"
 #include "game.h"
 #include "game_constants.h"
-#include "harvest.h"
 #include "iexamine.h"
 #include "item.h"
+#include "item/harvest.h"
 #include "itype.h"
 #include "json.h"
 #include "map.h"
 #include "map_iterator.h"
 #include "map_mutation_hooks.h"
 #include "mapdata.h"
+#include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_constructor.h"
+#include "math/rng_scope.h"
 #include "messages.h"
 #include "mongroup.h"
 #include "monster.h"
@@ -39,7 +39,6 @@
 #include "rng.h"
 #include "rot.h"
 #include "skill.h"
-#include "string_formatter.h"
 #include "submap.h"
 #include "submap_load_manager.h"
 #include "thread_pool.h"
@@ -47,7 +46,10 @@
 #include "trap.h"
 #include "ui_manager.h"
 #include "units_mass.h"
+#include "utils/batch_turns.h"
+#include "utils/detached_ptr.h"
 #include "utils/memory_stream.h"
+#include "utils/string_formatter.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
@@ -1128,6 +1130,7 @@ void mapbuffer::clear() {
     std::lock_guard<std::mutex> pw_lk(pending_writes_mutex_);
     pending_writes_.clear();
     transaction_pending_writes_.clear();
+    missing_omts_.clear();
 }
 
 auto mapbuffer::add_submap(const tripoint_abs_sm& p, std::unique_ptr<submap>& sm) -> bool {
@@ -1309,6 +1312,8 @@ auto mapbuffer::lookup_submap(const tripoint_abs_sm& p) -> submap* {
         if (it != pending_writes_.end()) {
             pending_data = std::move(it->second);
             pending_writes_.erase(it);
+        } else if (missing_omts_.contains(omt_addr)) {
+            return nullptr;
         }
     }
 
@@ -1330,7 +1335,11 @@ auto mapbuffer::lookup_submap(const tripoint_abs_sm& p) -> submap* {
                     deserialize_into_vec(jsin, loaded, already_loaded);
                 });
         }
-        if (!found) { return nullptr; }
+        if (!found) {
+            const auto pw_lk = std::lock_guard<std::mutex>(pending_writes_mutex_);
+            missing_omts_.insert(omt_addr);
+            return nullptr;
+        }
     } catch (const std::exception& err) {
         debugmsg("Failed to load submap %s: %s", p.to_string(), err.what());
         return nullptr;
@@ -1600,8 +1609,8 @@ auto mapbuffer::creature_tracker() const -> const Creature_tracker& { return cre
 auto mapbuffer::find_active_npc(const tripoint_abs_ms& p) const -> shared_ptr_fast<npc> {
     const auto iter = active_npcs_by_location_.find(p);
     if (iter != active_npcs_by_location_.end()) {
-        const auto& guy = iter->second;
-        if (guy && !guy->is_dead()) { return guy; }
+        const auto& npc_ = iter->second;
+        if (npc_ && !npc_->is_dead()) { return npc_; }
     }
     return nullptr;
 }
@@ -1615,7 +1624,7 @@ auto mapbuffer::creature_at(const tripoint_abs_ms& p, const bool allow_hallucina
     if (g != nullptr && dimension_id_ == g->get_current_dimension_id() && g->u.abs_pos() == p) {
         return &g->u;
     }
-    if (const auto guy = find_active_npc(p)) { return guy.get(); }
+    if (const auto npc_ = find_active_npc(p)) { return npc_.get(); }
     return nullptr;
 }
 
@@ -1624,71 +1633,71 @@ auto mapbuffer::has_creature_at(const tripoint_abs_ms& p, const bool allow_hallu
     return creature_at(p, allow_hallucination) != nullptr;
 }
 
-auto mapbuffer::add_active_npc(const shared_ptr_fast<npc>& guy) -> bool {
-    if (!guy || guy->is_dead()) { return false; }
-    if (guy->get_dimension() != dimension_id_) {
+auto mapbuffer::add_active_npc(const shared_ptr_fast<npc>& npc_) -> bool {
+    if (!npc_ || npc_->is_dead()) { return false; }
+    if (npc_->get_dimension() != dimension_id_) {
         debugmsg("Tried to add NPC %s to dimension '%s' tracker, but NPC is in '%s'",
-                 guy->get_name(), dimension_id_.c_str(), guy->get_dimension().c_str());
+                 npc_->get_name(), dimension_id_.c_str(), npc_->get_dimension().c_str());
         return false;
     }
-    if (const auto existing = find_active_npc(guy->abs_pos())) {
-        if (existing.get() != guy.get()) {
-            debugmsg("Tried to add NPC %s to occupied active NPC tile %s", guy->get_name(),
-                     guy->abs_pos().to_string());
+    if (const auto existing = find_active_npc(npc_->abs_pos())) {
+        if (existing.get() != npc_.get()) {
+            debugmsg("Tried to add NPC %s to occupied active NPC tile %s", npc_->get_name(),
+                     npc_->abs_pos().to_string());
             return false;
         }
         return true;
     }
     const auto iter = std::ranges::find_if(active_npcs_, [&](const shared_ptr_fast<npc>& existing) {
-        return existing.get() == guy.get();
+        return existing.get() == npc_.get();
     });
-    if (iter == active_npcs_.end()) { active_npcs_.push_back(guy); }
-    active_npcs_by_location_[guy->abs_pos()] = guy;
+    if (iter == active_npcs_.end()) { active_npcs_.push_back(npc_); }
+    active_npcs_by_location_[npc_->abs_pos()] = npc_;
     return true;
 }
 
-auto mapbuffer::remove_active_npc_from_location_map(const npc& guy) -> void {
-    const auto pos_iter = active_npcs_by_location_.find(guy.abs_pos());
-    if (pos_iter != active_npcs_by_location_.end() && pos_iter->second.get() == &guy) {
+auto mapbuffer::remove_active_npc_from_location_map(const npc& npc_) -> void {
+    const auto pos_iter = active_npcs_by_location_.find(npc_.abs_pos());
+    if (pos_iter != active_npcs_by_location_.end() && pos_iter->second.get() == &npc_) {
         active_npcs_by_location_.erase(pos_iter);
         return;
     }
 
     const auto iter = std::ranges::find_if(
         active_npcs_by_location_, [&](const decltype(active_npcs_by_location_)::value_type& v) {
-            return v.second.get() == &guy;
+            return v.second.get() == &npc_;
         });
     if (iter != active_npcs_by_location_.end()) { active_npcs_by_location_.erase(iter); }
 }
 
-auto mapbuffer::update_active_npc_pos(const npc& guy, const tripoint_abs_ms& new_pos) -> bool {
-    if (guy.is_dead()) {
-        remove_active_npc_from_location_map(guy);
+auto mapbuffer::update_active_npc_pos(const npc& npc_, const tripoint_abs_ms& new_pos) -> bool {
+    if (npc_.is_dead()) {
+        remove_active_npc_from_location_map(npc_);
         return true;
     }
 
     if (const auto existing = find_active_npc(new_pos)) {
-        if (existing.get() != &guy) {
-            debugmsg("Tried to move NPC %s to occupied active NPC tile %s", guy.get_name(),
+        if (existing.get() != &npc_) {
+            debugmsg("Tried to move NPC %s to occupied active NPC tile %s", npc_.get_name(),
                      new_pos.to_string());
             return false;
         }
     }
 
     const auto iter = std::ranges::find_if(active_npcs_, [&](const shared_ptr_fast<npc>& existing) {
-        return existing.get() == &guy;
+        return existing.get() == &npc_;
     });
     if (iter == active_npcs_.end()) { return false; }
 
-    remove_active_npc_from_location_map(guy);
+    remove_active_npc_from_location_map(npc_);
     active_npcs_by_location_[new_pos] = *iter;
     return true;
 }
 
-auto mapbuffer::remove_active_npc(const npc& guy) -> void {
-    remove_active_npc_from_location_map(guy);
+auto mapbuffer::remove_active_npc(const npc& npc_) -> void {
+    remove_active_npc_from_location_map(npc_);
     const auto iter = std::ranges::find_if(active_npcs_, [&](const shared_ptr_fast<npc>& existing) {
-        return existing.get() == &guy;
+        return existing.get() == &npc_;
     });
     if (iter != active_npcs_.end()) { active_npcs_.erase(iter); }
 }
@@ -2948,6 +2957,12 @@ auto mapbuffer::invalidate_active_terrain_set_caches(
     here.set_pathfinding_cache_dirty(*local);
     here.support_dirty(tripoint_bub_ms(local->xy(), local->z() + 1));
     here.invalidate_lightmap_caches();
+
+    const auto sm_abs = project_to<coords::sm>(p);
+
+    if (new_terrain.trap->is_funnel() && !std::ranges::contains(here.funnel_locations_, sm_abs)) {
+        here.funnel_locations_.emplace_back(sm_abs);
+    }
 }
 
 auto mapbuffer::sync_furniture_change_side_tables(
@@ -3034,16 +3049,11 @@ auto mapbuffer::sync_active_trap_change_side_tables(
     auto& here = g->m;
     const auto sm_abs = project_to<coords::sm>(p);
 
-    if (old_id != tr_null) {
-        g->u.add_known_trap(*local, tr_null.obj());
-        if (old_id.obj().is_funnel()) {
-            std::erase_if(here.funnel_locations_, [&](const auto& entry) {
-                return entry.first == sm_abs && entry.second == local_tile;
-            });
-        }
-    }
+    if (old_id != tr_null) { g->u.add_known_trap(*local, tr_null.obj()); }
 
-    if (new_id.obj().is_funnel()) { here.funnel_locations_.emplace_back(sm_abs, local_tile); }
+    if (new_id.obj().is_funnel() && !std::ranges::contains(here.funnel_locations_, sm_abs)) {
+        here.funnel_locations_.emplace_back(sm_abs);
+    }
 }
 
 auto mapbuffer::invalidate_active_field_add_caches(
@@ -3193,6 +3203,9 @@ void mapbuffer::save(bool delete_after_save, bool notify_tracker, bool show_prog
                 });
         }
     });
+    // save() wrote OMTs to disk, so entries for them are stale.
+    const auto pw_lk = std::lock_guard<std::mutex>(pending_writes_mutex_);
+    missing_omts_.clear();
 }
 
 auto mapbuffer::finish_save_tx(bool committed) -> void {
@@ -3202,6 +3215,9 @@ auto mapbuffer::finish_save_tx(bool committed) -> void {
         pending_writes_.merge(transaction_pending_writes_);
     }
     transaction_pending_writes_.clear();
+    // Clear the set again. During the transaction, lookup_submap() reads through another
+    // connection, so it records the OMTs that this transaction wrote as missing.
+    missing_omts_.clear();
 }
 
 void mapbuffer::save_omt(
@@ -3382,6 +3398,12 @@ auto mapbuffer::generate_omt(
         && lookup_submap_in_memory(base + point_south)
         && lookup_submap_in_memory(base + point_south_east);
     if (all_loaded) { return {}; }
+    // The time and the thread of this work differ between runs and clients.
+    const auto scope = rng_scope(mapgen_rng_seed({
+        .dim = dimension_id_,
+        .omt = omt_addr,
+        .use = mapgen_rng_use::generate,
+    }));
 
     if (const auto uniform_terrain = uniform_terrain_for_omt(dimension_id_, omt_addr)) {
         ZoneScopedN("mapbuffer_generate_uniform_omt");
@@ -3402,8 +3424,11 @@ auto mapbuffer::generate_omt(
             {
                 .defer_postprocess_hooks = options.defer_postprocess_hooks,
                 .worker_safe = options.worker_safe,
-                .use_selected_mapgen = options.use_selected_mapgen,
-                .selected_mapgen = options.selected_mapgen,
+                .use_selected_mapgen = true,
+                .selected_mapgen =
+                    options.use_selected_mapgen
+                        ? options.selected_mapgen
+                        : pick_mapgen_func_at(dimension_id_, omt_addr),
             });
         if (generate_result.needs_main_thread()) { return generate_result; }
         if (!generate_result.is_generated()) { return generate_result; }

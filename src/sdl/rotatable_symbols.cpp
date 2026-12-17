@@ -1,9 +1,9 @@
-#include "rotatable_symbols.h"
+#include "sdl/rotatable_symbols.h"
 
 #include "catacharset.h"
-#include "generic_factory.h"
 #include "json.h"
-#include "string_formatter.h"
+#include "utils/generic_factory.h"
+#include "utils/string_formatter.h"
 
 #include <algorithm>
 #include <array>

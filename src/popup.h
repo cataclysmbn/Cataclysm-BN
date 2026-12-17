@@ -11,8 +11,8 @@
 #include "color.h"
 #include "cursesdef.h"
 #include "input.h"
-#include "point.h"
-#include "string_formatter.h"
+#include "math/point.h"
+#include "utils/string_formatter.h"
 
 class ui_adaptor;
 

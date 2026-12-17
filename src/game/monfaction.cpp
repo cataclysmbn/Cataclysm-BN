@@ -1,10 +1,10 @@
-#include "monfaction.h"
+#include "game/monfaction.h"
 
 #include "debug.h"
-#include "enum_conversions.h"
 #include "int_id.h"
 #include "json.h"
-#include "string_id.h"
+#include "utils/enum_conversions.h"
+#include "utils/string_id.h"
 
 #include <cstddef>
 #include <map>

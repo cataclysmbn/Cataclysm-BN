@@ -2,14 +2,14 @@
 #include "catacharset.h"
 #include "flag.h"
 #include "item.h"
-#include "iteminfo_format_utils.h"
-#include "iteminfo_query.h"
+#include "item/iteminfo_format_utils.h"
+#include "item/iteminfo_query.h"
 #include "itype.h"
 #include "output.h"
-#include "string_id.h"
 #include "string_id_utils.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "utils/algo.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <numeric>

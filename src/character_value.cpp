@@ -1,13 +1,13 @@
 #include "character_value.h"
 
-#include "assign.h"
+#include "utils/assign.h"
 #include "cached_options.h"
 #include "character.h"
 #include "debug.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "flag.h"
 #include "itype.h"
-#include "generic_factory.h"
+#include "utils/generic_factory.h"
 #include "generic_readers.h"
 #include "mtype.h"
 #include "monster.h"
@@ -23,15 +23,10 @@
 
 namespace
 {
-generic_factory<character_value> all_character_values( "Character Value" );
+generic_factory<character_value> all_character_values( "Character Value", "character_value" );
 }
 
 IMPLEMENT_STRING_AND_INT_IDS( character_value, all_character_values );
-
-void character_value::load_character_values( const JsonObject &jo, const std::string &src )
-{
-    all_character_values.load( jo, src );
-}
 
 void character_value::load( const JsonObject &jo, const std::string &/*src*/ )
 {
@@ -59,15 +54,10 @@ void character_value::check() const
     }
 }
 
-void character_value::check_consistency() { all_character_values.check(); }
-
-
 auto character_value::get_all() -> std::vector<character_value>
 {
     return all_character_values.get_all();
 }
-
-void character_value::reset() { all_character_values.reset(); }
 
 int character_value::get_amount( const Character &ch ) const
 {

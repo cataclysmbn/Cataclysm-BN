@@ -1,36 +1,36 @@
 #include "iuse_actor.h"
-#include "digital_media.h"
+#include "item/digital_media.h"
 
 #include "action.h"
 #include "action_time_scale.h"
 #include "active_tile_data_def.h"
 #include "activity_handlers.h"
 #include "addiction.h"
-#include "ammo.h"
+#include "item/ammo.h"
 #include "animation.h"
-#include "assign.h"
+#include "utils/assign.h"
 #include "avatar.h"
 #include "avatar_functions.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catacharset.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_functions.h"
 #include "character_id.h"
 #include "cloning_utils.h"
-#include "clothing_mod.h"
+#include "item/clothing_mod.h"
 #include "crafting.h"
 #include "creature.h"
 #include "debug.h"
 #include "dimension_info.h"
 #include "effect.h"
-#include "enum_conversions.h"
+#include "utils/enum_conversions.h"
 #include "enums.h"
 #include "explosion.h"
 #include "field_ignition_utils.h"
@@ -50,7 +50,7 @@
 #include "item_group.h"
 #include "itype.h"
 #include "json.h"
-#include "line.h"
+#include "math/line.h"
 #include "locations.h"
 #include "magic/magic.h"
 #include "map/field_type.h"
@@ -60,7 +60,7 @@
 #include "map/submap_load_manager.h"
 #include "map/utils/map_utils.h"
 #include "map_iterator.h"
-#include "material.h"
+#include "item/material.h"
 #include "memory_fast.h"
 #include "messages.h"
 #include "monster.h"
@@ -78,23 +78,23 @@
 #include "pldata.h"
 #include "popup.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
+#include "craft/recipe_dictionary.h"
 #include "reload/reload.h"
 #include "reload/reload_ui.h"
 #include "requirements.h"
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "string_input_popup.h"
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "text_snippets.h"
 #include "translations.h"
 #include "trap.h"
 #include "type_id.h"
 #include "ui.h"
 #include "uistate.h"
-#include "units_utility.h"
+#include "units/units_utility.h"
 #include "value_ptr.h"
 #include "vehicle/veh_type.h"
 #include "vehicle/vehicle.h"
@@ -103,10 +103,10 @@
 #include "vehicle/vpart_position.h"
 #include "vehicle/vpart_range.h"
 #include "visitable.h"
-#include "vitamin.h"
+#include "item/vitamin.h"
 #include "weather/weather.h"
 #include "world.h"
-#include "world_type.h"
+#include "game/world_type.h"
 
 #include <algorithm>
 #include <array>
@@ -875,6 +875,16 @@ static effect_data load_effect_data( const JsonObject &e )
     }
 }
 
+void consume_drug_iuse::finalize( const itype_id &my_item_type )
+{
+    for( const auto &[effect, addiction] : addiction_type_too_much ) {
+        if( !addiction_type_id( addiction ).is_valid() ) {
+            debugmsg( "Item %s has unknown addiction type \"%s\" in addiction_type_too_much",
+                      my_item_type.str(), addiction );
+        }
+    }
+}
+
 void consume_drug_iuse::load( const JsonObject &obj )
 {
     obj.read( "activation_message", activation_message );
@@ -1039,7 +1049,7 @@ int consume_drug_iuse::use( player &p, item &it, bool, const tripoint_bub_ms & )
                 if( id.obj() == eff.id.obj() ) {
                     if( p.get_effect_dur( id ) > time_duration::from_minutes( too_much_threshold ) *
                         ( p.addiction_level(
-                              addiction_type( attm_addiction_type ) ) + 1 ) ) {
+                              addiction_type_id( attm_addiction_type ) ) + 1 ) ) {
                         p.add_msg_if_player( m_bad, _( "Ugh, too much %s… you feel nasty." ), attm_addiction_type );
                         break;
                     }
@@ -1255,7 +1265,9 @@ int place_monster_iuse::use( player &p, item &it, bool, const tripoint_bub_ms &p
     mtype_id spawn_id = mtypeid;
 
     int diff_mod = 1;
-    bool place_random = place_randomly;
+    // Thrown and dropped items are active.
+    // Place their monster next to `pos` without asking for a direction.
+    auto place_random = place_randomly || it.is_active();
     // ugly hack, sorry
     if( it.has_var( "place_monster_override" ) ) {
         spawn_id = mtype_id( it.get_var( "place_monster_override" ) );
@@ -1483,6 +1495,15 @@ void deploy_furn_actor::info( const item &, std::vector<iteminfo> &dump ) const
 void deploy_furn_actor::load( const JsonObject &obj )
 {
     furn_type = furn_str_id( obj.get_string( "furn_type" ) );
+}
+
+auto deploy_furn_actor::can_use( const Character &, const item &it, bool,
+                                 const tripoint_bub_ms & ) const -> ret_val<bool>
+{
+    if( it.is_container() && !it.is_container_empty() ) {
+        return ret_val<bool>::make_failure( _( "Empty the %s first." ), it.tname() );
+    }
+    return ret_val<bool>::make_success();
 }
 
 int deploy_furn_actor::use( player &p, item &it, bool t, const tripoint_bub_ms &pos ) const
@@ -7516,10 +7537,10 @@ int iuse_pocket_dimension::use( player &p, item &it, bool, const tripoint_bub_ms
         return true;
     }
     // If pocket is not initialized, initialize it on first use
-    if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ||
+    if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ||
         !it.pocket_dim->pocket_info->is_initialized ) {
         initialize_pocket( it );
-        if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ||
+        if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ||
             !it.pocket_dim->pocket_info->is_initialized ) {
             p.add_msg_if_player( m_bad, _( "Failed to initialize the pocket dimension." ) );
             return 0;
@@ -7554,7 +7575,7 @@ ret_val<bool> iuse_pocket_dimension::can_use( const Character &, const item &it,
         return ret_val<bool>::make_failure( _( "The %s doesn't have enough charges." ), it.tname() );
     }
     // Temporary pocket: refuse entry if the pocket has expired.
-    if( it.pocket_dim.has_value() && it.pocket_dim->pocket_info.has_value() ) {
+    if( it.pocket_dim && it.pocket_dim->pocket_info.has_value() ) {
         const auto &pd = *it.pocket_dim->pocket_info;
         if( pd.lifetime.has_value() && pd.last_player_exit.has_value() ) {
             if( *pd.last_player_exit + *pd.lifetime < calendar::turn ) {
@@ -7644,7 +7665,7 @@ void iuse_pocket_dimension::initialize_pocket( item &it ) const
     }
     pocket_data.bounds.boundary_overmap_terrain = oter_str_id( "pd_border" );
 
-    it.pocket_dim = pd;
+    it.pocket_dim = cata::make_value<dimension_info>( pd );
 }
 
 // Helper function to find a safe, passable position near the target
@@ -7672,7 +7693,7 @@ static tripoint_bub_ms find_safe_spawn( const tripoint_bub_ms &target )
 
 void iuse_pocket_dimension::enter_pocket( player &p, item &it ) const
 {
-    if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ) {
+    if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ) {
         return;
     }
     auto &dim_info = *it.pocket_dim;
@@ -7844,7 +7865,7 @@ auto iuse_portal_link::use( player &p, item &it, bool, const tripoint_bub_ms & )
 
 void iuse_pocket_dimension::exit_pocket( player &p, item &it ) const
 {
-    if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ) {
+    if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ) {
         return;
     }
     auto &pd = *it.pocket_dim->pocket_info;

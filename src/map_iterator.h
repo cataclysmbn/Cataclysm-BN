@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <ranges>
 
-#include "point.h"
+#include "math/point.h"
 #include "math/point_traits.h"
 
 template<typename Tripoint>

@@ -3,9 +3,9 @@
 #include "hsv_color.h"
 #include "json.h"
 #include "mapgen/mapgen.h"
-#include "string_id.h"
 #include "type_id.h"
 #include "units_angle.h"
+#include "utils/string_id.h"
 #include "vehicle_group.h"
 #include "weighted_list.h"
 
@@ -22,15 +22,9 @@ class VehiclePalette {
 public:
     VehiclePalette() = default;
 
-    static void load_palette(const JsonObject& jo, const std::string& src);
-
     void load(const JsonObject& jo, const std::string& src);
 
     void check() const;
-
-    static void check_definitions();
-
-    static void reset();
 
     auto fuzzy_to_index(const vpart_id& id) const -> int;
 

@@ -11,9 +11,11 @@
 #include "catch/catch.hpp"
 #include "character_functions.h"
 #include "coordinates.h"
+#include "craft/recipe_dictionary.h"
 #include "craft_command.h"
 #include "crafting.h"
 #include "distribution_grid.h"
+#include "flag.h"
 #include "game.h"
 #include "item.h"
 #include "itype.h"
@@ -24,11 +26,10 @@
 #include "player_activity.h"
 #include "player_helpers.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
 #include "requirements.h"
 #include "state_helpers.h"
-#include "string_id.h"
 #include "type_id.h"
+#include "utils/string_id.h"
 #include "value_ptr.h"
 #include "vehicle/vehicle.h"
 #include "weather/weather.h"
@@ -1365,4 +1366,110 @@ TEST_CASE("crafting drains a UPS for a UPS-modded tool", "[crafting][ups]") {
     const int before = ups_ptr->ammo_remaining();
     CHECK(you.craft_consume_tools(*crafts.front(), 1, false));
     CHECK(ups_ptr->ammo_remaining() < before);
+}
+
+/// Checks that an item with a `blocks_crafting` flag is not a crafting component. Give the flag to
+/// a rag (counted by charges), a gun, a battery magazine and a pipe. Each item must be a component
+/// before it gets the flag, and must not be one after. Guns, battery magazines and items counted by
+/// charges skip the contents check, so put the flag check before those cases.
+TEST_CASE("excludes_items_with_blocks_crafting_flag_from_components", "[crafting]") {
+    const auto blocks = flag_id("TEST_BLOCKS_CRAFTING");
+    for (const auto* id : {"rag", "glock_19", "test_battery_cell", "test_pipe"}) {
+        CAPTURE(id);
+        auto it = item::spawn(id);
+        CHECK(is_crafting_component(*it));
+        it->set_flag(blocks);
+        CHECK_FALSE(is_crafting_component(*it));
+    }
+}
+
+namespace {
+
+/// Crafts the result of a recipe that has the NUTRIENT_OVERRIDE flag, and returns the result.
+auto craft_conjured(const std::string& recipe, const std::string& result) -> item& {
+    clear_all_state();
+    clear_map();
+    clear_avatar();
+    auto& you = get_avatar();
+    const auto& conjure = recipe_id(recipe).obj();
+    you.learn_recipe(&conjure);
+    auto components = std::vector<detached_ptr<item>>{};
+    components.push_back(item::spawn("test_rock"));
+    auto& craft = you.i_add(make_food_craft_with_components(conjure, std::move(components)));
+    craft.set_counter(10'000'000);
+    resume_and_finish_craft(you, craft);
+    const auto results = finished_foods(you, itype_id(result));
+    REQUIRE(results.size() == 1);
+    return *results.front();
+}
+
+} // namespace
+
+/// Checks the results of recipes that have the NUTRIENT_OVERRIDE flag, such as a conjured rock.
+/// Only food uses the flag. A conjured rock must not have the flag.
+/// It must stack with a rock that the player finds.
+/// A conjured food keeps the flag, so its info does not say that nutrition varies.
+/// https://github.com/cataclysmbn/Cataclysm-BN/issues/3166
+TEST_CASE("conjured_non_food_stacks_with_found_items", "[crafting]") {
+    SECTION("rock") {
+        const auto& rock = craft_conjured("test_rock_conjured", "test_rock");
+        CHECK_FALSE(rock.has_flag(flag_NUTRIENT_OVERRIDE));
+        CHECK(rock.stacks_with(*item::spawn_temporary("test_rock")));
+    }
+    SECTION("food") {
+        CHECK(
+            craft_conjured("test_spread_conjured", "test_spread").has_flag(flag_NUTRIENT_OVERRIDE));
+    }
+}
+
+/// Takes 10 TEST spread from a 1-charge stack made from a TEST rock, a 4-charge favorite stack and
+/// a 5-charge plain stack. Expects 2 stacks back: 1 charge with the rock component and 9 plain
+/// charges, because only the components keep stacks apart.
+/// Before the fix, `consume_items` added all 10 charges to the first stack,
+/// so the crafted food got the calories of that stack for all 10 charges.
+TEST_CASE("takes_mixed_spread_stacks_as_separate_components", "[crafting][issue_770]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    clear_character(you);
+    auto marked = item::spawn(itype_id("test_spread"), calendar::turn, 1);
+    marked->add_component(item::spawn(itype_id("test_rock")));
+    you.i_add(std::move(marked));
+    auto favorite = item::spawn(itype_id("test_spread"), calendar::turn, 4);
+    favorite->set_favorite(true);
+    you.i_add(std::move(favorite));
+    you.i_add(item::spawn(itype_id("test_spread"), calendar::turn, 5));
+
+    const auto selection =
+        comp_selection<item_comp>(usage_from::player, item_comp(itype_id("test_spread"), 10));
+    const auto used = you.consume_items(selection, 1, return_true<item>);
+
+    REQUIRE(used.size() == 2);
+    const auto is_marked = [](const auto& it) { return !it->get_components().empty(); };
+    CHECK((*std::ranges::find_if(used, is_marked))->charges == 1);
+    CHECK((*std::ranges::find_if_not(used, is_marked))->charges == 9);
+}
+
+/// Splits a 1-charge marked TEST spread stack and a 19-charge plain stack over a batch of 2.
+/// Expects each result to get 10 spread charges, with the marked charge on 1 result.
+/// Integer division gave each result 0 marked and 9 plain charges, so 2 charges were lost.
+/// Giving every remainder to the first result gave it 11 charges and the second result 9.
+TEST_CASE("keeps_every_charge_when_splitting_components_over_a_batch", "[crafting][issue_770]") {
+    auto marked = item::spawn(itype_id("test_spread"), calendar::turn, 1);
+    marked->add_component(item::spawn(itype_id("test_rock")));
+    auto plain = item::spawn(itype_id("test_spread"), calendar::turn, 19);
+    const auto used = std::vector<item*>{&*marked, &*plain};
+
+    auto totals = std::vector<int>{};
+    auto marked_charges = 0;
+    for (auto offset = size_t{0}; offset < 2; ++offset) {
+        auto result = item::spawn(itype_id("test_sandwich"));
+        set_components(*result, used, 2, offset);
+        totals.push_back(0);
+        for (const auto* comp : result->get_components()) {
+            totals.back() += comp->charges;
+            marked_charges += comp->get_components().empty() ? 0 : comp->charges;
+        }
+    }
+    CHECK(totals == std::vector{10, 10});
+    CHECK(marked_charges == 1);
 }

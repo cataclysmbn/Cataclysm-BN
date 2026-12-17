@@ -5,12 +5,12 @@
 #include "game_constants.h"
 #include "int_id.h"
 #include "item.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
 #include "messages.h"
-#include "mission.h" // IWYU pragma: associated
+#include "game/mission.h" // IWYU pragma: associated
 #include "name.h"
 #include "npc.h"
 #include "npc_class.h"
@@ -19,7 +19,7 @@
 #include "overmap/overmapbuffer.h"
 #include "popup.h"
 #include "rng.h"
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 #include "translations.h"
 
 #include <algorithm>
@@ -160,7 +160,7 @@ static tripoint_bub_ms find_potential_computer_point( const map &compmap, const 
     std::vector<tripoint_bub_ms> broken;
     std::vector<tripoint_bub_ms> potential;
     std::vector<tripoint_bub_ms> last_resort;
-    for( const tripoint_bub_ms &p : compmap.points_on_zlevel() ) {
+    for( const tripoint_bub_ms &p : compmap.points_on_zlevel( zlev ) ) {
         if( compmap.ter( p ) == t_console_broken ) {
             broken.emplace_back( p );
         } else if( broken.empty() && compmap.ter( p ) == t_floor && compmap.furn( p ) == f_null ) {
@@ -271,7 +271,7 @@ void mission_start::place_priest_diary( mission *miss )
     compmap.load( project_to<coords::sm>( place.xy() ), false );
 
     std::vector<tripoint_bub_ms> valid;
-    for( const tripoint_bub_ms &p : compmap.points_on_zlevel() ) {
+    for( const tripoint_bub_ms &p : compmap.points_on_zlevel( place.z() ) ) {
         if( compmap.furn( p ) == f_bed || compmap.furn( p ) == f_dresser ||
             compmap.furn( p ) == f_indoor_plant || compmap.furn( p ) == f_cupboard ) {
             valid.push_back( p );
@@ -312,7 +312,7 @@ void mission_start::place_deposit_box( mission *miss )
     map compmap( 2 );
     compmap.load( project_to<coords::sm>( site.xy() ), false );
     std::vector<tripoint_bub_ms> valid;
-    for( const tripoint_bub_ms &p : compmap.points_on_zlevel() ) {
+    for( const tripoint_bub_ms &p : compmap.points_on_zlevel( site.z() ) ) {
         if( compmap.ter( p ) == t_floor ) {
             for( const tripoint_bub_ms &p2 : compmap.points_in_radius( p, 1 ) ) {
                 if( compmap.ter( p2 ) == t_wall_metal ) {
@@ -530,7 +530,7 @@ void mission_start::reveal_lab_train_depot( mission *miss )
     compmap.load( project_to<coords::sm>( place.xy() ), false );
     std::optional<tripoint_bub_ms> comppoint;
 
-    for( const tripoint_bub_ms &point : compmap.points_on_zlevel() ) {
+    for( const tripoint_bub_ms &point : compmap.points_on_zlevel( place.z() ) ) {
         if( compmap.ter( point ) == t_console ) {
             comppoint = point;
             break;

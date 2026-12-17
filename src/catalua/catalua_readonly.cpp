@@ -1,4 +1,4 @@
-#include "catalua_readonly.h"
+#include "catalua/catalua_readonly.h"
 
 #include "catalua_sol.h"
 

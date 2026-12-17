@@ -1,15 +1,15 @@
 #include "enchantment_vision.h"
 
-#include "assign.h"
 #include "debug.h"
 #include "enchantment_condition.h"
 #include "enums.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "monster.h"
 #include "mtype.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/assign.h"
+#include "utils/generic_factory.h"
 
 #include <algorithm>
 #include <optional>
@@ -17,14 +17,11 @@
 #include <vector>
 
 namespace {
-generic_factory<enchantment_vision> all_enchantment_vision("Enchantment visions");
+generic_factory<enchantment_vision> all_enchantment_vision(
+    "Enchantment vision", "enchantment_vision");
 }
 
 IMPLEMENT_STRING_AND_INT_IDS(enchantment_vision, all_enchantment_vision);
-
-void enchantment_vision::load_enchantment_vision(const JsonObject& jo, const std::string& src) {
-    all_enchantment_vision.load(jo, src);
-}
 
 void enchantment_vision::load(const JsonObject& jo, const std::string& /*src*/) {
     mandatory(jo, was_loaded, "desc", desc);
@@ -107,10 +104,6 @@ void enchantment_vision::check() const {
     }
     return;
 }
-
-void enchantment_vision::check_consistency() { all_enchantment_vision.check(); }
-
-void enchantment_vision::reset() { all_enchantment_vision.reset(); }
 
 auto enchantment_vision::mon_passes(
     const Creature& mon, const int dist, const bool on_same_zlevel, const bool has_los) const

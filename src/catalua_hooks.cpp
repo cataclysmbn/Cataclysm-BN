@@ -1,5 +1,5 @@
 #include "catalua_hooks.h"
-#include "catalua_impl.h"
+#include "catalua/catalua_impl.h"
 
 namespace cata
 {
@@ -13,6 +13,7 @@ constexpr auto hook_names = std::array
     "on_character_effect",
     "on_character_effect_added",
     "on_character_effect_removed",
+    "on_character_get_consume_values",
     "on_character_reset_stats",
     "on_character_try_consume",
     "on_character_try_move",
@@ -23,6 +24,8 @@ constexpr auto hook_names = std::array
     "on_character_wield",
     "on_character_unwield",
     "on_character_wake_up",
+    "on_construction_complete",
+    "on_construction_fail",
     "on_control_npc",
     "on_craft_result",
     "on_creature_attacked_by_character",
@@ -55,6 +58,7 @@ constexpr auto hook_names = std::array
     "on_monster_examine_menu_entry",
     "on_monster_spawn",
     "on_monster_tame",
+    "on_monster_try_evolve",
     "on_monster_try_move",
     "on_npc_do_turn",
     "on_npc_interaction",

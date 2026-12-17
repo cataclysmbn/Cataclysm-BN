@@ -83,6 +83,7 @@ const fixedShards: Shard[] = [
       "[#vision_test] ~[.]",
       "[#shadowcasting_test] ~[.]",
       "[#zlevel_visibility_cache_test] ~[.]",
+      "[#visibility_prefetch_test] ~[.]",
     ],
     estimatedSeconds: 187,
     compute: "gpu_software",
@@ -181,7 +182,7 @@ const slowTagWeights = new Map<string, number>([
 const tagExclusions = new Map<string, string>([["[#catalua_test]", ` ~"*dimension*"`]])
 
 const specialTagPattern =
-  /^\[#(vehicle_(efficiency|rails)|vision|shadowcasting|zlevel_visibility_cache)_test\]$/
+  /^\[#(vehicle_(efficiency|rails)|vision|shadowcasting|zlevel_visibility_cache|visibility_prefetch)_test\]$/
 
 const parsePositiveInt = (name: string, value: string): number => {
   if (!/^[1-9][0-9]*$/.test(value)) {

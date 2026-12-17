@@ -1,11 +1,11 @@
-#include "digital_recipes.h"
+#include "item/digital_recipes.h"
 
+#include "craft/recipe_dictionary.h"
 #include "data_vars.h"
 #include "debug.h"
 #include "item.h"
 #include "json.h"
 #include "recipe.h"
-#include "recipe_dictionary.h"
 #include "rng.h"
 
 #include <algorithm>

@@ -7,10 +7,10 @@
 #include <vector>
 #include "cata_utility.h"
 #include "cuboid_rectangle.h"
-#include "line.h"
+#include "math/line.h"
 #include "math/matrix_math.h"
-#include "shape.h"
-#include "point.h"
+#include "math/shape.h"
+#include "math/point.h"
 #include "point_float.h"
 #include "map_iterator.h"
 #include "make_static.h"

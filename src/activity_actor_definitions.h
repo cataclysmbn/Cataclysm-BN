@@ -5,12 +5,12 @@
 #include "craft_command.h"
 #include "crafting.h"
 #include "item_handling_util.h"
-#include "location_ptr.h"
+#include "game/location_ptr.h"
 #include "locations.h"
 #include "map/mapdata.h"
 #include "memory_fast.h"
 #include "pickup_token.h"
-#include "point.h"
+#include "math/point.h"
 #include "safe_reference.h"
 #include "type_id.h"
 #include "units_energy.h"
@@ -37,6 +37,10 @@ class aim_activity_actor : public activity_actor
         bool snap_to_target = false;
         bool shifting_view = false;
         tripoint_rel_ms initial_view_offset;
+        /// Tile to put the crosshair on when aiming starts, such as a creature picked in the monster list
+        std::optional<tripoint_bub_ms> initial_target;
+        /// Start on the last target even if RETARGET_MODE is CLOSEST, e.g. when aiming again after a shot
+        bool keep_last_target = false;
         /** Target UI requested to abort aiming */
         bool aborted = false;
         /** RELOAD_AND_SHOOT weapon is kept loaded by the activity */

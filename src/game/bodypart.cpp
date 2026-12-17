@@ -1,14 +1,14 @@
-#include "bodypart.h"
+#include "game/bodypart.h"
 
 #include "anatomy.h"
 #include "debug.h"
-#include "enum_conversions.h"
-#include "generic_factory.h"
 #include "json.h"
 #include "locations.h"
 #include "pldata.h"
 #include "type_id.h"
 #include "type_id_implement.h"
+#include "utils/enum_conversions.h"
+#include "utils/generic_factory.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -102,7 +102,7 @@ template <> auto enum_to_string<body_part>(body_part data) -> std::string {
 
 namespace {
 
-generic_factory<body_part_type> body_part_factory("body part");
+generic_factory<body_part_type> body_part_factory("Body Parts", "body_part");
 
 } // namespace
 IMPLEMENT_STRING_AND_INT_IDS(body_part_type, body_part_factory);
@@ -174,10 +174,6 @@ auto convert_bp(body_part bp) -> const bodypart_str_id& {
 
 static auto get_bp(body_part bp) -> const body_part_type& { return convert_bp(bp).obj(); }
 
-void body_part_type::load_bp(const JsonObject& jo, const std::string& src) {
-    body_part_factory.load(jo, src);
-}
-
 void body_part_type::load(const JsonObject& jo, const std::string&) {
     mandatory(jo, was_loaded, "id", id);
 
@@ -228,10 +224,6 @@ void body_part_type::load(const JsonObject& jo, const std::string&) {
     optional(jo, was_loaded, "side", part_side, side_reader, side::BOTH);
 }
 
-void body_part_type::reset() { body_part_factory.reset(); }
-
-void body_part_type::finalize_all() { body_part_factory.finalize(); }
-
 void body_part_type::finalize() {}
 
 void body_part_type::check_consistency() {
@@ -241,8 +233,6 @@ void body_part_type::check_consistency() {
             debugmsg("Mandatory body part %s was not loaded", legacy_bp.c_str());
         }
     }
-
-    body_part_factory.check();
 }
 
 void body_part_type::check() const {

@@ -1,12 +1,12 @@
 #include "catalua.h"
 #include "color.h"
 #include "debug.h"
-#include "dependency_tree.h"
 #include "mod_manager.h" // IWYU pragma: associated
 #include "output.h"
-#include "string_formatter.h"
-#include "string_id.h"
 #include "translations.h"
+#include "utils/dependency_tree.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
 
 #include <algorithm>
 #include <exception>

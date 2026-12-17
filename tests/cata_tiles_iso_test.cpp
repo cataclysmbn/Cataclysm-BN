@@ -4,8 +4,8 @@
 #    include "cata_tiles.h"
 #    include "cata_utility.h"
 #    include "catch/catch.hpp"
-#    include "sdl_geometry.h"
-#    include "sdl_wrappers.h"
+#    include "sdl/sdl_geometry.h"
+#    include "sdl/sdl_wrappers.h"
 #    include "sdltiles.h"
 #    include "tile_helpers.h"
 

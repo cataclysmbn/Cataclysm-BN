@@ -53,7 +53,7 @@
 #include <utility>
 #include <functional>
 
-#include "string_formatter.h"
+#include "utils/string_formatter.h"
 template<typename T> struct enum_traits;
 template<typename E> class enum_bitset;
 

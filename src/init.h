@@ -159,6 +159,13 @@ class DynamicDataLoader
         void finalize_loaded_data( loading_ui &ui );
 
         /**
+         *  Loads all deferred data from generic factory loading
+         *  Done in a block here in case ::finalize for any member
+         *  Depends on others having their deferred loading done
+         */
+        void load_all_deferred( loading_ui &ui );
+
+        /**
          * Loads and then removes entries from @param data
          */
         void load_deferred( deferred_json &data );

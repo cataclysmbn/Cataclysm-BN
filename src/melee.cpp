@@ -4,19 +4,19 @@
 #include "avatar_action.h"
 #include "avatar_functions.h"
 #include "bionics.h"
-#include "bodypart.h"
+#include "game/bodypart.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "catalua_hooks.h"
-#include "catalua_icallback_actor.h"
+#include "catalua/catalua_icallback_actor.h"
 #include "catalua_sol.h"
 #include "character.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
 #include "creature.h"
 #include "creature_throw.h"
-#include "damage.h"
+#include "game/damage.h"
 #include "debug.h"
 #include "enchantments/enchantment.h"
 #include "enums.h"
@@ -25,11 +25,12 @@
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "item.h"
+#include "item/stomach.h"
 #include "item_contents.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
-#include "line.h"
+#include "math/line.h"
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map/utils/map_functions.h"
@@ -45,15 +46,15 @@
 #include "output.h"
 #include "player.h"
 #include "pldata.h"
-#include "point.h"
+#include "math/point.h"
 #include "projectile.h"
 #include "ranged.h"
 #include "rng.h"
 #include "skill.h"
 #include "sounds.h"
-#include "string_formatter.h"
-#include "string_id.h"
-#include "string_utils.h"
+#include "utils/string_formatter.h"
+#include "utils/string_id.h"
+#include "utils/string_utils.h"
 #include "translations.h"
 #include "type_id.h"
 #include "ui.h"
@@ -142,6 +143,8 @@ static const enchantment_value_id
 ench_val_ITEM_ARMOR_PENETRATION_STAB( "ITEM_ARMOR_PENETRATION_STAB" );
 static const enchantment_value_id
 ench_val_MELEE_ARMOR_PENETRATION_STAB( "MELEE_ARMOR_PENETRATION_STAB" );
+static const enchantment_value_id
+ench_val_REACH_RANGE_ARMED( "REACH_RANGE_ARMED" );
 
 static const enchantment_value_id ench_val_MELEE_HIT( "MELEE_HIT" );
 
@@ -718,9 +721,11 @@ auto technique_requirement_summary( const ma_technique &technique ) -> std::stri
     return summary;
 }
 
-auto technique_unavailable_reason( Character &self, Creature &target,
-                                   const Character::technique_query_options &options,
-                                   const ma_technique &tec ) -> std::string
+} // namespace
+
+auto melee::technique_unavailable_reason( Character &self, Creature &target,
+        const Character::technique_query_options &options,
+        const ma_technique &tec ) -> std::string
 {
     const bool downed = target.has_effect( effect_downed );
     const bool stunned = target.has_effect( effect_stunned );
@@ -784,14 +789,6 @@ auto technique_unavailable_reason( Character &self, Creature &target,
         return _( "human target only" );
     }
 
-    if( self.is_armed() && !tec.reqs.melee_allowed && tec.reqs.unarmed_allowed ) {
-        return _( "unarmed only" );
-    }
-
-    if( !self.is_armed() && !tec.reqs.unarmed_allowed && tec.reqs.melee_allowed ) {
-        return _( "requires a weapon" );
-    }
-
     if( !tec.aoe.empty() && !aoe_technique_is_valid( self, target, tec ) ) {
         return technique_aoe_reason( self, target, tec );
     }
@@ -810,6 +807,9 @@ auto technique_unavailable_reason( Character &self, Creature &target,
 
     return {};
 }
+
+namespace
+{
 
 auto show_technique_reference_popup( const std::string &text ) -> void
 {
@@ -926,7 +926,7 @@ auto choose_melee_technique( Character &self, Creature &target, const item &weap
                                   ? technique_menu_entry::source_group_t::weapon
                                   : technique_menu_entry::source_group_t::martial_art;
         const auto reason = technique.dummy ? _( "automatic defensive technique" ) :
-                            technique_unavailable_reason( self, target, options, technique );
+                            melee::technique_unavailable_reason( self, target, options, technique );
         const auto iter = entry_index_by_name.find( technique.name );
         if( iter == entry_index_by_name.end() ) {
             entry_index_by_name.emplace( technique.name, menu_entries.size() );
@@ -1359,13 +1359,29 @@ bool Character::handle_melee_wear( item &shield, float wear_multiplier )
     return true;
 }
 
+skill_id attack_statblock::melee_skill() const
+{
+    float high = INT_MIN;
+    skill_id res = skill_id::NULL_ID();
+    for( const auto dt : damage ) {
+        const skill_id &sk  = skill_by_dt( dt.type );
+        if( sk ) {
+            high = std::max( dt.amount, high );
+            res = sk;
+        }
+    }
+    return res;
+}
+
 float Character::get_hit_weapon( const item &weap, const attack_statblock &attack ) const
 {
     /** @EFFECT_UNARMED improves hit chance for unarmed weapons */
     /** @EFFECT_BASHING improves hit chance for bashing weapons */
     /** @EFFECT_CUTTING improves hit chance for cutting weapons */
     /** @EFFECT_STABBING improves hit chance for piercing weapons */
-    auto skill = get_skill_level( weap.melee_skill() );
+    auto skill = ( !is_armed() ||
+                   weap.has_flag( flag_UNARMED_WEAPON ) ) ? get_skill_level( skill_unarmed ) : get_skill_level(
+                     attack.melee_skill() );
 
     // CQB bionic acts as a lower bound providing item uses a weapon skill
     if( skill < BIO_CQB_LEVEL && has_active_bionic( bio_cqb ) ) {
@@ -1448,23 +1464,39 @@ void melee::roll_all_damage( const Character &c, bool crit, damage_instance &di,
     }
 }
 
-static void melee_train( Character &p, int lo, int hi, const item &weap )
+static void melee_train( Character &p, int lo, int hi, const item &weap,
+                         const attack_statblock &attack )
 {
     player &u = *p.as_player();
     u.practice( skill_melee, std::ceil( rng( lo, hi ) / 2.0 ), hi );
 
     // allocate XP proportional to damage stats
     // Pure unarmed needs a special case because it has 0 weapon damage
-    int cut = weap.damage_melee( DT_CUT );
-    int stab = weap.damage_melee( DT_STAB );
-    int bash = weap.damage_melee( DT_BASH ) + ( weap.is_null() ? 1 : 0 );
-
-    float total = std::max( cut + stab + bash, 1 );
+    int cut = 0;
+    int stab = 0;
+    int bash = weap.is_null() ? 1 : 0;
 
     // Unarmed may deal cut, stab, and bash damage depending on the weapon
     if( weap.is_unarmed_weapon() ) {
         u.practice( skill_unarmed, std::ceil( 1 * rng( lo, hi ) ), hi );
     } else {
+        for( const auto dt : attack.damage ) {
+            switch( dt.type ) {
+                case DT_BASH:
+                    bash += dt.amount;
+                    break;
+                case DT_STAB:
+                    stab += dt.amount;
+                    break;
+                case DT_CUT:
+                    cut += dt.amount;
+                    break;
+                default:
+                    break;
+            }
+        }
+        float total = std::max( cut + stab + bash, 1 );
+
         u.practice( skill_cutting, std::ceil( cut / total * rng( lo, hi ) ), hi );
         u.practice( skill_stabbing, std::ceil( stab / total * rng( lo, hi ) ), hi );
         u.practice( skill_bashing, std::ceil( bash / total * rng( lo, hi ) ), hi );
@@ -1581,7 +1613,7 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
 
         // Practice melee and relevant weapon skill (if any) except when using CQB bionic
         if( !has_active_bionic( bio_cqb ) ) {
-            melee_train( *this, 2, 5, cur_weapon );
+            melee_train( *this, 2, 5, cur_weapon, attack );
         }
 
         // Cap stumble penalty, heavy weapons are quite weak already
@@ -1726,7 +1758,7 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
 
             // Practice melee and relevant weapon skill (if any) except when using CQB bionic
             if( !has_active_bionic( bio_cqb ) ) {
-                melee_train( *this, 5, 10, use_weapon ? cur_weapon : null_item_reference() );
+                melee_train( *this, 5, 10, use_weapon ? cur_weapon : null_item_reference(), attack );
             }
 
             if( dam >= 5 && has_artifact_with( AEP_SAP_LIFE ) ) {
@@ -1943,7 +1975,7 @@ double Character::crit_chance( float roll_hit, float target_dodge, const item &w
     /** @EFFECT_CUTTING increases critical chance with cutting weapons */
     /** @EFFECT_STABBING increases critical chance with piercing weapons */
     /** @EFFECT_UNARMED increases critical chance with unarmed weapons */
-    int sk = get_skill_level( weap.melee_skill() );
+    int sk = get_skill_level( attack.melee_skill() );
     if( has_active_bionic( bio_cqb ) ) {
         sk = std::max( sk, BIO_CQB_LEVEL );
     }
@@ -2499,11 +2531,11 @@ bool Character::valid_aoe_technique( Creature &t, const ma_technique &technique,
     return false;
 }
 
-bool character_martial_arts::has_technique( const Character &guy, const matec_id &id,
+bool character_martial_arts::has_technique( const Character &you, const matec_id &id,
         const item &weap ) const
 {
     return weap.has_technique( id ) ||
-           style_selected->has_technique( guy, id );
+           style_selected->has_technique( you, id );
 }
 
 static damage_unit &get_damage_unit( std::vector<damage_unit> &di, const damage_type dt )
@@ -3226,16 +3258,18 @@ std::string Character::melee_special_effects( Creature &t, damage_instance &d, i
         sounds::sound( se );
         // Dump its contents on the ground
         weap.contents.spill_contents( bub_pos() );
+        const auto two_handed = weap.is_two_handed( *this );
+        // Destroy it before the cuts, which can make the wielder drop it.
+        remove_primary_weapon();
         // Take damage
         deal_damage( nullptr, bodypart_id( "arm_r" ), damage_instance::physical( 0, rng( 0, vol * 2 ),
                      0 ) );
-        if( weap.is_two_handed( *this ) ) { // Hurt left arm too, if it was big
+        if( two_handed ) { // Hurt left arm too, if it was big
             //redeclare shatter_dam because deal_damage mutates it
             deal_damage( nullptr, bodypart_id( "arm_l" ), damage_instance::physical( 0, rng( 0, vol * 2 ),
                          0 ) );
         }
         d.add_damage( DT_CUT, rng( 0, 5 + static_cast<int>( vol * 1.5 ) ) ); // Hurt the monster extra
-        remove_primary_weapon();
     }
 
     if( !t.is_hallucination() ) {
@@ -3402,7 +3436,7 @@ std::string melee_message( const ma_technique &tec, Character &p, const dealt_da
             translate_marker( "You slash %s" ),
             translate_marker( "You mutilate %s" ),
             translate_marker( "You maim %s" ),
-            translate_marker( "You stab %s" ),
+            translate_marker( "You hack into %s" ),
             translate_marker( "You slice %s" ),
             translate_marker( "You cut %s" ),
             translate_marker( "You nick %s" )
@@ -3414,7 +3448,7 @@ std::string melee_message( const ma_technique &tec, Character &p, const dealt_da
             translate_marker( "<npcname> slashes %s" ),
             translate_marker( "<npcname> mutilates %s" ),
             translate_marker( "<npcname> maims %s" ),
-            translate_marker( "<npcname> stabs %s" ),
+            translate_marker( "<npcname> hacks into %s" ),
             translate_marker( "<npcname> slices %s" ),
             translate_marker( "<npcname> cuts %s" ),
             translate_marker( "<npcname> nicks %s" )
@@ -3815,10 +3849,11 @@ float melee::melee_hit_range( float accuracy )
     return normal_roll( accuracy * accuracy_roll_stddev, accuracy_roll_stddev * accuracy_roll_stddev );
 }
 
-float melee::hit_chance( float accuracy )
+double melee::hit_chance( double to_hit, double dodge )
 {
-    return 0.5 * ( 1 + erf( -( accuracy * accuracy_roll_stddev ) / ( accuracy_roll_stddev *
-                            M_SQRT2 ) ) );
+    const double sd = accuracy_roll_stddev;
+    const double mean = to_hit * sd;
+    return 0.5 * std::erfc( ( dodge - mean ) / ( sd * M_SQRT2 ) );
 }
 
 melee_statistic_data melee::get_stats()
@@ -3840,17 +3875,18 @@ double expected_damage( const Character &c, const item &weapon, const attack_sta
 double melee::expected_damage( const Character &c, const item &weapon,
                                const attack_statblock &attack, const monster &target )
 {
-    float to_hit = c.get_melee_hit( weapon, attack );
-    float hit_difference = to_hit - target.get_dodge();
-    float chance = hit_chance( hit_difference );
+    double chance = hit_chance( c.get_melee_hit( weapon, attack ), target.get_dodge() );
     resistances resists = target.resists();
 
-    // TODO: Proper calculation here
+    // TODO: Proper calculation here, dont just copy an average of random rolls
     // TODO: Crits
-    float reduced_damage_sum = std::accumulate( attack.damage.begin(), attack.damage.end(),
+    damage_instance calced_attack;
+    roll_all_damage( c, false, calced_attack, true, weapon, attack );
+    float reduced_damage_sum = std::accumulate( calced_attack.begin(), calced_attack.end(),
     0.0, [&resists]( double acc, const damage_unit & du ) {
         return acc + std::max( 0.0f, du.amount - resists.get_effective_resist( du ) );
     } );
+
 
     float capped_near_hp = std::min( 2.0f + 1.1f * target.get_hp(), reduced_damage_sum );
 
@@ -3885,16 +3921,23 @@ const attack_statblock &melee::pick_attack( const Character &c, const item &weap
     }
 
     double best_dmg = 0.0;
-    const attack_statblock *best_attack = nullptr;
+    const attack_statblock *best_attack = &default_attack( weapon );
+    // Subtract out character enchantment range
+    // Otherwise there would be lots of errors
+    int range = rl_dist( c.bub_pos(), target.bub_pos() ) -
+                c.bonus_from_enchantments( 0, ench_val_REACH_RANGE_ARMED );
+    bool needs_swapped_range = best_attack->min_range > range || best_attack->max_range < range;
     for( const auto &pr : weapon.type->attacks ) {
-        double attack_dmg = melee::expected_damage( c, weapon, pr.second, target );
-        if( attack_dmg > best_dmg ) {
-            best_dmg = attack_dmg;
-            best_attack = &pr.second;
+        if( range >= pr.second.min_range && range <= pr.second.max_range ) {
+            double attack_dmg = melee::expected_damage( c, weapon, pr.second, target );
+            if( attack_dmg > best_dmg || needs_swapped_range ) {
+                best_dmg = attack_dmg;
+                best_attack = &pr.second;
+                needs_swapped_range = false;
+            }
         }
     }
 
-    assert( best_attack != nullptr );
     return *best_attack;
 }
 

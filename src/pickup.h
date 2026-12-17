@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "coordinates.h"
-#include "item_stack.h"
+#include "item/item_stack.h"
 
 class item;
 class Character;
