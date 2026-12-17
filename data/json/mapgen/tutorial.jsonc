@@ -5,6 +5,11 @@
     "items": [{ "item": "lighter", "prob": 100, "charges": 100 }],
   },
   {
+    "type": "item_group",
+    "id": "empty_lantern",
+    "items": [{ "item": "gasoline_lantern", "prob": 100, "charges": 0 }],
+  },
+  {
     "type": "mapgen",
     "method": "json",
     "om_terrain": "tutorial",
@@ -70,7 +75,10 @@
         "Ŗ": { "item": "uzimag", "chance": 100 },
         "Ř": { "item": "9mm", "chance": 100 },
         "$": { "item": "backpack", "chance": 100 },
-        "@": [{ "item": "light_disposable_cell", "chance": 100 }, { "item": "flashlight", "chance": 100 }],
+        "@": [
+          { "item": "light_disposable_cell", "chance": 100 },
+          { "item": "flashlight", "chance": 100 },
+        ],
         "%": { "item": "helmet_ball", "chance": 100 },
         "^": { "item": "mask_dust", "chance": 100 },
         "*": { "item": "paint_brush", "chance": 100 },
@@ -84,7 +92,10 @@
         ],
         ")": { "item": "baseball", "chance": 100, "amount": 10 },
         "_": { "item": "codeine", "chance": 100 },
-        "C": [{ "item": "peanutbutter", "chance": 100 }, { "item": "crackers", "chance": 100 }],
+        "C": [
+          { "item": "peanutbutter", "chance": 100 },
+          { "item": "crackers", "chance": 100 },
+        ],
       },
       "monster": { "d": { "monster": "mon_dummy_tutorial" } },
       "traps": {
@@ -137,14 +148,27 @@
         "########################",
         "########################",
       ],
-      "terrain": { ".": "t_thconc_floor_olight", "#": "t_concrete_wall", "<": "t_stairs_up" },
-      "furniture": { "r": "f_rack", "R": "f_rack", "Ŕ": "f_rack", "Ŗ": "f_rack", "~": "f_water_dispenser" },
+      "terrain": {
+        ".": "t_thconc_floor_olight",
+        "#": "t_concrete_wall",
+        "<": "t_stairs_up",
+      },
+      "furniture": {
+        "r": "f_rack",
+        "R": "f_rack",
+        "Ŕ": "f_rack",
+        "Ŗ": "f_rack",
+        "~": "f_water_dispenser",
+      },
+      "liquids": { "~": { "liquid": "water_clean", "amount": 75 } },
       "item": {
         "r": { "item": "bottle_plastic", "chance": 100 },
-        "R": { "item": "gasoline_lantern", "chance": 100 },
         "Ŕ": { "item": "gasoline", "chance": 100 },
       },
-      "items": { "Ŗ": { "item": "fully_loaded_lighter", "chance": 100 } },
+      "items": {
+        "Ŗ": { "item": "fully_loaded_lighter", "chance": 100 },
+        "R": { "item": "empty_lantern", "chance": 100 },
+      },
       "traps": { "9": "tr_tutorial_9", "1": "tr_tutorial_10" },
     },
   },
