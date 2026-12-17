@@ -5,7 +5,7 @@
     "symbol": "o",
     "color": "light_gray",
     "name": { "str": "airship balloon" },
-    "description": "A big plastic airbag filled with hydrogen gas.  Provides lift if installed on a vehicle, but you'll need a propeller to do anything more than float up and down.",
+    "description": "A big plastic airbag filled with hydrogen gas, ready to be attached to a vehicle with a length of rope.  Provides lift if installed on a vehicle, but you'll need a propeller to do anything more than float up and down.",
     "price": "5 USD",
     "price_postapoc": "25 cent",
     "material": [ "plastic" ],
