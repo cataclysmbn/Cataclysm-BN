@@ -77,6 +77,18 @@
   },
   {
     "type": "mutation_type",
+    "id": "RADIOACTIVE"
+  },
+  {
+    "type": "mutation_type",
+    "id": "SUNLIGHT"
+  },
+  {
+    "type": "mutation_type",
+    "id": "NAUSEA"
+  },
+  {
+    "type": "mutation_type",
     "id": "skin_tone",
     "mandatory_one": true,
     "default_trait": "SKIN_LIGHTER"

@@ -1508,6 +1508,13 @@ bool Character::is_mounted() const
     return has_effect( effect_riding ) && mounted_creature;
 }
 
+auto Character::in_moving_vehicle() const -> bool
+{
+    const vehicle *const veh = in_vehicle ? veh_pointer_or_null( get_map().veh_at( bub_pos() ) ) :
+                               nullptr;
+    return veh != nullptr && ( veh->velocity != 0 || veh->vertical_velocity != 0 );
+}
+
 void Character::forced_dismount()
 {
     remove_effect( effect_riding );
@@ -12189,8 +12196,9 @@ int Character::run_cost( int base_cost, bool diag ) const
         movecost += bonus_from_enchantments( movecost, enchantment_value_id( "MOVE_COST" ) );
         movecost /= running_move_cost_modifier();
 
-        if( movecost < 20.0 ) {
-            movecost = 20.0;
+        const float min_movecost = static_cast<float>( std::max( 1, get_option<int>( "MIN_MOVE_COST" ) ) );
+        if( movecost < min_movecost ) {
+            movecost = min_movecost;
         }
     }
 

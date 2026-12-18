@@ -206,7 +206,7 @@ TEST_CASE("item_modifier modifies charges for item", "[item_group]") {
 
 /// An item migration replaces an old item id with a new one in all item groups and requirements.
 /// Finalization uses an index to find the groups and requirements that contain the old id.
-/// TEST_DATA/item_migration.json has a group with the old id in an inline sub-group, a
+/// TEST_DATA/item_migration.jsonc has a group with the old id in an inline sub-group, a
 /// requirement, and a chain: first -> middle -> final. All of them must end with the final id.
 /// Migrations run in the order their ids were first read, so the file mentions "first" first.
 TEST_CASE("item migrations replace items in item groups and requirements", "[item_group]") {

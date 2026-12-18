@@ -6,6 +6,7 @@
 #include "magic/magic.h"
 #include "map_helpers.h"
 #include "options.h"
+#include "options_helpers.h"
 #include "player.h"
 #include "player_helpers.h"
 #include "state_helpers.h"
@@ -310,6 +311,11 @@ static void tests_move_cost(Character& you, int tile_move_cost, int move_cost, i
     WHEN("Character receives 15 relics") {
         for (int i = 0; i < 15; i++) { give_item(you, s_relic); }
         THEN("Move cost does not drop below 20") { CHECK(you.run_cost(tile_move_cost) == 20); }
+    }
+    WHEN("Character receives 15 relics with lowered minimum move cost") {
+        override_option opt("MIN_MOVE_COST", "1");
+        for (int i = 0; i < 15; i++) { give_item(you, s_relic); }
+        THEN("Move cost drops to 1") { CHECK(you.run_cost(tile_move_cost) == 1); }
     }
 }
 
@@ -961,4 +967,28 @@ TEST_CASE("Enchantment value description shows suffix name after reload", "[magi
         CAPTURE(id);
         CHECK(enchantment_value_id(id)->get_desc() == "Affects Incoming Electric Damage");
     }
+}
+
+/// Checks a mutation that conflicts with a trait from an enchantment.
+/// A held relic grants test_ench_skin_given. test_ench_skin_new has the same type.
+/// The relic keeps test_ench_skin_given in place, so mutate_towards returns false.
+/// The character keeps test_ench_skin_given and does not get test_ench_skin_new.
+/// A character can also have the same trait as a mutation. The failed call must keep that mutation.
+/// See https://github.com/cataclysmbn/Cataclysm-BN/issues/5992
+TEST_CASE("fails to mutate over a trait from an enchantment", "[magic][enchantment][mutation]") {
+    const auto given = trait_id("test_ench_skin_given");
+    clear_all_state();
+    auto& you = get_player_character();
+    clear_character(*you.as_player(), true);
+    const auto also_mutated = GENERATE(false, true);
+    CAPTURE(also_mutated);
+    if (also_mutated) { you.set_mutation(given); }
+    give_item(you, "test_relic_gives_skin_trait");
+    REQUIRE(you.has_trait(given));
+
+    CHECK_FALSE(you.mutate_towards(trait_id("test_ench_skin_new")));
+    CHECK(you.has_trait(given));
+    CHECK_FALSE(you.has_trait(trait_id("test_ench_skin_new")));
+    clear_items(you);
+    CHECK(you.has_trait(given) == also_mutated);
 }

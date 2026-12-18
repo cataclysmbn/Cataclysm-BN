@@ -8,8 +8,11 @@
 #include "itype.h"
 #include "magic/magic.h"
 #include "map/mapdata.h"
+#include "item/harvest.h"
 #include "item/material.h"
 #include "game/mission.h"
+#include "map/field_type.h"
+#include "monstergenerator.h"
 #include "mutation.h"
 #include "mtype.h"
 #include "game/perk.h"
@@ -167,6 +170,35 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
     }
 #undef UT_CLASS
 
+#define UT_CLASS harvest_entry
+    {
+        auto ut = luna::new_usertype<harvest_entry>( lua, luna::no_bases, luna::no_constructor );
+
+        DOC( "Kind of drop: `flesh`, `bone`, `skin`, `offal`, `blood`, `bionic` or `bionic_group`." );
+        SET_MEMB_RO( type );
+        DOC( "Item this entry drops. Nil if `type` is `bionic_group`; use `get_item_group` then." );
+        luna::set_fx( ut, "get_item", []( const UT_CLASS & x ) -> sol::optional<itype_id> {
+            return x.type == "bionic_group" ? sol::nullopt : sol::make_optional( itype_id( x.drop ) );
+        } );
+        DOC( "Id of the item group this entry drops from. Nil unless `type` is `bionic_group`." );
+        luna::set_fx( ut, "get_item_group", []( const UT_CLASS & x ) -> sol::optional<std::string> {
+            return x.type == "bionic_group" ? sol::make_optional( x.drop ) : sol::nullopt;
+        } );
+        DOC( "Share of the monster weight this entry can give. If not 0, the `base_*`, `scale_*` and `max` values are not used." );
+        SET_MEMB_RO( mass_ratio );
+        DOC( "Lowest amount before skill." );
+        luna::set_fx( ut, "base_min", []( const UT_CLASS & x ) -> float { return x.base_num.first; } );
+        DOC( "Highest amount before skill." );
+        luna::set_fx( ut, "base_max", []( const UT_CLASS & x ) -> float { return x.base_num.second; } );
+        DOC( "Added to `base_min` for each point of the butchery roll." );
+        luna::set_fx( ut, "scale_min", []( const UT_CLASS & x ) -> float { return x.scale_num.first; } );
+        DOC( "Added to `base_max` for each point of the butchery roll." );
+        luna::set_fx( ut, "scale_max", []( const UT_CLASS & x ) -> float { return x.scale_num.second; } );
+        DOC( "Upper limit of the amount." );
+        SET_MEMB_RO( max );
+    }
+#undef UT_CLASS
+
 #define UT_CLASS mtype
     {
         auto ut = luna::new_usertype<mtype>( lua, luna::no_bases, luna::no_constructor );
@@ -192,7 +224,52 @@ auto cata::detail::reg_types( sol::state &lua ) -> void
         SET_MEMB_RO( upgrade_into );
         DOC( "Group an upgrade is picked from. Null id if it uses `upgrade_into` or does not upgrade." );
         SET_MEMB_RO( upgrade_group );
+        DOC( "Type a corpse of this type becomes when it burns. Null id if none." );
+        SET_MEMB_RO( burn_into );
+        DOC( "Type a corpse of this type turns into when it rots. Null id if none." );
+        SET_MEMB_RO( zombify_into );
+        DOC( "Type this one becomes when fungalized. If none, the id is empty and not null: check `is_valid()`, not `is_null()`." );
+        SET_MEMB_RO( fungalize_into );
+        DOC( "Base maximum hit points." );
+        SET_MEMB_RO( hp );
+        DOC( "Base speed. A human has 100." );
+        SET_MEMB_RO( speed );
+        SET_MEMB_RO( size );
+        SET_MEMB_RO( volume );
+        SET_MEMB_RO( weight );
         SET_FX_T( nname, std::string( unsigned int ) const );
+        DOC( "Translated description." );
+        SET_FX( get_description );
+        DOC( "Whether this type belongs to the species. Always true for the species `ALL`." );
+        SET_FX_T( in_species, bool( const species_id & ) const );
+        DOC( "All species this type belongs to. Can be empty." );
+        luna::set_fx( ut, "get_species", []( const UT_CLASS & x ) -> std::vector<species_id> {
+            return x.species | std::ranges::to<std::vector<species_id>>();
+        } );
+        DOC( "Whether this type belongs to the category, such as `CLASSIC` or `WILDLIFE`." );
+        SET_FX( in_category );
+        SET_FX( has_flag );
+        DOC( "Whether this type is made of the material." );
+        SET_FX( made_of );
+        DOC( "All materials this type is made of." );
+        luna::set_fx( ut, "get_materials", []( const UT_CLASS & x ) -> std::vector<material_id> { return x.mat; } );
+        DOC( "Field type of the blood this type bleeds, such as `fd_blood` or `fd_acid`. Nil if it has no blood." );
+        luna::set_fx( ut, "get_blood_type", []( const UT_CLASS & x ) -> sol::optional<field_type_str_id> {
+            const auto blood = x.bloodType();
+            return blood == fd_null ? sol::nullopt : sol::make_optional( blood.id() );
+        } );
+        DOC( "Item of the `blood` entry in the harvest of this type, such as `blood` or `animal_blood`. Nil if there is none. `ACT_BLEED` gives this item. A syringe gives it too, but always gives `acid` if the blood type is acid. Does not check if the corpse has the `BLED` flag." );
+        luna::set_fx( ut, "get_blood_item", []( const UT_CLASS & x ) -> sol::optional<itype_id> {
+            const auto &entries = x.harvest->entries();
+            const auto blood = std::ranges::find( entries, "blood", &harvest_entry::type );
+            return blood == entries.end() ? sol::nullopt : sol::make_optional( itype_id( blood->drop ) );
+        } );
+        DOC( "Everything butchering this type can give. The real amounts also depend on skill, tools, corpse damage and the butchering method." );
+        luna::set_fx( ut, "get_harvest", []( const UT_CLASS & x ) -> std::vector<harvest_entry> {
+            return x.harvest->entries() | std::ranges::to<std::vector<harvest_entry>>();
+        } );
+        DOC( "Item id of the meat this type gives. Null id if none." );
+        SET_FX( get_meat_itype );
     }
 #undef UT_CLASS
 

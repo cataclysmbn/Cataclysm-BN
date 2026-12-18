@@ -72,6 +72,8 @@ struct WORLDINFO {
         std::vector<mod_id> active_mod_order;
 
         WORLDINFO();
+        /// Use the saved name without drawing a random name during world discovery.
+        explicit WORLDINFO( const std::string &name );
         void COPY_WORLD( const WORLDINFO *world_to_copy );
 
         bool save_exists( const save_t &name ) const;

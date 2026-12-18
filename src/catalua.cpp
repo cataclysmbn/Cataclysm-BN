@@ -35,6 +35,7 @@ constexpr int LUA_API_VERSION = 2;
 #include "catalua/catalua_readonly.h"
 #include "catalua_serde.h"
 #include "catalua_sol.h"
+#include "construction.h"
 #include "filesystem.h"
 #include "fstream_utils.h"
 #include "init.h"
@@ -353,6 +354,7 @@ void init_global_state_tables( lua_state &state, const std::vector<mod_id> &modl
     gt["activity_functions"] = lua.create_table();
 
     gt["recipe_functions"] = lua.create_table();
+    gt["construction_functions"] = lua.create_table();
 
     // dialogue callbacks, keyed by the id of the talk topic the selected response leads to
     gt["dialogue_functions"] = lua.create_table();
@@ -1310,6 +1312,48 @@ auto run_lua_addiction_withdrawal( const std::string &callback_id, Character &wh
         params["intensity"] = add.intensity;
         params["sated"] = to_turns<int>( add.sated );
     } );
+}
+
+auto run_lua_construction_finished( const construction_id &built, Character &who,
+                                    const tripoint_abs_ms &pos, const bool succeeded ) -> void
+{
+    const auto *const hook = succeeded ? "on_construction_complete" : "on_construction_fail";
+    const auto *const callback = succeeded ? "on_complete" : "on_fail";
+    const auto fill_params = [&]( sol::table & params ) -> void {
+        params["char"] = &who;
+        params["pos"] = cata::detail::lua_coords::to_lua( abs_to_bub( pos ) );
+        params["construction"] = built.id();
+    };
+    run_hooks( hook, fill_params );
+
+    const auto &id = built.id().str();
+    auto &lua = DynamicDataLoader::get_instance().lua->lua;
+    try {
+        const sol::object functions = lua.globals()["game"]["construction_functions"];
+        if( functions.get_type() != sol::type::table ) {
+            throw std::runtime_error( "game.construction_functions must be a table" );
+        }
+        const auto entry = functions.as<sol::table>().get<sol::object>( id );
+        if( entry == sol::lua_nil ) {
+            return;
+        }
+        if( entry.get_type() != sol::type::table ) {
+            throw std::runtime_error( "construction_functions entry must be a table" );
+        }
+        const auto func = entry.as<sol::table>().get<sol::object>( callback );
+        if( func == sol::lua_nil ) {
+            return;
+        }
+        if( func.get_type() != sol::type::function ) {
+            throw std::runtime_error( string_format( "%s must be a function", callback ) );
+        }
+        auto params = lua.create_table();
+        fill_params( params );
+        sol::protected_function_result res = func.as<sol::protected_function>()( params );
+        check_func_result( res );
+    } catch( const std::runtime_error &e ) {
+        debugmsg( "Failed to run construction %s for '%s': %s", callback, id, e.what() );
+    }
 }
 
 auto get_lua_activity_on_finish( const player_activity &act ) -> std::string

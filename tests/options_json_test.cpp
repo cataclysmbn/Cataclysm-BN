@@ -2,6 +2,7 @@
 #include "json.h"
 #include "mod_manager.h"
 #include "options.h"
+#include "options_helpers.h"
 #include "worldfactory.h"
 
 #include <algorithm>
@@ -151,4 +152,17 @@ TEST_CASE("puts_every_loaded_external_option_on_its_own_page", "[options][json]"
         INFO(name);
         CHECK(opt.getPage() == "external_options");
     }
+}
+
+/// Overrides MIN_MOVE_COST, an int EXTERNAL_OPTION from game_balance.jsonc, as a test does. Expects
+/// the old value back afterwards. If the value comes back as 0, later tests run with a move cost
+/// floor of 1 instead of 20.
+TEST_CASE("override_option_restores_external_int_option", "[options][json]") {
+    const auto before = get_option<int>("MIN_MOVE_COST");
+    REQUIRE(before == 20);
+    {
+        const auto opt = override_option("MIN_MOVE_COST", "1");
+        CHECK(get_option<int>("MIN_MOVE_COST") == 1);
+    }
+    CHECK(get_option<int>("MIN_MOVE_COST") == before);
 }

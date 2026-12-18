@@ -228,9 +228,8 @@ void map::player_in_field(player& u) {
                 // It is spent.
                 cur.set_field_intensity(0);
                 continue;
-                // If you are in a vehicle destroy the web.
-                // It should of been destroyed when you ran over it anyway.
-            } else if (u.in_vehicle) {
+                // A moving vehicle tears the web on its tile.
+            } else if (u.in_moving_vehicle()) {
                 cur.set_field_intensity(0);
                 continue;
             }

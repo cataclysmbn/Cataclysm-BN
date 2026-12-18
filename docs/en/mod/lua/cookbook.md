@@ -786,6 +786,41 @@ game.mutation_functions["TRAIT_QUICK"] = {
 }
 ```
 
+### Construction callbacks
+
+`game.construction_functions` is keyed by construction string id.
+
+| Callback      | params fields                 | When fired                                      |
+| ------------- | ----------------------------- | ----------------------------------------------- |
+| `on_complete` | `char`, `pos`, `construction` | After construction has finished                 |
+| `on_fail`     | `char`, `pos`, `construction` | After construction was refused at its last step |
+
+`char` is the builder, which can be an NPC. In `on_complete`, the new terrain or furniture is already
+in place.
+
+`on_fail` runs when, for example, mined stairs would lead into lava. The unfinished construction is
+gone and the tile may have changed, so check it if you need to know the result. It does not run when
+the builder stops early, because the work can be resumed.
+
+```lua
+game.construction_functions["constr_shallow_grave"] = {
+    on_complete = function(params)
+        local items = gapi.get_map():get_items_at(params.pos)
+        gdebug.log_info(params.char:get_name() .. " buried " .. #items .. " items")
+    end
+}
+```
+
+To react to every construction, use the `on_construction_complete` and `on_construction_fail` hooks,
+which get the same params. They run before `on_complete` and `on_fail`.
+
+```lua
+game.add_hook("on_construction_complete", function(params)
+    local group = params.construction:obj().group:obj()
+    gdebug.log_info(params.char:get_name() .. " finished: " .. group:name())
+end)
+```
+
 ## More Combat Hooks
 
 ### Reacting to dodge, block, and technique events
@@ -1198,5 +1233,25 @@ not run for those, but the offset affects them.
 local mtype = MonsterTypeId.new( "mon_zombie" ):obj()
 if mtype.upgrades and not mtype.upgrade_group:is_null() then
     gdebug.log_info( "upgrades into group " .. mtype.upgrade_group:str() )
+end
+```
+
+### Reading the species of a corpse
+
+`item:get_mtype()` gives the monster type id of a corpse, and `:obj()` gives its
+data. A type can have more than one species, so use `in_species` to test for one.
+
+```lua
+---@param item Item
+local function is_zombie_corpse( item )
+    return item:is_corpse() and item:get_mtype():obj():in_species( SpeciesTypeId.new( "ZOMBIE" ) )
+end
+
+---@param item Item
+local function log_corpse_species( item )
+    if not item:is_corpse() then return end
+    for _, species in pairs( item:get_mtype():obj():get_species() ) do
+        gdebug.log_info( species:str() )
+    end
 end
 ```

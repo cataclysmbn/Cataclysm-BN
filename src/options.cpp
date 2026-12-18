@@ -621,6 +621,7 @@ void options_manager::add_external( const std::string &sNameIn, const std::strin
             thisOpt.iMax = INT_MAX;
             thisOpt.iDefault = 0;
             thisOpt.iSet = 0;
+            thisOpt.format = "%i";
             break;
         case cOpt::CVT_FLOAT:
             thisOpt.fMin = -FLT_MAX;
@@ -1892,6 +1893,11 @@ void options_manager::add_options_interface()
     add( "AIM_AFTER_FIRING", interface, translate_marker( "Reaim after firing" ),
          translate_marker( "If true, after firing automatically aim again if targets are available." ),
          true
+       );
+
+    add( "CLEAR_NUMERIC_INPUT", interface, translate_marker( "Clear numeric option input fields" ),
+         translate_marker( "If true, numeric option input fields open empty instead of displaying the current value." ),
+         false
        );
 
     add( "QUERY_DISASSEMBLE", interface, translate_marker( "Query on disassembly while butchering" ),
@@ -3921,7 +3927,7 @@ std::string options_manager::show( bool ingame, const bool world_options_only,
                     const std::string opt_val = string_input_popup()
                                                 .title( current_opt.getMenuText() )
                                                 .width( 10 )
-                                                .text( old_opt_val )
+                                                .text( ::get_option<bool>( "CLEAR_NUMERIC_INPUT" ) ? "" : old_opt_val )
                                                 .only_digits( is_int )
                                                 .query_string();
                     if( !opt_val.empty() && opt_val != old_opt_val ) {
