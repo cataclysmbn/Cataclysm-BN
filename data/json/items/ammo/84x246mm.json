@@ -15,6 +15,7 @@
     "ammo_type": "84x246mm",
     "damage": { "damage_type": "bullet", "amount": 50, "armor_penetration": 10 },
     "range": 120,
+    "arming_distance": 7,
     "dispersion": 60,
     "recoil": 45,
     "count": 4,
@@ -36,6 +37,7 @@
     "//": "Same damage but more effective armor negation due to being dedicated anti-tank ammo",
     "damage": { "damage_type": "bullet", "amount": 700, "armor_multiplier": 0.1 },
     "range": 100,
+    "arming_distance": 1,
     "dispersion": 75,
     "recoil": 60,
     "effects": [ "COOKOFF", "AMMO_84x246_HEDP", "NEVER_MISFIRES", "NO_PENETRATE_OBSTACLES" ]
@@ -51,6 +53,7 @@
     "volume": "1500 ml",
     "weight": "3100 g",
     "range": 140,
+    "arming_distance": 6,
     "dispersion": 30,
     "extend": { "effects": [ "SMOKE_BIG", "NO_PENETRATE_OBSTACLES" ] },
     "delete": { "effects": [ "AMMO_84x246_HE" ] }

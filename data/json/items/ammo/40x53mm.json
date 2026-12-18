@@ -47,6 +47,7 @@
     "damage": { "damage_type": "bullet", "amount": 145, "armor_penetration": 45 },
     "casing": "40x53mm_casing",
     "loudness": 100,
+    "arming_distance": 7,
     "extend": { "effects": [ "AMMO_M430A1_HEDP", "NO_PENETRATE_OBSTACLES" ] }
   },
   {
@@ -82,8 +83,9 @@
     "copy-from": "40x53mm_m430a1",
     "type": "AMMO",
     "name": { "str": "improvised 40x53mm HE" },
-    "description": "A high velocity 40x53mm HEDP grenade, loaded with a homemade explosive round.  Packs quite a punch, though less effective against armor than proper HEDP.",
+    "description": "A high velocity 40x53mm HEDP grenade, loaded with a homemade explosive round.  Packs quite a punch, though less effective against armor than proper HEDP, and lacks a minimum arming distance.",
     "proportional": { "price_postapoc": 0.8, "damage": { "damage_type": "bullet", "amount": 0.6, "armor_penetration": 0.4 } },
+    "arming_distance": 0,
     "extend": { "effects": [ "AMMO_40x53_MAKESHIFT_HE" ] },
     "delete": { "effects": [ "AMMO_M430A1_HEDP" ] }
   }
