@@ -12,15 +12,20 @@ namespace {
 
 const auto target = tripoint_bub_ms(61, 60, 0);
 
-/// Unarmed avatar with strength 20 next to `test_f_smash` (destroyed by strength 10 to 30),
-/// running a smash activity that answers the low stamina menu with @p choice.
-auto start_smash(const smash_low_stamina_choice choice) -> avatar& {
+/// Unarmed avatar with strength 20 next to `test_f_smash` (destroyed by strength 10 to 30).
+auto setup_smash() -> avatar& {
     clear_map();
     clear_avatar();
     auto& you = get_avatar();
     you.setpos(tripoint_bub_ms(60, 60, 0));
     you.str_cur = you.str_max = 20;
     get_map().furn_set(target, furn_str_id("test_f_smash"));
+    return you;
+}
+
+/// `setup_smash`, then a smash activity that answers the low stamina menu with @p choice.
+auto start_smash(const smash_low_stamina_choice choice) -> avatar& {
+    auto& you = setup_smash();
     auto actor = std::make_unique<smash_activity_actor>(bub_to_abs(target));
     actor->preset_choice = choice;
     you.assign_activity(std::make_unique<player_activity>(std::move(actor)));
@@ -32,7 +37,7 @@ auto start_smash(const smash_low_stamina_choice choice) -> avatar& {
 /// Checks when smash offers to repeat: only when more hits can destroy the target (blocked
 /// doors need more strength) and only with the `SMASH_UNTIL_DESTROYED` option on.
 TEST_CASE("smash_offers_repeat_only_when_destroyable", "[smash]") {
-    start_smash(smash_low_stamina_choice::stop);
+    setup_smash();
     const auto& here = get_map();
     const auto damaged = smash::hit_result{.did_bash = true};
     CHECK_FALSE(smash::can_destroy(here, target, 9));

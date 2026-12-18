@@ -142,7 +142,6 @@ static const efftype_id effect_relax_gas( "relax_gas" );
 static const itype_id itype_shoulder_strap( "shoulder_strap" );
 static const itype_id itype_pistol_lanyard( "pistol_lanyard" );
 
-
 static const quality_id qual_CUT( "CUT" );
 
 static const enchantment_value_id ench_val_REACH_RANGE_UNARMED( "REACH_RANGE_UNARMED" );
