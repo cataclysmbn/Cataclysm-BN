@@ -34,6 +34,7 @@ constexpr int LUA_API_VERSION = 2;
 #include "catalua/catalua_impl.h"
 #include "catalua/catalua_readonly.h"
 #include "catalua_serde.h"
+#include "catalua_sound_bindings.h"
 #include "catalua_sol.h"
 #include "construction.h"
 #include "filesystem.h"
@@ -1250,6 +1251,8 @@ void resolve_extra_lua_callbacks()
 
 void run_on_every_x_hooks( lua_state &state )
 {
+    detail::poll_sound_channel_listeners( state );
+
     std::vector<cata::on_every_x_hooks> &master_table =
         state.lua["game"]["cata_internal"]["on_every_x_hooks"];
     for( auto &entry : master_table ) {
