@@ -2893,6 +2893,7 @@ void Item_factory::load_basic_info( const JsonObject &jo, itype &def, const std:
             }
             if( jo.has_object( "relative" ) ) {
                 JsonObject rel = jo.get_object( "relative" );
+                rel.allow_omitted_members();
                 if( rel.has_object( "damage" ) ) {
                     att.damage.add( load_damage_instance( rel.get_object( "damage" ) ) );
                 }
