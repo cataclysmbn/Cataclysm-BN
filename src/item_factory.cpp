@@ -2907,7 +2907,8 @@ void Item_factory::load_basic_info( const JsonObject &jo, itype &def, const std:
                     for( JsonObject val : vals ) {
                         damage_type dt = dt_by_name( val.get_string( "damage_type" ) );
                         // TODO: make this cleaner and support armor penetration and such
-                        att.damage.add_damage( dt, att.damage.type_damage( dt ) * ( val.get_float( "amount" ) - 1 ) );
+                        att.damage.add_damage( dt, floor( att.damage.type_damage( dt ) * ( val.get_float( "amount" ) -
+                                                          1 ) ) );
                     }
                 }
             }
