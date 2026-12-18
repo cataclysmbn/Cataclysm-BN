@@ -80,6 +80,8 @@
 #include "safemode_ui.h"
 #include "salvage.h"
 #include "scores_ui.h"
+#include "smash/smash.h"
+#include "smash/smash_activity_actor.h"
 #include "sounds.h"
 #include "utils/string_formatter.h"
 #include "utils/string_id.h"
@@ -140,7 +142,6 @@ static const efftype_id effect_relax_gas( "relax_gas" );
 static const itype_id itype_shoulder_strap( "shoulder_strap" );
 static const itype_id itype_pistol_lanyard( "pistol_lanyard" );
 
-static const skill_id skill_melee( "melee" );
 
 static const quality_id qual_CUT( "CUT" );
 
@@ -850,39 +851,20 @@ static void haul()
     }
 }
 
-static void smash()
+static void smash_adjacent()
 {
-    player &u = g->u;
+    avatar &u = get_avatar();
     map &here = get_map();
-    if( u.is_mounted() ) {
-        auto mons = u.mounted_creature.get();
-        if( mons->has_flag( MF_RIDEABLE_MECH ) ) {
-            if( !mons->check_mech_powered() ) {
-                add_msg( m_bad, _( "Your %s refuses to move as its batteries have been drained." ),
-                         mons->get_name() );
-                return;
-            }
-        }
+    if( !smash::mount_can_smash( u ) ) {
+        return;
     }
     item &weapon = u.primary_weapon();
     if( weapon.can_shatter() &&
         !query_yn( _( "Are you sure you want to smash with an item that might shatter?" ) ) ) {
         return;
     }
-    const int move_cost = !u.is_armed() ? 80 : u.attack_cost( weapon ) * 0.8;
 
-    bool didit = false;
-    bool mech_smash = false;
-    int smashskill;
-    ///\EFFECT_STR increases smashing capability
-    if( u.is_mounted() ) {
-        auto mon = u.mounted_creature.get();
-        smashskill = u.str_cur + mon->mech_str_addition() + mon->type->melee_dice *
-                     mon->type->melee_sides;
-        mech_smash = true;
-    } else {
-        smashskill = u.str_cur + weapon.damage_melee( DT_BASH );
-    }
+    const auto smashskill = smash::smash_strength( u );
     const std::optional<tripoint_bub_ms> smashp_ = choose_adjacent( _( "Smash where?" ), true );
     if( !smashp_ ) {
         return;
@@ -971,90 +953,12 @@ static void smash()
             return;
         }
     }
-    const auto bash = bash_params{
-        .strength = smashskill,
-        .silent = false,
-        .destroy = false,
-        .bash_floor = smash_floor,
-        .roll = static_cast<float>( rng_float( 0, 1.0f ) ),
-        .bashing_from_above = false,
-        .do_recurse = true,
-        .caused_by_player = true
-    };
-    didit = here.bash( smashp, bash ).did_bash;
-    if( didit ) {
-        if( !mech_smash ) {
-            u.handle_melee_wear( weapon );
-            const int mod_sta = ( ( weapon.weight() / 10_gram ) + 200 + static_cast<int>
-                                  ( get_option<float>( "PLAYER_BASE_STAMINA_REGEN_RATE" ) ) ) * -1;
-            u.mod_stamina( mod_sta );
-            if( u.get_skill_level( skill_melee ) == 0 ) {
-                u.practice( skill_melee, rng( 0, 1 ) * rng( 0, 1 ) );
-            }
-            const int vol = weapon.volume() / units::legacy_volume_factor;
-            if( weapon.can_shatter() &&
-                rng( 0, vol + 3 ) < vol ) {
-                add_msg( m_bad, _( "Your %s shatters!" ), weapon.tname() );
-                weapon.spill_contents( u.bub_pos() );
-                // Destroy it before the cuts, which can make the player drop it.
-                u.remove_primary_weapon();
-                sound_event se;
-                se.origin = u.bub_pos();
-                se.volume = 70;
-                se.category = sounds::sound_t::combat;
-                se.description = _( "CRACK!" );
-                se.id = "smash";
-                se.variant = "glass";
-
-                sounds::sound( se );
-                u.deal_damage( nullptr, bodypart_id( "hand_r" ), damage_instance( DT_CUT, rng( 0, vol ) ) );
-                if( vol > 20 ) {
-                    // Hurt left arm too, if it was big
-                    u.deal_damage( nullptr, bodypart_id( "hand_l" ), damage_instance( DT_CUT, rng( 0,
-                                   static_cast<int>( vol * .5 ) ) ) );
-                }
-                u.check_dead_state();
-            }
-        }
-        u.moves -= move_cost;
-
-        if( smashskill < here.bash_resistance( smashp ) && one_in( 10 ) ) {
-            if( here.has_furn( smashp ) && here.furn( smashp ).obj().bash.str_min != -1 ) {
-                // %s is the smashed furniture
-                add_msg( m_neutral, _( "You don't seem to be damaging the %s." ), here.furnname( smashp ) );
-            } else {
-                // %s is the smashed terrain
-                add_msg( m_neutral, _( "You don't seem to be damaging the %s." ), here.tername( smashp ) );
-            }
-        }
-
-        if( !here.has_floor_or_support( u.bub_pos() ) && !here.has_flag_ter( "GOES_DOWN", u.bub_pos() ) ) {
-            std::optional<tripoint_rel_ms> to_safety;
-            while( true ) {
-                to_safety = choose_direction( _( "Floor below destroyed!  Move where?" ) );
-                if( to_safety && *to_safety == tripoint_rel_ms::zero() ) {
-                    to_safety.reset();
-                }
-                if( !to_safety && query_yn( _( "Fall down?" ) ) ) {
-                    break;
-                }
-
-                if( to_safety ) {
-                    auto oldpos = u.bub_pos();
-                    auto newpos = u.bub_pos() + *to_safety;
-                    // game::walk_move will return true even if you don't move
-                    if( g->walk_move( newpos ) && u.bub_pos() != oldpos ) {
-                        break;
-                    }
-                }
-            }
-            if( !to_safety ) {
-                // HACK! We should have a "fall down" function instead of invoking ledge trap
-                here.creature_on_trap( u, false );
-            }
-        }
-    } else {
-        add_msg( _( "There's nothing there to smash!" ) );
+    const auto result = smash::hit( u, smashp, smash_floor );
+    if( smash::should_offer_repeat( here, smashp, smash_floor, result, smash::smash_strength( u ) ) &&
+        query_yn( _( "Keep smashing the %s until it is destroyed?" ), smash::target_name( here,
+                  smashp ) ) ) {
+        u.assign_activity( std::make_unique<player_activity>
+                           ( std::make_unique<smash_activity_actor>( bub_to_abs( smashp ) ) ) );
     }
 }
 
@@ -2447,7 +2351,7 @@ bool game::handle_action()
                 } else if( u.has_active_mutation( trait_SHELL2 ) ) {
                     add_msg( m_info, _( "You can't smash things while you're in your shell." ) );
                 } else {
-                    smash();
+                    smash_adjacent();
                 }
                 break;
 
