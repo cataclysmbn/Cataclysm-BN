@@ -204,7 +204,6 @@
     "volume": "2 L",
     "price": "1500 USD",
     "price_postapoc": "75 USD",
-    "to_hit": 2,
     "attacks": [
       {
         "id": "CUT",
