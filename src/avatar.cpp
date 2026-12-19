@@ -586,6 +586,10 @@ bool avatar::read( item *loc, const bool continuous )
         return false;
     }
     item &it = *loc;
+    if( it.type->can_use( "reveal_map" ) ) {
+        invoke_item( loc, bub_pos() );
+        return true;
+    }
     if( !has_identified( it.typeId() ) ) {
         // We insta-identify the book, then try to read it
         items_identified.insert( it.typeId() );
