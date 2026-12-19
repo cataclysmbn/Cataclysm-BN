@@ -523,8 +523,19 @@
     "copy-from": "knife_combat",
     "looks_like": "knife_combat",
     "name": "combat knife +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -532,8 +543,19 @@
     "copy-from": "knife_combat",
     "looks_like": "knife_combat",
     "name": "combat knife +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -541,8 +563,19 @@
     "copy-from": "knife_hunting",
     "looks_like": "knife_hunting",
     "name": "hunting knife +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -550,8 +583,19 @@
     "copy-from": "knife_hunting",
     "looks_like": "knife_hunting",
     "name": "hunting knife +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -559,8 +603,19 @@
     "copy-from": "knife_rambo",
     "looks_like": "knife_rambo",
     "name": "survival knife +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -568,8 +623,19 @@
     "copy-from": "knife_rambo",
     "looks_like": "knife_rambo",
     "name": "survival knife +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -577,8 +643,19 @@
     "copy-from": "knife_trench",
     "looks_like": "knife_trench",
     "name": "trench knife +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -586,8 +663,19 @@
     "copy-from": "knife_trench",
     "looks_like": "knife_trench",
     "name": "trench knife +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -595,8 +683,19 @@
     "copy-from": "kris",
     "looks_like": "kris",
     "name": "kris +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -604,8 +703,19 @@
     "copy-from": "kris",
     "looks_like": "kris",
     "name": "kris +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -703,8 +813,19 @@
     "copy-from": "tanto",
     "looks_like": "tanto",
     "name": "tanto +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -712,8 +833,19 @@
     "copy-from": "tanto",
     "looks_like": "tanto",
     "name": "tanto +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",

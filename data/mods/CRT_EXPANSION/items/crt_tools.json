@@ -37,9 +37,18 @@
     "volume": "750 ml",
     "price": "200 USD",
     "price_postapoc": "10 USD",
-    "cutting": 12,
-    "bashing": 4,
-    "to_hit": 2,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "cut", "amount": 12 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "stab", "amount": 12 } ] }
+      }
+    ],
     "symbol": ";",
     "qualities": [ [ "CUT", 1 ], [ "CUT_FINE", 1 ], [ "PRY", 2 ] ],
     "flags": [ "SHEATH_KNIFE", "UNARMED_WEAPON", "STAB", "UNBREAKABLE_MELEE" ],
