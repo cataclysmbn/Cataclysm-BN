@@ -1148,6 +1148,7 @@ All conditions must pass to show
   "same_z_level": false,                         // Show across z-levels
   "require_los": true,                           // Require line of sight
   "detect_heat": true,                           // Require `is_warm`
+  "show_with_faction": [ "cat" ],                // List of species, any being true -> pass
   "show_with_species": [ "ROBOT" ],              // List of species, any being true -> pass
   "show_with_flag": [ "ELECTRIC" ],              // List of monster flags, any true -> pass
   "show_without_any_flag": [ "FLIES" ],          // List of monster flags, any true -> fail
