@@ -1019,6 +1019,47 @@ TEST_CASE("gas_on_a_floor_spreads_sideways_but_not_down", "[map][field]") {
     CHECK(here.get_field_intensity(below, gas) == 0);
 }
 
+/// Warm air must stay in a room but disperse quickly under the open sky, or heaters cannot warm a
+/// room. Puts the same hot air on an open tile and on a roofed tile, then runs field processing for
+/// each submap once. Both tiles give one intensity to a neighbour. Only the open tile may also get
+/// the outdoor aging, which shows as a high age or, if the gas decayed at once, a lost intensity.
+TEST_CASE("gas_disperses_faster_only_outdoors", "[map][field]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+
+    auto& here = get_map();
+    const auto outdoor = tripoint_bub_ms(53, 53, 0);
+    const auto indoor = tripoint_bub_ms(77, 77, 0);
+    for (const auto& roof : here.points_in_radius(indoor + tripoint_rel_ms::above(), 1)) {
+        here.ter_set(roof, ter_id("t_flat_roof"));
+    }
+    here.build_map_cache(0, true);
+    REQUIRE(here.is_outside(outdoor));
+    REQUIRE_FALSE(here.is_outside(indoor));
+
+    const auto process_hot_air_at = [&](const tripoint_bub_ms& pos) {
+        REQUIRE(here.add_field(pos, fd_hot_air2, 3));
+        here.set_field_age(pos, fd_hot_air2, 1_turns);
+        auto* sm = here.get_submap_at(pos);
+        REQUIRE(sm != nullptr);
+        const auto& dim = get_avatar().get_dimension();
+        const auto abs_sm = project_to<coords::sm>(map_local_to_abs(here, pos));
+        REQUIRE(submap_loader.is_properly_requested(dim, abs_sm));
+        process_fields_in_submap(dim, *sm, abs_sm, MAPBUFFER);
+    };
+    process_hot_air_at(outdoor);
+    process_hot_air_at(indoor);
+
+    const auto speedup = fd_hot_air2.obj().outdoor_age_speedup;
+    REQUIRE(speedup > 1_minutes);
+    const auto outdoor_aged_fast =
+        here.get_field_intensity(outdoor, fd_hot_air2) < 2
+        || here.get_field_age(outdoor, fd_hot_air2) >= speedup;
+    CHECK(outdoor_aged_fast);
+    CHECK(here.get_field_intensity(indoor, fd_hot_air2) == 2);
+    CHECK(here.get_field_age(indoor, fd_hot_air2) < 1_minutes);
+}
+
 TEST_CASE("auto_stair_travel_finds_remembered_stairs", "[map][stair][autotravel]") {
     clear_all_state();
     const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
