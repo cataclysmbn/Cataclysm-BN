@@ -18,7 +18,7 @@
     "item": "airship_balloon_item",
     "height": 30,
     "requirements": {
-      "install": { "skills": [ [ "mechanics", 2 ] ], "time": "60 m", "using": [ [ "rope_natural_short", 1 ] ] },
+      "install": { "skills": [ [ "mechanics", 2 ] ], "time": "60 m", "using": [  ] },
       "removal": { "skills": [ [ "mechanics", 2 ] ], "time": "60 m", "using": [  ] },
       "repair": { "skills": [ [ "mechanics", 3 ] ], "time": "60 m", "using": [ [ "adhesive", 1 ], [ "plastics", 1 ] ] }
     },
