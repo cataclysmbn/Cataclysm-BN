@@ -176,6 +176,8 @@ enum action_id : int {
     ACTION_FIRE,
     /** Burst-fire the current weapon */
     ACTION_FIRE_BURST,
+    /** Repeatedly fire the wielded gun for training */
+    ACTION_FIRING_PRACTICE,
     /** Change fire mode of the current weapon */
     ACTION_SELECT_FIRE_MODE,
     /** Change default ammo for current weapon */
