@@ -410,6 +410,9 @@ hint_rating rate_action_use( const avatar &you, const item &it )
 
 hint_rating rate_action_read( const avatar &you, const item &it )
 {
+    if( it.type->can_use( "reveal_map" ) ) {
+        return hint_rating::good;
+    }
     if( !it.is_book() ) {
         return hint_rating::cant;
     }

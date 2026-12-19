@@ -68,5 +68,15 @@
     "result": "material_aluminium_ingot",
     "id_suffix": "native",
     "obsolete": true
+  },
+  {
+    "id": "brass_metal",
+    "type": "MIGRATION",
+    "replace": "cartridgebrass"
+  },
+  {
+    "type": "recipe",
+    "result": "brass_metal",
+    "obsolete": true
   }
 ]

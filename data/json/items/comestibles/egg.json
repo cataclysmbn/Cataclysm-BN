@@ -535,7 +535,7 @@
   {
     "type": "COMESTIBLE",
     "id": "spanish_omelette",
-    "name": { "str_sp": "spanish omelette" },
+    "name": { "str_sp": "Spanish omelette" },
     "color": "yellow",
     "spoils_in": "2 days",
     "symbol": "%",
