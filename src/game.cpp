@@ -6210,28 +6210,17 @@ void game::world_tick()
 
                 // Furniture field emitters — covers all loaded submaps, not just the bubble.
                 // Primary dimension only: m.emit_field() operates in primary-map coordinates.
-                // emitter_cache holds the positions of EMITTER furniture, lazily rebuilt on first
-                // use after furniture changes and iterated directly on subsequent ticks.
+                // field_emitter_tiles() rebuilds its cache only after furniture changes.
                 if( do_emits && dim.is_empty() ) {
-                    if( !sm.emitter_cache.has_value() ) {
+                    if( !sm.field_emitter_cache.has_value() ) {
                         ++total_emitter_dirty_submaps;
-                        ZoneScopedN( "field_emits_rebuild" );
-                        auto &positions = sm.emitter_cache.emplace();
-                        std::ranges::for_each(
-                            cata::views::cartesian_product( std::views::iota( 0, SEEX ),
-                                                            std::views::iota( 0, SEEY ) ),
-                        [&]( const auto & xy ) {
-                            const point_sm_ms p( std::get<0>( xy ), std::get<1>( xy ) );
-                            if( sm.get_furn( p ).obj().has_flag( "EMITTER" ) ) {
-                                positions.emplace_back( p );
-                            }
-                        } );
                     }
-                    if( !sm.emitter_cache->empty() ) {
+                    const auto &field_emitters = sm.field_emitter_tiles();
+                    if( !field_emitters.empty() ) {
                         ++total_emitter_active_submaps;
                         ZoneScopedN( "field_emits" );
                         const auto bub_sm_origin = abs_to_map_local( m, project_to<coords::ms>( pos_sm ) );
-                        std::ranges::for_each( *sm.emitter_cache, [&]( const point_sm_ms & lp ) {
+                        std::ranges::for_each( field_emitters, [&]( const point_sm_ms & lp ) {
                             const tripoint_bub_ms local_pos = bub_sm_origin + tripoint_rel_ms( lp.x(), lp.y(), 0 );
                             std::ranges::for_each(
                                 sm.get_furn( lp ).obj().emissions,
