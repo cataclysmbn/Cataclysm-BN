@@ -1022,18 +1022,19 @@ void Item_factory::add_actor( std::unique_ptr<iuse_actor> ptr )
 
 void Item_factory::add_item_type( const itype &def )
 {
-    if( m_runtimes.contains( def.id ) ) {
-        // Do NOT allow overwriting it, it's undefined behavior
-        debugmsg( "Tried to add runtime type %s, but it exists already", def.id.c_str() );
-        return;
-    }
-
-    auto &new_item_ptr = m_runtimes[ def.id ];
-    new_item_ptr = std::make_unique<itype>( def );
+    // Finalization can look up other types. Finish before publishing and outside the lock.
+    auto type = std::make_unique<itype>( def );
     if( frozen ) {
-        finalize_pre( *new_item_ptr );
-        finalize_post( *new_item_ptr );
+        finalize_pre( *type );
+        finalize_post( *type );
     }
+    {
+        const auto lock = std::lock_guard( m_runtimes_mutex );
+        if( m_runtimes.try_emplace( def.id, std::move( type ) ).second ) {
+            return;
+        }
+    }
+    debugmsg( "Tried to add runtime type %s, but it exists already", def.id.c_str() );
 }
 
 void Item_factory::init()
@@ -1272,29 +1273,22 @@ void Item_factory::init()
               0 );
 }
 
-bool Item_factory::check_ammo_type( std::string &msg, const ammotype &ammo ) const
-{
-    if( ammo.is_null() ) {
-        return false;
-    }
-
-    if( !ammo.is_valid() ) {
-        msg += string_format( "ammo type %s is not known\n", ammo.c_str() );
-        return false;
-    }
-
-    if( std::none_of( m_templates.begin(),
-    m_templates.end(), [&ammo]( const decltype( m_templates )::value_type & e ) {
-    return e.second.ammo && e.second.ammo->type == ammo;
-} ) ) {
-        msg += string_format( "there is no actual ammo of type %s defined\n", ammo.c_str() );
-        return false;
-    }
-    return true;
-}
-
 void Item_factory::check_definitions() const
 {
+    // Many templates refer to the same type. Index the definitions once per validation pass.
+    auto defined_ammo = std::unordered_set<ammotype> {};
+    for( const auto &type : m_templates | std::views::values ) {
+        if( type.ammo ) { defined_ammo.insert( type.ammo->type ); }
+    }
+    const auto check_ammo_type = [&]( std::string & msg, const ammotype & ammo ) {
+        if( ammo.is_null() ) { return; }
+        if( !ammo.is_valid() ) {
+            msg += string_format( "ammo type %s is not known\n", ammo.c_str() );
+        } else if( !defined_ammo.contains( ammo ) ) {
+            msg += string_format( "there is no actual ammo of type %s defined\n", ammo.c_str() );
+        }
+    };
+
     for( const auto &elem : m_templates ) {
         std::string msg;
         const itype *type = &elem.second;
@@ -1814,31 +1808,31 @@ const itype *Item_factory::find_template( const itype_id &id ) const
         return &found->second;
     }
 
-    auto rt = m_runtimes.find( id );
-    if( rt != m_runtimes.end() ) {
-        return rt->second.get();
+    {
+        const auto lock = std::lock_guard( m_runtimes_mutex );
+        const auto rt = m_runtimes.find( id );
+        if( rt != m_runtimes.end() ) {
+            return rt->second.get();
+        }
     }
 
+    auto def = std::make_unique<itype>();
+    def->id = id;
     //If we didn't find the item maybe it is a building instead!
     const recipe_id &making_id = recipe_id( id.c_str() );
     if( oter_str_id( id.c_str() ).is_valid() ) {
-        itype *def = new itype();
-        def->id = id;
         def->name = no_translation( string_format( "DEBUG: %s", id.c_str() ) );
         def->description = making_id.obj().description;
-        m_runtimes[ id ].reset( def );
-        return def;
+    } else {
+        // Call debugmsg without the lock: on the main thread it redraws the UI, which can look up
+        // items.
+        debugmsg( "Missing item definition: %s", id.c_str() );
+        def->name = no_translation( string_format( "undefined-%s", id.c_str() ) );
+        def->description = no_translation( string_format( "Missing item definition for %s.", id.c_str() ) );
     }
-
-    debugmsg( "Missing item definition: %s", id.c_str() );
-
-    itype *def = new itype();
-    def->id = id;
-    def->name = no_translation( string_format( "undefined-%s", id.c_str() ) );
-    def->description = no_translation( string_format( "Missing item definition for %s.", id.c_str() ) );
-
-    m_runtimes[ id ].reset( def );
-    return def;
+    // Keep the entry of another thread that added the same id meanwhile, because it can be in use.
+    const auto lock = std::lock_guard( m_runtimes_mutex );
+    return m_runtimes.try_emplace( id, std::move( def ) ).first->second.get();
 }
 
 Item_spawn_data *Item_factory::get_group( const item_group_id &item_group_id )
@@ -3268,6 +3262,7 @@ void Item_factory::clear()
     deferred.clear();
     m_abstracts.clear();
     m_runtimes.clear();
+    next_artifact_id = 0;
     m_template_groups.clear();
     m_templates.clear();
 
@@ -3966,7 +3961,11 @@ void item_group::debug_spawn()
 
 bool Item_factory::has_template( const itype_id &id ) const
 {
-    return m_templates.contains( id ) || m_runtimes.contains( id );
+    if( m_templates.contains( id ) ) {
+        return true;
+    }
+    const auto lock = std::lock_guard( m_runtimes_mutex );
+    return m_runtimes.contains( id );
 }
 
 std::vector<const itype *> Item_factory::all() const
@@ -3976,6 +3975,7 @@ std::vector<const itype *> Item_factory::all() const
         assert( frozen );
     }
 
+    const auto lock = std::lock_guard( m_runtimes_mutex );
     std::vector<const itype *> res;
     res.reserve( m_templates.size() + m_runtimes.size() );
 
@@ -3991,6 +3991,7 @@ std::vector<const itype *> Item_factory::all() const
 
 std::vector<const itype *> Item_factory::get_runtime_types() const
 {
+    const auto lock = std::lock_guard( m_runtimes_mutex );
     std::vector<const itype *> res;
     res.reserve( m_runtimes.size() );
     for( const auto &e : m_runtimes ) {
@@ -4016,8 +4017,8 @@ std::vector<const itype *> Item_factory::find( const std::function<bool( const i
             res.push_back( i );
         }
     }
-    for( const auto &e : m_runtimes ) {
-        const itype *i = e.second.get();
+    // Call func without the lock, because it can look up item types.
+    for( const itype *i : get_runtime_types() ) {
         if( func( *i ) ) {
             res.push_back( i );
         }
@@ -4028,12 +4029,12 @@ std::vector<const itype *> Item_factory::find( const std::function<bool( const i
 
 itype_id Item_factory::create_artifact_id() const
 {
-    itype_id id;
-    int i = m_runtimes.size();
+    const auto lock = std::lock_guard( m_runtimes_mutex );
+    next_artifact_id = std::max( next_artifact_id, m_runtimes.size() );
+    auto id = itype_id{};
     do {
-        id = itype_id( string_format( "artifact_%d", i ) );
-        ++i;
-    } while( has_template( id ) );
+        id = itype_id( "artifact_" + std::to_string( next_artifact_id++ ) );
+    } while( m_templates.contains( id ) || m_runtimes.contains( id ) );
     return id;
 }
 

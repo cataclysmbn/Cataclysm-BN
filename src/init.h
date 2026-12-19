@@ -3,6 +3,7 @@
 #include <functional>
 #include <list>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 #include <utility>
@@ -16,6 +17,7 @@ class loading_ui;
 class JsonObject;
 class JsonIn;
 class world;
+struct json_dom_doc;
 
 /**
  * This class is used to load (and unload) the dynamic
@@ -71,9 +73,6 @@ class DynamicDataLoader
 
     private:
         bool finalized = false;
-
-        struct cached_streams;
-        std::unique_ptr<cached_streams> stream_cache;
 
         /**
          * Maps the type string (coming from json) to the
@@ -176,15 +175,12 @@ class DynamicDataLoader
         bool is_data_finalized() const {
             return finalized;
         }
-
-        /**
-         * Get a possibly cached stream for deferred data loading. If the cached
-         * stream is still in use by outside code, this returns a new stream to
-         * avoid conflict of stream cursor. The stream cursor is not reset if a
-         * cached stream is returned.
-         */
-        shared_ptr_fast<std::istream> get_cached_stream( const std::string &path );
 };
+
+/// The parsed document of the data file at `path`, for JSON read again from a
+/// json_source_location. A file that is not loaded since the last finalization is parsed again:
+/// the same text gives the same value indices. Thread-safe.
+auto find_json_dom( const std::string &path ) -> std::shared_ptr<const json_dom_doc>;
 
 namespace init
 {

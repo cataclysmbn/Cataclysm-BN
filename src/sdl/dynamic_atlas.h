@@ -28,9 +28,17 @@ public:
 
 using atlas_texture = std::pair<SDL_Texture_SharedPtr, SDL_Rect>;
 
+/// A sprite of a dynamic_atlas: the index of its sheet and its rectangle in that sheet.
+/// Valid before the sheet has its texture.
+struct atlas_sprite {
+    int sheet;
+    SDL_Rect rect;
+};
+
 class dynamic_atlas {
 public:
     struct sprite_sheet {
+        /// Empty until end_batch or create_sprite makes it on the main thread.
         SDL_Texture_SharedPtr texture;
         /// CPU copy of the whole sheet: atlas_width x atlas_height pixels in
         /// sdl_color_pixel_format, 64 MiB for a 4096 x 4096 sheet. create_sprite writes every
@@ -45,6 +53,14 @@ public:
         bool dirty;
     };
     using sprite_callback = std::function<void(SDL_Surface*, const SDL_Rect*)>;
+    struct sprite_options {
+        int width;
+        int height;
+        /// Key for find_sprite.
+        std::optional<size_t> id = std::nullopt;
+        /// Draws the sprite into the given rectangle of the given surface.
+        sprite_callback blit;
+    };
 
     dynamic_atlas()
         : max_atlas_width(0),
@@ -64,7 +80,13 @@ public:
         -> atlas_texture;
     auto get_or_create_sprite(int w, int h, const std::optional<size_t>& id, const sprite_callback&)
         -> atlas_texture;
-    void clear();
+    /// Like get_or_create_sprite, but writes only the CPU copy and calls only renderer functions
+    /// that SDL allows on any thread: safe on a worker thread while no other thread uses the
+    /// atlas. Inside a batch only: end_batch makes the textures of new sheets and uploads the
+    /// sprites.
+    auto place_sprite(const sprite_options& opts) -> atlas_sprite;
+    /// The texture and rectangle of @p sprite. The texture is empty until its sheet has one.
+    auto sprite_texture(const atlas_sprite& sprite) const -> atlas_texture;
 
     /// Finds the CPU copy of @p tex, to read its pixels without a GPU readback.
     /// For a sprite of this atlas, returns true, the surface of its whole sheet, and the
@@ -76,6 +98,7 @@ public:
     void readback_dump(const std::string& s);
 
     void start_batch();
+    /// Creates the missing sheet textures and uploads the sheets written in the batch.
     void end_batch();
 
     auto get_staging_area(int width, int height)
@@ -90,9 +113,10 @@ private:
         SDL_Texture_Ptr tex;
     };
 
-    auto assign_id_internal(size_t id, const atlas_texture& tex) -> bool;
     auto find_sheet(const SDL_Texture_SharedPtr& tex) -> sprite_sheet*;
-    auto allocate_sprite_internal(int w, int h) -> atlas_texture;
+    auto allocate_sprite_internal(int w, int h) -> atlas_sprite;
+    /// Creates the textures of the sheets that have none. Main thread only.
+    auto create_textures() -> void;
     auto update_staging_area(staging_area& staging, int width, int height) const
         -> std::tuple<SDL_Texture*, SDL_Surface*, SDL_Rect>;
     std::vector<sprite_sheet> sheets;
@@ -100,7 +124,9 @@ private:
     std::unordered_map<const SDL_Texture*, int> sheet_indices;
     /// Sheets before this index are full, so new sprites skip them.
     size_t first_open_sheet = 0;
-    std::unordered_map<size_t, std::pair<int, SDL_Rect>> sprite_ids;
+    /// Sheets before this index have their texture.
+    size_t first_sheet_without_texture = 0;
+    std::unordered_map<size_t, atlas_sprite> sprite_ids;
 
     staging_area user_staging;
     staging_area local_staging;

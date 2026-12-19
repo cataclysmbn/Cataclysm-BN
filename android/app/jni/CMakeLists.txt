@@ -76,6 +76,8 @@ auto_import_prebuilt_library(SDL3_image "SDL3_image" "libSDL3_image.so")
 auto_import_prebuilt_library(SDL3_mixer "SDL3_mixer" "libSDL3_mixer.so")
 auto_import_prebuilt_library(SDL3_ttf "SDL3_ttf" "libSDL3_ttf.so")
 
+include("${CATA_SOURCE_DIR}/CMakeModules/Yyjson.cmake")
+
 add_library(main SHARED ${CATACLYSM_BN_SOURCES} ${LUA_SOURCES})
 
 target_include_directories(main PUBLIC
@@ -108,6 +110,7 @@ target_link_libraries(main PRIVATE
     SDL3_mixer
     SDL3_ttf
     sqlite3
+    yyjson::yyjson
     GLESv1_CM
     GLESv2
     dl

@@ -10,6 +10,7 @@
 #include "game.h"
 #include "game/bodypart.h"
 #include "item.h"
+#include "item_factory.h"
 #include "itype.h"
 #include "map/map_selector.h"
 #include "map_helpers.h"
@@ -28,6 +29,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <ranges>
 #include <set>
 #include <string>
 #include <utility>
@@ -502,4 +504,23 @@ TEST_CASE("Losing book during reading", "[reading][book]") {
         REQUIRE(!veh->add_item(part, std::move(det)));
         destroyed_book_test_helper(u, &western);
     }
+}
+
+/// Checks that the recipes of every book with 2 or more recipes are in recipe id order. The book
+/// description and the Lua view of a book show this order, so it must not depend on the recipe
+/// addresses, which depend on the heap layout. The test compares the recipe id strings of each
+/// book in set order.
+TEST_CASE("orders_book_recipes_by_recipe_id", "[reading]") {
+    auto books = 0;
+    for (const itype* t : item_controller->all()) {
+        if (!t->book || t->book->recipes.size() < 2) { continue; }
+        ++books;
+        const auto ids =
+            t->book->recipes
+            | std::views::transform([](const book_recipe& br) { return br.recipe->ident().str(); })
+            | std::ranges::to<std::vector>();
+        CAPTURE(t->get_id().str());
+        CHECK(std::ranges::is_sorted(ids));
+    }
+    CHECK(books > 0);
 }

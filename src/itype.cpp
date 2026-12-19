@@ -8,6 +8,7 @@
 #include "item.h"
 #include "make_static.h"
 #include "player.h"
+#include "recipe.h"
 #include "ret_val.h"
 #include "translations.h"
 #include "relic.h"
@@ -160,6 +161,11 @@ int itype::charges_per_volume( const units::volume &vol ) const
 bool itype::has_use() const
 {
     return !use_methods.empty();
+}
+
+auto book_recipe::operator<=>( const book_recipe &rhs ) const -> std::strong_ordering // *NOPAD*
+{
+    return recipe->ident().str() <=> rhs.recipe->ident().str(); // *NOPAD*
 }
 
 bool itype::has_flag( const flag_id &flag ) const

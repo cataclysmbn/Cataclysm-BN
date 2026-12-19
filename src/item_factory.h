@@ -1,9 +1,11 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <list>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -236,7 +238,7 @@ class Item_factory
         std::vector<const itype *> find( const std::function<bool( const itype & )> &func );
 
         /**
-         * Create a new (and currently unused) item type id.
+         * Reserve an artifact ID until reset, even if another worker registers its item first.
          */
         itype_id create_artifact_id() const;
 
@@ -254,20 +256,17 @@ class Item_factory
         std::unordered_map<itype_id, itype> m_templates;
 
         mutable std::map<itype_id, std::unique_ptr<itype>> m_runtimes;
+        /// Lock it for every access of m_runtimes, except in clear and finalize, which no other
+        /// thread runs at the same time. Pool workers add to m_runtimes in find_template for a
+        /// missing id, and in add_item_type for an artifact that mapgen spawns.
+        mutable std::mutex m_runtimes_mutex;
+        mutable std::size_t next_artifact_id = 0;
 
         using GroupMap = std::map<item_group_id, std::unique_ptr<Item_spawn_data>>;
         GroupMap m_template_groups;
 
         std::unordered_map<itype_id, ammotype> migrated_ammo;
         std::unordered_map<itype_id, itype_id> migrated_magazines;
-
-        /** Checks that ammo is listed in ammunition_type::name().
-         * At least one instance of this ammo type should be defined.
-         * If any of checks fails, prints a message to the msg stream.
-         * @param msg Stream in which all error messages are printed.
-         * @param ammo Ammo type to check.
-         */
-        bool check_ammo_type( std::string &msg, const ammotype &ammo ) const;
 
         /**
          * Called before creating a new template and handles inheritance via copy-from

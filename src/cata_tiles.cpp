@@ -74,7 +74,7 @@
 #    include "trap.h"
 #    include "travel/travel_destination.h"
 #    include "type_id.h"
-#    include "utils/memory_stream.h"
+#    include "utils/json_dom.h"
 #    include "vehicle/veh_type.h"
 #    include "vehicle/vehicle.h"
 #    include "vehicle/vehicle_part.h"
@@ -94,6 +94,8 @@
 #    include <future>
 #    include <iterator>
 #    include <limits>
+#    include <memory>
+#    include <mutex>
 #    include <optional>
 #    include <ranges>
 #    include <set>
@@ -486,6 +488,82 @@ tile_type &tileset::create_tile_type( const std::string &id, tile_type &&new_til
     return inserted_tile;
 }
 
+#if defined(DYNAMIC_ATLAS)
+namespace
+{
+
+/// A tileset loading with its base phase on a pool worker, see @ref tileset_loading::start_ahead.
+struct ahead_load {
+    std::string tileset_id;
+    std::unique_ptr<tileset> ts;
+    std::unique_ptr<tileset_loader> loader;
+    std::future<void> base_loaded;
+};
+
+auto pending_ahead_load() -> std::optional<ahead_load> & // *NOPAD*
+{
+    static auto pending = std::optional<ahead_load> {};
+    return pending;
+}
+
+/// Takes the pending ahead load after its base phase when it is a load of `tileset_id`, and
+/// rethrows the exception of that base phase. The base phase loads no mod tileset, so the mod list
+/// of the load does not matter. Leaves a load of another tileset to
+/// @ref tileset_loading::discard_ahead.
+auto take_ahead_load( const std::string &tileset_id ) -> std::optional<ahead_load>
+{
+    auto &pending = pending_ahead_load();
+    if( !pending || pending->tileset_id != tileset_id ) {
+        return std::nullopt;
+    }
+    auto ahead = std::exchange( pending, std::nullopt );
+    ahead->base_loaded.get();
+    return ahead;
+}
+
+/// Starts the base phase of loading `tileset_id` for the active world on a pool worker, when
+/// `context` needs that load. Returns true when the base phase is started.
+auto start_base_phase_ahead( const cata_tiles &context, const std::string &tileset_id ) -> bool
+{
+    auto &pool = get_thread_pool();
+    // Without workers, the pool would run the base phase right here.
+    if( pool.num_workers() == 0 || !world_generator || !world_generator->active_world ) {
+        return false;
+    }
+    const auto &mod_list = world_generator->active_world->info->active_mod_order;
+    if( !context.needs_tileset_load( tileset_id, mod_list ) ) {
+        return false;
+    }
+    // discard_ahead ran at the end of the previous data load.
+    assert( !pending_ahead_load() );
+    auto ts = std::make_unique<tileset>();
+    auto loader = std::make_unique<tileset_loader>( *ts, get_sdl_renderer() );
+    // The base phase never waits for a queued decode: take_image decodes an image that no worker
+    // has started.
+    auto base_loaded = pool.submit_returning( [loader = loader.get(), tileset_id]() {
+        loader->load_base( { .tileset_id = tileset_id } );
+    } );
+    pending_ahead_load() = ahead_load{
+        .tileset_id = tileset_id,
+        .ts = std::move( ts ),
+        .loader = std::move( loader ),
+        .base_loaded = std::move( base_loaded ),
+    };
+    return true;
+}
+
+} // namespace
+#endif
+
+auto cata_tiles::needs_tileset_load( const std::string &tileset_id,
+                                     const std::vector<mod_id> &mod_list ) const -> bool
+{
+    return !tileset_ptr ||
+           get_option<bool>( "FORCE_TILESET_RELOAD" ) ||
+           tileset_ptr->get_tileset_id() != tileset_id ||
+           tileset_mod_list_stamp != mod_list;
+}
+
 void cata_tiles::load_tileset(
     const std::string &tileset_id,
     const std::vector<mod_id> &mod_list,
@@ -494,27 +572,29 @@ void cata_tiles::load_tileset(
     const bool pump_events
 )
 {
-    if( !force && tileset_ptr &&
-        !get_option<bool>( "FORCE_TILESET_RELOAD" ) &&
-        tileset_ptr->get_tileset_id() == tileset_id &&
-        tileset_mod_list_stamp == mod_list
-      ) {
+    if( !force && !needs_tileset_load( tileset_id, mod_list ) ) {
         return;
     }
-    // TODO: move into clear or somewhere else.
-    // reset the overlay ordering from the previous loaded tileset
-    tileset_mutation_overlay_ordering.clear();
-
     // Load the tileset into a separate instance and only set this->tileset_ptr
     // when the loading has succeeded.
-    std::unique_ptr<tileset> new_tileset_ptr = std::make_unique<tileset>();
-    tileset_loader loader( *new_tileset_ptr, renderer );
-    loader.load( tileset_id, precheck, /*pump_events=*/pump_events );
+    std::unique_ptr<tileset> new_tileset_ptr;
+#if defined(DYNAMIC_ATLAS)
+    // After a precheck, keep the ahead load for the full load.
+    if( auto ahead = precheck ? std::nullopt : take_ahead_load( tileset_id ) ) {
+        ahead->loader->finish_load( pump_events );
+        new_tileset_ptr = std::move( ahead->ts );
+    }
+#endif
+    if( !new_tileset_ptr ) {
+        new_tileset_ptr = std::make_unique<tileset>();
+        tileset_loader( *new_tileset_ptr, renderer ).load( tileset_id, precheck, pump_events );
+    }
     tileset_ptr = std::move( new_tileset_ptr );
     tileset_mod_list_stamp = mod_list;
     tile_iso = tileset_ptr->is_iso();
     if( tilecontext.get() == this ) {
         ::tile_iso = tile_iso;
+        tileset_mutation_overlay_ordering = tileset_ptr->get_mutation_overlay_ordering();
     }
 
     set_draw_scale( 16 );
@@ -1179,12 +1259,15 @@ bool tileset_loader::copy_surface_to_dynamic_atlas(
         point( surf->w / sprite_width, surf->h / sprite_height )
     );
 
-    auto [_, st_surf, st_sub_rect] =
-        ts.texture_atlas()->get_staging_area( sprite_width, sprite_height );
+    // Stage each sprite on a plain surface, because the staging area of the atlas creates a
+    // texture, and a pool worker must not.
+    const auto staging = create_surface_32( sprite_width, sprite_height );
+    auto *const st_surf = staging.get();
+    const auto st_sub_rect = SDL_Rect{ 0, 0, sprite_width, sprite_height };
+    SDL_SetSurfaceBlendMode( st_surf, SDL_BLENDMODE_NONE );
 
     SDL_SetSurfaceBlendMode( surf.get(), SDL_BLENDMODE_NONE );
 
-    auto state = sdl_save_render_state( renderer.get() );
     for( const SDL_Rect src_rect : input_range ) {
         assert( offset.x % sprite_width == 0 );
         assert( offset.y % sprite_height == 0 );
@@ -1197,8 +1280,6 @@ bool tileset_loader::copy_surface_to_dynamic_atlas(
             this->offset + ( pos.x / sprite_width ) +
             ( pos.y / sprite_height ) * ( tile_atlas_width / sprite_width );
 
-        // The staging surface only ever grows, so stick to the part this sprite uses: after a
-        // sheet of big sprites, clearing and hashing all of it costs many times the sprite.
         SDL_FillSurfaceRect( st_surf, &st_sub_rect,
                              SDL_MapRGBA( SDL_GetPixelFormatDetails( st_surf->format ),
                                           nullptr, 255, 255, 255, 0 ) );
@@ -1206,21 +1287,17 @@ bool tileset_loader::copy_surface_to_dynamic_atlas(
 
         const auto surf_hash = get_surface_hash( st_surf, &st_sub_rect );
 
-        auto atl_tex = ts.tileset_atlas->get_or_create_sprite( sprite_width, sprite_height,
-        surf_hash, [&]( SDL_Surface * dstSurf, const SDL_Rect * dstRect ) {
-            const SDL_Rect srcRect{ ( st_sub_rect.x ), ( st_sub_rect.y ), ( st_sub_rect.w ), ( st_sub_rect.h ) };
-            SDL_BlitSurface( st_surf, &srcRect, dstSurf, dstRect );
+        const auto sprite = ts.tileset_atlas->place_sprite( {
+            .width = sprite_width,
+            .height = sprite_height,
+            .id = surf_hash,
+            .blit = [&]( SDL_Surface * dstSurf, const SDL_Rect * dstRect )
+            {
+                SDL_BlitSurface( st_surf, &st_sub_rect, dstSurf, dstRect );
+            },
         } );
-
-        const auto tex_key = tileset_lookup_key{ index, TILESET_NO_MASK, tileset_fx_type::none, TILESET_NO_COLOR, TILESET_NO_WARP, point_zero };
-        auto &[at_tex, at_rect] = atl_tex;
-        auto [it, ok] = ts.tile_lookup.emplace( tex_key, tileset::tile_lookup_entry{ texture( std::move( at_tex ), at_rect ), point_zero } );
-        if( !ok ) {
-            dbg( DL::Error ) << "dynamic atlas hash collision, you will likely see minor graphical issues" <<
-                             std::endl;
-        }
+        placed_sprites.push_back( { .index = index, .sprite = sprite } );
     }
-    sdl_restore_render_state( renderer.get(), state );
 
     return true;
 #endif
@@ -1847,7 +1924,11 @@ namespace
 {
 
 /// Tilesheet images being decoded on worker threads ahead of their use, by path.
-using pending_image_map = std::unordered_map<std::string, std::future<SDL_Surface_Ptr>>;
+/// Lock `mutex` for every access, so that a tileset can load on a pool worker.
+struct pending_image_map {
+    std::mutex mutex;
+    std::unordered_map<std::string, std::shared_ptr<claimable_task<SDL_Surface_Ptr>>> images;
+};
 
 auto pending_images() -> pending_image_map & // *NOPAD*
 {
@@ -1859,13 +1940,13 @@ auto pending_images() -> pending_image_map & // *NOPAD*
 /// Decoding is a large part of loading a tileset and does not need the main thread.
 auto decode_images_ahead( const std::vector<std::string> &paths ) -> void
 {
-    auto &pool = get_thread_pool();
-    if( pool.num_workers() == 0 ) {
-        return;
-    }
+    auto &pending = pending_images();
+    const auto lock = std::scoped_lock( pending.mutex );
     for( const auto &path : paths ) {
-        if( !pending_images().contains( path ) ) {
-            pending_images().emplace( path, pool.submit_returning( [path]() { return load_image( path.c_str() ); } ) );
+        if( !pending.images.contains( path ) ) {
+            pending.images[path] = get_thread_pool().submit_claimable( [path]() {
+                return load_image( path.c_str() );
+            } );
         }
     }
 }
@@ -1886,10 +1967,16 @@ auto tilesheet_image_paths( const JsonObject &config,
 }
 
 /// The decoded image at `path`, either from @ref decode_images_ahead or decoded right now.
+/// A pending image that no worker has started yet is decoded right now, so the caller does
+/// not wait behind other tasks of the pool.
 auto take_image( const std::string &path ) -> SDL_Surface_Ptr
 {
-    if( auto pending = pending_images().extract( path ) ) {
-        return pending.mapped().get();
+    const auto extract_pending = [&path]() {
+        const auto lock = std::scoped_lock( pending_images().mutex );
+        return pending_images().images.extract( path );
+    };
+    if( auto pending = extract_pending() ) {
+        return pending.mapped()->take();
     }
     return load_image( path.c_str() );
 }
@@ -2241,6 +2328,15 @@ std::optional<tile_search_result> cata_tiles::tile_type_search( const tile_searc
 void tileset_loader::load( const std::string &tileset_id, const bool precheck,
                            const bool pump_events )
 {
+    load_base( { .tileset_id = tileset_id, .precheck = precheck, .pump_events = pump_events } );
+    if( !precheck ) {
+        finish_load( pump_events );
+    }
+}
+
+auto tileset_loader::load_base( const base_options &opts ) -> void
+{
+    const auto &[tileset_id, precheck, pump_events] = opts;
     std::string json_conf;
     std::string tileset_path;
     std::string tileset_root;
@@ -2259,16 +2355,13 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
     }
 
     std::string json_path = tileset_root + '/' + json_conf;
-    std::string img_path = tileset_root + '/' + tileset_path;
+    base_img_path = tileset_root + '/' + tileset_path;
 
     dbg( DL::Info ) << "Attempting to Load JSON file " << json_path;
     if( !file_exist( json_path ) ) {
         throw std::runtime_error( std::string( "Failed to open tile info json: " ) + json_path );
     }
-    // Tile configs are big; reading from memory lets the JSON parser scan them directly.
-    memory_istream config_file( read_entire_file( json_path ) );
-
-    JsonIn config_json( config_file );
+    auto config_json = JsonIn( parse_json_dom( read_entire_file( json_path ) ), json_path );
     JsonObject config = config_json.get_object();
 
     // "tile_info" section must exist.
@@ -2293,22 +2386,26 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
         config.allow_omitted_members();
         return;
     }
+    ts.tileset_id = tileset_id;
 #if defined(DYNAMIC_ATLAS)
     ts.tileset_atlas = std::make_unique<dynamic_atlas>( 4096, 4096, ts.tile_width, ts.tile_height );
     ts.tileset_atlas->start_batch();
 #endif
     // Load tile information if available.
     offset = 0;
-    load_internal( config, tileset_root, img_path, pump_events );
+    load_internal( config, tileset_root, base_img_path, pump_events );
+}
 
+auto tileset_loader::finish_load( const bool pump_events ) -> void
+{
     // Load mod tilesets if available
     for( const mod_tileset &mts : all_mod_tilesets ) {
         // Set sprite_id offset to separate from other tilesets.
         sprite_id_offset = offset;
-        tileset_root = mts.get_base_path();
-        json_path = mts.get_full_path();
+        const auto &tileset_root = mts.get_base_path();
+        const auto &json_path = mts.get_full_path();
 
-        if( !mts.is_compatible( tileset_id ) ) {
+        if( !mts.is_compatible( ts.tileset_id ) ) {
             dbg( DL::Info ) << "Mod tileset in \"" << json_path << "\" is not compatible.";
             continue;
         }
@@ -2316,9 +2413,7 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
         if( !file_exist( json_path ) ) {
             throw std::runtime_error( std::string( "Failed to open tile info json: " ) + json_path );
         }
-        memory_istream mod_config_file( read_entire_file( json_path ) );
-
-        JsonIn mod_config_json( mod_config_file );
+        auto mod_config_json = JsonIn( parse_json_dom( read_entire_file( json_path ) ), json_path );
 
         const auto mark_visited = []( const JsonObject & jobj ) {
             // These fields have been visited in load_mod_tileset
@@ -2331,7 +2426,7 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
                 if( mod_config.get_string( "type" ) == "mod_tileset" ) {
                     if( num_in_file == mts.num_in_file() ) {
                         mark_visited( mod_config );
-                        load_internal( mod_config, tileset_root, img_path, pump_events );
+                        load_internal( mod_config, tileset_root, base_img_path, pump_events );
                         break;
                     }
                     num_in_file++;
@@ -2341,7 +2436,22 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
         } else {
             JsonObject mod_config = mod_config_json.get_object();
             mark_visited( mod_config );
-            load_internal( mod_config, tileset_root, img_path, pump_events );
+            load_internal( mod_config, tileset_root, base_img_path, pump_events );
+        }
+    }
+    // Parse each name once, in read order: one random color ("!name") per id of a tile entry,
+    // shared by the subtiles of that id.
+    auto tints = std::vector<RGBColor>();
+    for( const auto &name : tint_names ) {
+        const auto color = RGBColor::try_parse( name );
+        if( !color ) {
+            debugmsg( "Unknown color value: %s", name );
+        }
+        tints.push_back( color.value_or( RGBColor{} ) );
+    }
+    for( const auto &[tile_id, tint] : tint_of_tile ) {
+        if( const auto tile = ts.tile_ids.find( tile_id ); tile != ts.tile_ids.end() ) {
+            tile->second.default_tint = tints[tint];
         }
     }
 
@@ -2372,9 +2482,17 @@ void tileset_loader::load( const std::string &tileset_id, const bool precheck,
     }
     ensure_default_item_highlight();
 
-    ts.tileset_id = tileset_id;
 #if defined(DYNAMIC_ATLAS)
     ts.tileset_atlas->end_batch();
+    for( const auto &[index, sprite] : placed_sprites ) {
+        auto [tex, rect] = ts.tileset_atlas->sprite_texture( sprite );
+        const auto key = tileset_lookup_key{ index, TILESET_NO_MASK, tileset_fx_type::none, TILESET_NO_COLOR, TILESET_NO_WARP, point_zero };
+        const auto [_, ok] = ts.tile_lookup.emplace( key, tileset::tile_lookup_entry{ texture( std::move( tex ), rect ), point_zero } );
+        if( !ok ) {
+            dbg( DL::Error ) << "dynamic atlas hash collision, you will likely see minor graphical issues" <<
+                             std::endl;
+        }
+    }
 #endif
 }
 
@@ -2403,8 +2521,7 @@ auto decode_tileset_images_ahead( const cata_tiles *const context,
         return;
     }
     try {
-        memory_istream config_file( read_entire_file( json_path ) );
-        JsonIn config_json( config_file );
+        auto config_json = JsonIn( parse_json_dom( read_entire_file( json_path ) ), json_path );
         const auto config = config_json.get_object();
         config.allow_omitted_members();
         if( config.has_array( "tiles-new" ) ) {
@@ -2417,22 +2534,37 @@ auto decode_tileset_images_ahead( const cata_tiles *const context,
 
 } // namespace
 
-auto tileset_loading::decode_images_ahead() -> void
+auto tileset_loading::start_ahead() -> void
 {
     if( !tilecontext || !use_tiles ) {
         return;
     }
     const auto tileset_id = get_option<std::string>( "TILES" );
-    decode_tileset_images_ahead( tilecontext.get(), tileset_id );
+#if defined(DYNAMIC_ATLAS)
+    // Images of the base config are decoded from within the base phase.
+    const auto base_phase_started = start_base_phase_ahead( *tilecontext, tileset_id );
+#else
+    const auto base_phase_started = false;
+#endif
+    if( !base_phase_started ) {
+        decode_tileset_images_ahead( tilecontext.get(), tileset_id );
+    }
     const auto overmap_tileset_id = get_option<std::string>( "OVERMAP_TILES" );
     if( use_tiles_overmap && overmap_tileset_id != tileset_id ) {
         decode_tileset_images_ahead( overmap_tilecontext.get(), overmap_tileset_id );
     }
 }
 
-auto tileset_loading::discard_images_decoded_ahead() -> void
+auto tileset_loading::discard_ahead() -> void
 {
-    pending_images().clear();
+#if defined(DYNAMIC_ATLAS)
+    if( auto &ahead = pending_ahead_load() ) {
+        ahead->base_loaded.wait();
+        ahead.reset();
+    }
+#endif
+    const auto lock = std::scoped_lock( pending_images().mutex );
+    pending_images().images.clear();
 }
 
 auto tileset_loading::load_for_active_world() -> void
@@ -2457,8 +2589,9 @@ void tileset_loader::load_internal( const JsonObject &config, const std::string 
     // Images of this config not used after all (a tile definition failed to load) are dropped
     // here. Images decoded ahead for another tileset stay.
     const auto drop_pending_images = on_out_of_scope( [&image_paths]() {
+        const auto lock = std::scoped_lock( pending_images().mutex );
         for( const auto &path : image_paths ) {
-            pending_images().erase( path );
+            pending_images().images.erase( path );
         }
     } );
     if( config.has_array( "tiles-new" ) ) {
@@ -2543,7 +2676,7 @@ void tileset_loader::load_internal( const JsonObject &config, const std::string 
 
     // allows a tileset to override the order of mutation images being applied to a character
     if( config.has_array( "overlay_ordering" ) ) {
-        load_overlay_ordering_into_array( config, tileset_mutation_overlay_ordering );
+        load_overlay_ordering_into_array( config, ts.mutation_overlay_ordering );
     }
 
     // offset should be the total number of sprites loaded from every tileset image
@@ -2766,6 +2899,7 @@ void tileset_loader::add_ascii_subtile( tile_type &curr_tile, const std::string 
     curr_subtile.pixelscale = sprite_pixelscale;
     curr_subtile.rotates = true;
     curr_tile.available_subtiles.push_back( s_id );
+    tint_of_tile.erase( m_id );
     ts.create_tile_type( m_id, std::move( curr_subtile ) );
 }
 
@@ -2887,6 +3021,7 @@ void tileset_loader::load_ascii_set( const JsonObject &entry )
             add_ascii_subtile( curr_tile, id, 210 + base_offset, "end_piece" );
             add_ascii_subtile( curr_tile, id, 219 + base_offset, "unconnected" );
         }
+        tint_of_tile.erase( id );
         ts.create_tile_type( id, std::move( curr_tile ) );
     }
 }
@@ -2914,7 +3049,20 @@ void tileset_loader::load_tilejson_from_file( const JsonObject &config )
             const int t_h3d = entry.get_int( "height_3d", 0 );
             const auto t_flags = entry.get_tags<flag_id>( "flags" );
             std::optional<RGBColor> t_tint;
-            entry.read( "default_tint", t_tint );
+            std::optional<size_t> t_tint_index;
+            if( entry.has_string( "default_tint" ) ) {
+                t_tint_index = tint_names.size();
+                tint_names.push_back( entry.get_string( "default_tint" ) );
+            } else {
+                entry.read( "default_tint", t_tint );
+            }
+            const auto set_tint_name = [&]( const std::string & tile_id ) {
+                if( t_tint_index ) {
+                    tint_of_tile.insert_or_assign( tile_id, *t_tint_index );
+                } else {
+                    tint_of_tile.erase( tile_id );
+                }
+            };
 
             if( t_multi ) {
                 // fetch additional tiles
@@ -2931,6 +3079,7 @@ void tileset_loader::load_tilejson_from_file( const JsonObject &config )
                     curr_subtile.height_3d = t_h3d;
                     curr_subtile.animated = subentry.get_bool( "animated", false );
                     curr_subtile.default_tint = t_tint;
+                    set_tint_name( m_id );
                     curr_subtile.flags = t_flags;
                     curr_tile.available_subtiles.push_back( s_id );
                 }
@@ -2943,6 +3092,7 @@ void tileset_loader::load_tilejson_from_file( const JsonObject &config )
             curr_tile.rotates = t_rota;
             curr_tile.height_3d = t_h3d;
             curr_tile.default_tint = t_tint;
+            set_tint_name( t_id );
             curr_tile.flags = t_flags;
             curr_tile.is_multitile_subtile = false;
             curr_tile.animated = entry.get_bool( "animated", false );
@@ -6778,24 +6928,20 @@ void tileset_loader::ensure_default_item_highlight()
 
     int index = offset;
 
-    auto [tex, rect] = ts.tileset_atlas->create_sprite(
-                           ts.tile_width, ts.tile_height, std::nullopt, [&]( SDL_Surface * dstSurf,
-    const SDL_Rect * dstRect ) {
-        const auto col = SDL_MapRGBA(
-                             SDL_GetPixelFormatDetails( sdl_color_pixel_format ), nullptr, 0, 0, 127,
-                             highlight_alpha );
-        SDL_FillSurfaceRect( dstSurf, dstRect, col );
+    const auto sprite = ts.tileset_atlas->place_sprite( {
+        .width = ts.tile_width,
+        .height = ts.tile_height,
+        .blit = [&]( SDL_Surface * dstSurf, const SDL_Rect * dstRect )
+        {
+            const auto col = SDL_MapRGBA(
+                SDL_GetPixelFormatDetails( sdl_color_pixel_format ), nullptr, 0, 0, 127,
+                highlight_alpha );
+            SDL_FillSurfaceRect( dstSurf, dstRect, col );
+        },
     } );
 
     ts.tile_ids[ITEM_HIGHLIGHT].sprite.fg.add( std::vector<int>( {index} ), 1 );
-    ts.tile_lookup.emplace( tileset_lookup_key{
-        index,
-        TILESET_NO_MASK,
-        tileset_fx_type::none,
-        TILESET_NO_COLOR,
-        TILESET_NO_WARP,
-        point_zero
-    }, tileset::tile_lookup_entry{ texture( tex, rect ), point_zero } );
+    placed_sprites.push_back( { .index = index, .sprite = sprite } );
 #else
     const Uint8 highlight_alpha = 127;
 

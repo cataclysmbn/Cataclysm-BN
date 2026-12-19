@@ -6,9 +6,11 @@
 #include <cstdint>
 #include <iostream>
 #include <map>
+#include <memory>
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <unordered_set>
 #include <unordered_map>
@@ -45,6 +47,8 @@ class JsonDeserializer;
 class JsonObject;
 class JsonSerializer;
 class JsonValue;
+struct json_dom_doc;
+struct yyjson_val;
 
 class JsonError : public std::runtime_error
 {
@@ -89,11 +93,18 @@ struct number_sci_notation {
     bool negative = false;
 };
 
+/// Name and JsonIn position of a JSON object member value. The name is a view of the key in the parsed document.
+struct json_member_position {
+    std::string_view name;
+    int offset = 0;
+    mutable bool visited = false;
+};
+
 /* JsonIn
  * ======
  *
- * The JsonIn class provides a wrapper around a std::istream,
- * with methods for reading JSON data directly from the stream.
+ * The JsonIn class reads JSON text parsed with yyjson (utils/json_dom.h),
+ * with methods for reading the JSON data in text order, like from a stream.
  *
  * JsonObject and JsonArray provide higher-level wrappers,
  * and are a little easier to use in most cases,
@@ -115,7 +126,7 @@ struct number_sci_notation {
  *
  * If the JSON structure is not as expected,
  * verbose error messages are provided, indicating the problem,
- * and the exact line number and byte offset within the istream.
+ * and the exact line and column in the text.
  *
  *
  * Single-Pass Loading
@@ -168,35 +179,47 @@ struct number_sci_notation {
  *
  * If an if;else if;... is missing the "else", it /will/ cause bugs,
  * so preindexing as a JsonObject is safer, as well as tidier.
+ *
+ * Positions
+ * ---------
+ *
+ * A position names a value by its index `i` in the document: 4*i is right after the token
+ * before the value, 4*i+1 is at the value, 4*i+2 is right after the opening bracket of an empty
+ * array or object `i`, 4*i+3 is at the closing bracket of array or object `i`, and 4*(value count)
+ * is the end. Each one stands for the byte offset in the text where a reader of the text would
+ * be at that point, which errors, line numbers and substr() use.
  */
 class JsonIn
 {
     private:
-        /// Where an already skipped object or array ends.
-        struct skipped_value {
-            int end = 0;
-            bool ate_separator = false;
-        };
-
-        std::istream *stream;
+        std::shared_ptr<const json_dom_doc> doc;
         shared_ptr_fast<std::string> path;
         bool ate_separator = false;
-        /// Objects and arrays skipped so far, keyed by start offset. Indexing a nested JsonObject
-        /// skips values its parent already skipped, so this avoids rescanning them.
-        std::unordered_map<int, skipped_value> skipped_values;
+        /// The position, see above.
+        int pos = 0;
+        /// The eof and fail bits that a stream at the same place would have.
+        bool eof = false;
+        bool fail = false;
 
-        void skip_separator();
-        void skip_pair_separator();
-        void end_value();
+        /// The value at the position after whitespace, or nullptr.
+        auto value_here() -> const yyjson_val *; // *NOPAD*
+        /// Moves past value `idx` and the comma after it.
+        auto advance_past( uint32_t idx ) -> void;
+        [[noreturn]] auto error_at_byte( const std::string &message, int byte ) -> void;
+        /// Moves past the whitespace before a value, or before the closing bracket of an empty
+        /// array or object.
+        auto eat_whitespace() -> void;
+        /// Reads an object and returns its members in document order.
+        auto get_members() -> std::vector<json_member_position>;
+        friend class JsonObject;
 
     public:
-        JsonIn( std::istream &s ) : stream( &s ) {}
-        JsonIn( std::istream &s, const std::string &path )
-            : stream( &s ), path( make_shared_fast<std::string>( path ) ) {}
-        JsonIn( std::istream &s, const json_source_location &loc )
-            : stream( &s ), path( loc.path ) {
-            seek( loc.offset );
-        }
+        /// Reads the whole stream.
+        JsonIn( std::istream &s );
+        JsonIn( std::istream &s, const std::string &path );
+        JsonIn( std::shared_ptr<const json_dom_doc> doc, const std::string &path );
+        JsonIn( std::shared_ptr<const json_dom_doc> doc, const json_source_location &loc );
+
         JsonIn( const JsonIn & ) = delete;
         JsonIn &operator=( const JsonIn & ) = delete;
 
@@ -211,24 +234,13 @@ class JsonIn
             ate_separator = s;
         }
 
-        int tell(); // get current stream position
-        void seek( int pos ); // seek to specified stream position
+        auto tell() -> int; // get current position, see Positions above
+        void seek( int pos ); // seek to specified position
         char peek(); // what's the next char gonna be?
-        bool good(); // whether stream is ok
-
-        // advance seek head to the next non-whitespace character
-        void eat_whitespace();
-        // or rewind to the previous one
-        void uneat_whitespace();
+        auto good() -> bool; // whether reader is ok
 
         // quick skipping for when values don't have to be parsed
-        void skip_member();
-        void skip_string();
         void skip_value();
-        void skip_object();
-        void skip_array();
-        void skip_true();
-        void skip_false();
         void skip_null();
         void skip_number();
 
@@ -367,8 +379,11 @@ class JsonIn
                 try {
                     val = io::string_to_enum<T>( s );
                 } catch( const io::InvalidEnumString &err ) {
-                    int curr_pos = tell();
-                    return error_or_false( throw_on_error, err.what(), s_pos - curr_pos );
+                    if( throw_on_error ) {
+                        seek( s_pos );
+                        error( err.what() );
+                    }
+                    return false;
                 }
                 return true;
             }
@@ -602,11 +617,10 @@ class JsonIn
         // the starting quotation mark.
         [[noreturn]] void string_error( const std::string &message, int offset );
 
-        // If throw_, then call error( message, offset ), otherwise return
-        // false
-        bool error_or_false( bool throw_, const std::string &message, int offset = 0 );
-        void rewind( int max_lines = -1, int max_chars = -1 );
-        std::string substr( size_t pos, size_t len = std::string::npos );
+        // If throw_, then call error( message ), otherwise return false
+        auto error_or_false( bool throw_, const std::string &message ) -> bool;
+        /// The text from position `from` to position `to` (see Positions above).
+        auto substr( int from, int to ) -> std::string;
     private:
         // This should be used to get any and all numerical data types.
         number_sci_notation get_any_number();
@@ -867,8 +881,8 @@ class JsonOut
  *
  * The JsonObject class provides easy access to incoming JSON object data.
  *
- * JsonObject maps member names to the byte offset of the paired value,
- * given an underlying JsonIn stream.
+ * JsonObject maps member names to the position of the paired value
+ * (see Positions in JsonIn), given an underlying JsonIn stream.
  *
  * It provides data by seeking the stream to the relevant position,
  * and calling the correct JsonIn method to read the value from the stream.
@@ -936,12 +950,6 @@ class JsonOut
  * the JsonObject is destroyed.  Calling str() also suppresses it (on the basis
  * that you may be intending to re-parse that string later).
  */
-/// Name and stream offset of a JSON object member value.
-struct json_member_position {
-    std::string name;
-    int offset = 0;
-};
-
 class JsonObject
 {
     private:
@@ -950,12 +958,9 @@ class JsonObject
         int start;
         int end_;
         bool final_separator = false;
-        /// Parallel to `positions`.
-        mutable std::vector<bool> visited_members;
         mutable bool report_unvisited_members = true;
         mutable bool reported_unvisited_members = false;
         void mark_visited( const std::string &name ) const;
-        void mark_visited_at( size_t index ) const;
         void report_unvisited() const;
         auto find_member( const std::string &name ) const ->
         std::vector<json_member_position>::const_iterator;
@@ -1094,8 +1099,8 @@ class JsonObject
  *
  * The JsonArray class provides easy access to incoming JSON array data.
  *
- * JsonArray stores only the byte offset of each element in the JsonIn stream,
- * and iterates or accesses according to these offsets.
+ * JsonArray stores only the position of each element in the JsonIn stream
+ * (see Positions in JsonIn), and iterates or accesses according to these positions.
  *
  * It provides data by seeking the stream to the relevant position,
  * and calling the correct JsonIn method to read the value from the stream.
@@ -1397,10 +1402,10 @@ for( const JsonMember &member : some_json_object )
 class JsonMember : public JsonValue
 {
     private:
-        const std::string &name_;
+        std::string name_;
 
     public:
-        JsonMember( const std::string &name, const JsonValue &value ) : JsonValue( value ),
+        JsonMember( const std::string_view name, const JsonValue &value ) : JsonValue( value ),
             name_( name ) { }
 
         const std::string &name() const {
@@ -1431,7 +1436,7 @@ class JsonObject::const_iterator
             return *this;
         }
         JsonMember operator*() const {
-            object_.mark_visited_at( static_cast<size_t>( iter_ - object_.positions.begin() ) );
+            iter_->visited = true;
             return JsonMember( iter_->name, JsonValue( *object_.jsin, iter_->offset ) );
         }
 

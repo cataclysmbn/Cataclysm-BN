@@ -23,6 +23,7 @@
 
 #include <array>
 #include <climits>
+#include <compare>
 #include <iosfwd>
 #include <map>
 #include <memory>
@@ -392,7 +393,11 @@ struct book_recipe {
         return hidden;
     }
 
-    LUA_TYPE_OPS( book_recipe, recipe );
+    auto operator==( const book_recipe &rhs ) const -> bool {
+        return recipe == rhs.recipe;
+    }
+    /// Order by recipe id, to show the recipes of a book in the same order in every run.
+    auto operator<=>( const book_recipe &rhs ) const -> std::strong_ordering; // *NOPAD*
 };
 
 struct islot_book {

@@ -16,6 +16,17 @@
 
 namespace item_factory_test {
 
+/// Two mapgen workers can both construct an artifact before either one registers it.
+/// Request both IDs first to exercise that interleaving without relying on thread timing.
+TEST_CASE("artifact_ids_are_unique_before_registration", "[item_factory]") {
+    auto factory = Item_factory{};
+    const auto first = factory.create_artifact_id();
+    const auto second = factory.create_artifact_id();
+    CHECK(first != second);
+    factory.reset();
+    CHECK(factory.create_artifact_id() == first);
+}
+
 TEST_CASE("load_tool_use_action", "[item_factory]") {
     std::ifstream file(TEST_ITEM_JSON_FILENAME, std::ios::binary);
     JsonIn jsin(file);
