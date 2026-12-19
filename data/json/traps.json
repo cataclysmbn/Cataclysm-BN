@@ -377,6 +377,11 @@
     "action": "landmine",
     "remove_on_trigger": true,
     "drops": [ "landmine" ],
+    "explosion": {
+      "damage": 40,
+      "radius": 3,
+      "fragment": { "impact": { "damage_type": "bullet", "amount": 80, "armor_multiplier": 3 }, "range": 6 }
+    },
     "vehicle_data": {
       "do_explosion": true,
       "damage": 1000,
@@ -400,6 +405,11 @@
     "action": "landmine",
     "remove_on_trigger": true,
     "drops": [ "landmine" ],
+    "explosion": {
+      "damage": 40,
+      "radius": 3,
+      "fragment": { "impact": { "damage_type": "bullet", "amount": 80, "armor_multiplier": 3 }, "range": 6 }
+    },
     "vehicle_data": {
       "do_explosion": true,
       "damage": 1000,
@@ -535,6 +545,11 @@
     "action": "boobytrap",
     "remove_on_trigger": true,
     "drops": [ "boobytrap" ],
+    "explosion": {
+      "damage": 40,
+      "radius": 3,
+      "fragment": { "impact": { "damage_type": "bullet", "amount": 80, "armor_multiplier": 3 }, "range": 6 }
+    },
     "vehicle_data": {
       "do_explosion": true,
       "damage": 1000,
