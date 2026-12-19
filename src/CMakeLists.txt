@@ -11,6 +11,11 @@ if (WIN32)
             OBJECT_DEPENDS "${RSRC_RC_DEP}")
 endif ()
 
+if (DEFINED ENV{GITHUB_RUN_ID})
+    set_property(SOURCE "${CMAKE_SOURCE_DIR}/src/crash.cpp" APPEND PROPERTY COMPILE_DEFINITIONS
+        "CATA_CI_BUILD=\"$ENV{GITHUB_RUN_ID}-$ENV{GITHUB_RUN_ATTEMPT}\"")
+endif ()
+
 file(GLOB_RECURSE CATACLYSM_BN_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
 list(FILTER CATACLYSM_BN_SOURCES EXCLUDE REGEX "/src/(lua|sol|third-party)/")
 
@@ -23,6 +28,9 @@ if (MSVC)
     set(CATALUA_BINDINGS_COMPILE_OPTIONS /Od /Ob0)
 else ()
     set(CATALUA_BINDINGS_COMPILE_OPTIONS -O0 -g0)
+    if (BACKTRACE AND DEFINED ENV{GITHUB_RUN_ID})
+        set(CATALUA_BINDINGS_COMPILE_OPTIONS -O0 -g1)
+    endif ()
 endif ()
 foreach (catalua_src IN LISTS CATALUA_BINDINGS_SOURCES)
     set_source_files_properties(${catalua_src} PROPERTIES
@@ -105,6 +113,9 @@ function(setup_common_target_properties target_name)
     endif ()
 
     # Backtrace support
+    if (BACKTRACE AND CMAKE_DL_LIBS)
+        target_link_libraries(${target_name} PUBLIC ${CMAKE_DL_LIBS})
+    endif ()
     if (LIBBACKTRACE)
         target_link_libraries(${target_name} PUBLIC backtrace)
     endif ()

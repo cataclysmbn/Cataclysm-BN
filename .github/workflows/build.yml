@@ -505,6 +505,9 @@ jobs:
           dist="cataclysmbn-${{ inputs.version-label }}"
           mkdir -p lang/mo
           cmake --install build --prefix "$dist"
+          for exe in "$dist"/cataclysm-bn{,-tiles}; do
+            if [ -f "$exe" ]; then bash build-scripts/portable/symbols.sh linux "$exe" out/symbols; fi
+          done
           if [ -n "${{ matrix.curses-artifact }}" ]; then
             # Make the curses package from the same install.
             curses="curses/$dist"
@@ -562,7 +565,9 @@ jobs:
           }
           if ("${{ inputs.mode }}" -eq "ci") {
             $release = "OFF"
-            $fastLink = "ON"
+            if ("${{ inputs.upload-artifacts && matrix.upload-artifact }}" -ne "true") {
+              $fastLink = "ON"
+            }
           }
           if ("${{ inputs.run-tests }}" -eq "true") {
             $tests = "True"
@@ -670,7 +675,7 @@ jobs:
         uses: lukka/run-cmake@5d55ea7949e25f69f0ecb516d8d572297e03a956 # v10
         with:
           configurePreset: ${{ matrix.preset }}
-          configurePresetAdditionalArgs: ${{ format('["-DCATA_FORMAT_TARGETS=OFF"{0}{1}{2}]', inputs.run-tests && ', "-DTESTS=ON"' || '', matrix.curses && ', "-DCURSES=ON"' || '', matrix.arch && format(', "-DCMAKE_OSX_ARCHITECTURES={0}"', matrix.arch) || '') }}
+          configurePresetAdditionalArgs: ${{ format('["-DCATA_FORMAT_TARGETS=OFF", "-DCATA_OSX_SPLIT_SYMBOLS={3}"{0}{1}{2}]', inputs.run-tests && ', "-DTESTS=ON"' || '', matrix.curses && ', "-DCURSES=ON"' || '', matrix.arch && format(', "-DCMAKE_OSX_ARCHITECTURES={0}"', matrix.arch) || '', inputs.package-artifacts && 'ON' || 'OFF') }}
           buildPreset: ${{ matrix.preset }}
           # A tiles preset with "curses": true also builds the curses binary. The DMG holds only the tiles app.
           buildPresetAdditionalArgs: ${{ matrix.curses && '["--target", "dmgdist", "cataclysm-bn"]' || '[]' }}
@@ -685,6 +690,7 @@ jobs:
           cp -R Cataclysm.app curses/
           bash build-scripts/remove-tiles-files.sh "$resources"
           cp build/src/cataclysm-bn "$resources/cataclysm-bn"
+          bash build-scripts/portable/symbols.sh macos "$resources/cataclysm-bn" out/symbols
           dmgbuild -s build-data/osx/dmgsettings.py -D app=curses/Cataclysm.app "Cataclysm BN" cbn-${{ matrix.curses-artifact }}-${{ inputs.version-label }}.dmg
 
       - name: Create distribution package with soundpacks (macOS)
@@ -870,6 +876,10 @@ jobs:
 
           build_android_artifact
           move_android_artifact ""
+          if [ "${{ matrix.android }}" = arm64 ] && [ "${{ inputs.upload-to-release || (inputs.upload-artifacts && matrix.upload-artifact) }}" = true ]; then
+            bash ../build-scripts/portable/symbols.sh android "$artifact" ../out/symbols \
+              "app/build/outputs/native-debug-symbols/${VARIANT_LOWER}Release/native-debug-symbols.zip"
+          fi
 
       - name: Verify ccache compatibility (android)
         if: runner.os == 'Linux' && matrix.android != '' && matrix.android != 'none'
@@ -935,6 +945,14 @@ jobs:
           path: ${{ runner.os == 'Windows' && format('cataclysmbn-{0}/', inputs.version-label) || format('cbn-{0}-{1}.{2}', matrix.artifact, inputs.version-label, matrix.ext) }}
           if-no-files-found: error
 
+      - name: Upload debug symbols
+        if: inputs.upload-artifacts && matrix.upload-artifact == true && matrix.android != 'bundle'
+        uses: actions/upload-artifact@v6
+        with:
+          name: symbols-${{ matrix.artifact }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.os == 'Windows' && 'out/build/windows-tiles-sounds-x64-msvc/src/cataclysm-bn-tiles.pdb' || 'out/symbols/' }}
+          if-no-files-found: error
+
       - name: Upload to release
         if: inputs.upload-to-release
         run: |
@@ -962,6 +980,15 @@ jobs:
               done
             done
           }
+          if [ "${{ runner.os }}" != Windows ] && [ "${{ matrix.android }}" != bundle ]; then
+            archive="cbn-${{ matrix.artifact }}-${{ inputs.version-label }}-symbols.zip"
+            if [ "${{ matrix.android }}" = arm64 ]; then
+              cp out/symbols/native-debug-symbols.zip "$archive"
+            else
+              (cd out/symbols && zip -qr "../../$archive" .)
+            fi
+            gh release upload "$release" --clobber "$archive"
+          fi
           upload ${{ matrix.artifact }} ${{ join(matrix.aliases, ' ') }}
           if [ -n "${{ matrix.curses-artifact }}" ]; then
             upload ${{ matrix.curses-artifact }} ${{ join(matrix.curses-aliases, ' ') }}

@@ -322,6 +322,7 @@ fun BaseExtension.configureCommonAndroid() {
 
     buildTypes {
         getByName("release") {
+            ndk { debugSymbolLevel = "FULL" }
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
             if (signingConfigs.names.contains("release")) {
@@ -330,7 +331,7 @@ fun BaseExtension.configureCommonAndroid() {
             externalNativeBuild {
                 cmake {
                     cFlags("-DNDEBUG", "-DRELEASE", "-Os")
-                    cppFlags("-DNDEBUG", "-DRELEASE", "-Os")
+                    cppFlags("-DNDEBUG", "-DRELEASE", "-Os", "-gline-tables-only")
                 }
             }
         }

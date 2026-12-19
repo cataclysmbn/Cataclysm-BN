@@ -3,7 +3,7 @@
 /**
  * @module
  * Download and launch a PR's latest tiles build in an isolated temporary directory.
- * Requires authenticated gh, plus tar (Linux), hdiutil/ditto (macOS), or adb (Android).
+ * Requires authenticated gh, plus tar (Linux and macOS), or adb (Android).
  */
 import { Command } from "@cliffy/command"
 import { exists, walk } from "@std/fs"
@@ -58,9 +58,9 @@ export const platformFor = (os: string): Platform => {
 export const artifactName = (pr: number, platform: Platform): string => {
   const builds = {
     linux: "linux-tiles-x64",
-    windows: "windows-tiles-x64-msvc",
+    windows: "windows-tiles-x64-mingw",
     macos: "osx-tiles-arm",
-    android: "android-x64",
+    android: "android-arm64",
   }
   return `${builds[platform]}-pr-${pr}`
 }
@@ -118,7 +118,7 @@ export const selectArtifact = (artifacts: Artifact[], pull: Pull, name: string):
   ).toSorted((a, b) => b.id - a.id)
   if (!matching.length) {
     throw new Error(
-      `No unexpired ${name} artifact for ${pull.headRefOid}. Check the PR's matrix build; it may be pending, skipped, failed, or expired.`,
+      `No unexpired ${name} artifact for ${pull.headRefOid}. Check the PR's CI run; it may be pending, skipped, failed, or expired.`,
     )
   }
   return matching[0]
@@ -195,7 +195,7 @@ export const playtest = async (
         "--dir",
         staging,
       ])
-      if (platform === "linux") {
+      if (platform === "linux" || platform === "macos") {
         const archive = await findOne(staging, (name) => name.endsWith(".tar.gz"))
         validateArchivePaths(await execute("tar", ["-tzf", archive]))
         await execute("tar", [
@@ -207,21 +207,6 @@ export const playtest = async (
           "--no-same-owner",
           "--no-same-permissions",
         ])
-      } else if (platform === "macos") {
-        const dmg = await findOne(staging, (name) => name.endsWith(".dmg"))
-        const mount = join(staging, "mount")
-        await Deno.mkdir(mount)
-        await execute("hdiutil", ["attach", dmg, "-nobrowse", "-readonly", "-mountpoint", mount])
-        try {
-          const apps = []
-          for await (const entry of Deno.readDir(mount)) {
-            if (entry.isDirectory && entry.name.endsWith(".app")) apps.push(entry.name)
-          }
-          if (apps.length !== 1) throw new Error("Expected one app in the disk image")
-          await execute("ditto", [join(mount, apps[0]), join(staging, apps[0])])
-        } finally {
-          await execute("hdiutil", ["detach", mount])
-        }
       }
       await Deno.rename(staging, cached)
       staging = cached
@@ -245,6 +230,7 @@ export const playtest = async (
     for await (const entry of Deno.readDir(staging)) {
       if (entry.isDirectory && entry.name.endsWith(".app")) apps.push(join(staging, entry.name))
     }
+    if (apps.length !== 1) throw new Error("Expected one app in the archive")
     await execute("open", ["-W", "-a", apps[0]], undefined, true)
   } else {
     const binary = await findOne(
