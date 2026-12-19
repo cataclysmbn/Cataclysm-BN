@@ -87,8 +87,8 @@
     "flags": [ "NO_EXPLOSION_VFX" ],
     "effect": "target_attack",
     "effect_str": "evil",
-    "min_duration": 180000,
-    "max_duration": 180000
+    "min_duration": "30 minutes",
+    "max_duration": "30 minutes"
   },
   {
     "type": "enchantment",
@@ -104,7 +104,7 @@
     "flags": [ "NO_EXPLOSION_VFX" ],
     "effect": "target_attack",
     "effect_str": "attention",
-    "min_duration": 180000,
-    "max_duration": 180000
+    "min_duration": "30 minutes",
+    "max_duration": "30 minutes"
   }
 ]

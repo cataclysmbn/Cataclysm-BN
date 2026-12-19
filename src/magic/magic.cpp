@@ -22,6 +22,7 @@
 #include "inventory.h"
 #include "item.h"
 #include "json.h"
+#include "magic/magic_time_reader.h"
 #include "map/field.h"
 #include "map/map.h"
 #include "math/line.h"
@@ -355,9 +356,9 @@ void spell_type::load(const JsonObject& jo, const std::string&) {
     optional(jo, was_loaded, "dot_increment", dot_increment, 0.0f);
     optional(jo, was_loaded, "max_dot", max_dot, 0);
 
-    optional(jo, was_loaded, "min_duration", min_duration, 0);
-    optional(jo, was_loaded, "duration_increment", duration_increment, 0.0f);
-    optional(jo, was_loaded, "max_duration", max_duration, 0);
+    optional(jo, was_loaded, "min_duration", min_duration, magic_time_reader(), 0);
+    optional(jo, was_loaded, "duration_increment", duration_increment, magic_time_reader(), 0);
+    optional(jo, was_loaded, "max_duration", max_duration, magic_time_reader(), 0);
 
     optional(jo, was_loaded, "min_pierce", min_pierce, 0);
     optional(jo, was_loaded, "pierce_increment", pierce_increment, 0.0f);
