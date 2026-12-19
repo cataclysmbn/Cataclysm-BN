@@ -14,6 +14,7 @@ eligible, invalid weather type `"none"` will be used.
 | id                   | (_mandatory_) Unique ID. Must be one continuous word, use underscores if necessary.                                                          |
 | name                 | (_mandatory_) In-game name displayed.                                                                                                        |
 | glyph                | (_mandatory_) Glyph used on overmap.                                                                                                         |
+| sun_sym              | (_optional_) Glyph of the sun seen through this weather in the sundial panel. Defaults to `☼`.                                               |
 | color                | (_optional_) Color of in-game name.                                                                                                          |
 | map_color            | (_optional_) Color of overmap glyph.                                                                                                         |
 | ranged_penalty       | (_mandatory_) Penalty to ranged attacks.                                                                                                     |

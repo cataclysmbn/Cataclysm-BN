@@ -3058,7 +3058,7 @@
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "COOK", "level": 1 } ],
     "components": [
       [ [ "meat_nofish_raw", 1, "LIST" ] ],
-      [ [ "sausage_casings", 1 ], [ "stomach", 1 ] ],
+      [ [ "sausage_casings", 1 ], [ "sausage_casings_plastic", 1 ], [ "stomach", 1 ] ],
       [
         [ "salt_water", 2 ],
         [ "saline", 4 ],
@@ -3087,7 +3087,7 @@
     "qualities": [ { "id": "CUT", "level": 1 }, { "id": "COOK", "level": 1 } ],
     "components": [
       [ [ "meat_nofish_raw", 2, "LIST" ] ],
-      [ [ "sausage_casings", 2 ], [ "stomach", 2 ], [ "stomach_large", 1 ] ],
+      [ [ "sausage_casings", 2 ], [ "sausage_casings_plastic", 2 ], [ "stomach", 2 ], [ "stomach_large", 1 ] ],
       [
         [ "salt_water", 4 ],
         [ "saline", 8 ],
