@@ -56,6 +56,7 @@
 #include "overmap/overmap.h"
 #include "player.h"
 #include "player_activity.h"
+#include "relic.h"
 #include "recipe.h"
 #include "ret_val.h"
 #include "rng.h"
@@ -1622,8 +1623,8 @@ bool avatar::invoke_item( item *used, const tripoint_bub_ms &pt )
 {
     std::map<std::string, use_function> use_methods;
     use_methods.insert( used->type->use_methods.begin(), used->type->use_methods.end() );
-    const auto flag_injected = used->get_flag_injected_use_methods();
-    use_methods.insert( flag_injected.begin(), flag_injected.end() );
+    const auto injected = used->get_injected_use_methods();
+    use_methods.insert( injected.begin(), injected.end() );
     if( use_methods.empty() ) {
         return false;
     } else if( use_methods.size() == 1 ) {

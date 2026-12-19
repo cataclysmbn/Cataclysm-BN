@@ -67,6 +67,7 @@
 #include "pldata.h"
 #include "math/point.h"
 #include "popup.h"
+#include "relicgen.h"
 #include "craft/recipe_dictionary.h"
 #include "rng.h"
 #include "sounds.h"
@@ -1750,7 +1751,7 @@ void debug()
                 artifact_natural_property prop = static_cast<artifact_natural_property>( rng( ARTPROP_NULL + 1,
                                                  ARTPROP_MAX - 1 ) );
                 m.create_anomaly( *center, prop );
-                m.spawn_natural_artifact( *center, prop );
+                m.spawn_artifact( *center, relicgen::relicgen_from_natural( prop ) );
             }
             break;
 

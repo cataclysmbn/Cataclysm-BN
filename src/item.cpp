@@ -9066,10 +9066,11 @@ void item::gun_cycle_mode()
 
 bool item::has_use() const
 {
-    return type->has_use() || !get_flag_injected_use_methods().empty();
+    // Fast path
+    return type->has_use() || !get_injected_use_methods().empty();
 }
 
-auto item::get_flag_injected_use_methods() const -> std::map<std::string, use_function>
+auto item::get_injected_use_methods() const -> std::map<std::string, use_function>
 {
     auto result = std::map<std::string, use_function> {};
     auto candidate_flags = item_tags;
@@ -9095,6 +9096,10 @@ auto item::get_flag_injected_use_methods() const -> std::map<std::string, use_fu
             continue;
         }
         result[f->use_method()] = item_controller->usage_from_string( f->use_method() );
+    }
+    if( ( relic_data && !relic_data->get_spells().empty() ) ||
+        ( type->relic_data && !type->relic_data->get_spells().empty() ) ) {
+        result["RELIC"] = item_controller->usage_from_string( "RELIC" );
     }
     return result;
 }
