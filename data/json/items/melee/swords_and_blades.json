@@ -1215,7 +1215,7 @@
         "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "cut", "amount": 0.1 } ] } }
       },
       {
-        "id": "THRUST",
+        "id": "THRUST_REACH",
         "relative": { "to_hit": -1 },
         "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "stab", "amount": 0.1 } ] } }
       }
