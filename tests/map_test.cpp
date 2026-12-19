@@ -1069,6 +1069,46 @@ TEST_CASE("gas_disperses_faster_only_outdoors", "[map][field]") {
     CHECK(here.get_field_age(indoor, fd_hot_air2) < 1_minutes);
 }
 
+/// The list of light sources and the list of field emitters in a submap must not affect each other.
+/// They once shared a cache, so the list that was built first replaced the other one: a heater gave
+/// no heat after the lighting ran. Puts a running heater, which is too dim for the light list, and
+/// a bright lamp in a submap. Builds the two lists in each order and expects one tile in each.
+/// Then turns the heater off and expects it to leave the field emitter list.
+TEST_CASE("light_and_field_emitter_lists_are_independent", "[map][field]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+
+    auto& here = get_map();
+    const auto heater = tripoint_bub_ms(62, 62, 0);
+    const auto lamp = tripoint_bub_ms(66, 66, 0);
+    here.furn_set(heater, furn_id("f_space_heater_large_on"));
+    here.furn_set(lamp, furn_id("f_olight_nogrid"));
+
+    auto heater_local = point_sm_ms{};
+    auto lamp_local = point_sm_ms{};
+    const auto* sm = here.get_submap_at(heater, heater_local);
+    REQUIRE(sm != nullptr);
+    REQUIRE(here.get_submap_at(lamp, lamp_local) == sm);
+
+    const auto check_lights = [&]() {
+        CHECK(sm->static_emitter_tiles() == std::vector{lamp_local});
+    };
+    const auto check_fields = [&]() {
+        CHECK(sm->field_emitter_tiles() == std::vector{heater_local});
+    };
+    SECTION("light list first") {
+        check_lights();
+        check_fields();
+    }
+    SECTION("field emitter list first") {
+        check_fields();
+        check_lights();
+    }
+
+    here.furn_set(heater, furn_id("f_space_heater_large_off"));
+    CHECK(sm->field_emitter_tiles().empty());
+}
+
 TEST_CASE("auto_stair_travel_finds_remembered_stairs", "[map][stair][autotravel]") {
     clear_all_state();
     const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
