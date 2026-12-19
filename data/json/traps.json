@@ -546,9 +546,9 @@
     "remove_on_trigger": true,
     "drops": [ "boobytrap" ],
     "explosion": {
-      "damage": 40,
-      "radius": 3,
-      "fragment": { "impact": { "damage_type": "bullet", "amount": 80, "armor_multiplier": 3 }, "range": 6 }
+      "damage": 70,
+      "radius": 2,
+      "fragment": { "impact": { "damage_type": "bullet", "amount": 60, "armor_multiplier": 1.8 }, "range": 7 }
     },
     "vehicle_data": {
       "do_explosion": true,
