@@ -97,11 +97,13 @@ private:
 
 public:
     weather_type_id id;
-    translation name;                       // UI name of weather type.
-    nc_color color = c_magenta;             // UI color of weather type.
-    nc_color map_color = c_magenta;         // Map color of weather type.
-    uint32_t symbol = PERCENT_SIGN_UNICODE; // Map glyph of weather type.
-    int ranged_penalty = 0;                 // Penalty to ranged attacks.
+    translation name;                                      // UI name of weather type.
+    nc_color color = c_magenta;                            // UI color of weather type.
+    nc_color map_color = c_magenta;                        // Map color of weather type.
+    uint32_t symbol = PERCENT_SIGN_UNICODE;                // Map glyph of weather type.
+    static constexpr uint32_t default_sun_symbol = 0x263C; // WHITE SUN WITH RAYS
+    uint32_t sun_symbol = default_sun_symbol; // Glyph of the sun seen through this weather.
+    int ranged_penalty = 0;                   // Penalty to ranged attacks.
     float sight_penalty = 1.0f; // Penalty to per-square visibility, applied in transparency map.
     int light_modifier = 0;     // Modification to ambient light.
     int sound_attn = 0;         // Sound attenuation of a given weather type.
@@ -124,6 +126,7 @@ public:
     void check() const;
 
     auto get_symbol() const -> std::string { return utf32_to_utf8(symbol); }
+    auto get_sun_symbol() const -> std::string { return utf32_to_utf8(sun_symbol); }
 };
 namespace weather_types {
 /** Get all currently loaded weather types */

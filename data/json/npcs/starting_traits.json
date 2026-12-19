@@ -61,6 +61,7 @@
       { "trait": "SAVANT", "prob": 10 },
       { "trait": "SCHIZOPHRENIC", "prob": 1 },
       { "trait": "ANTIWHEAT", "prob": 5 },
+      { "trait": "ANTINUT", "prob": 10 },
       { "trait": "WOOLALLERGY", "prob": 5 }
     ]
   },

@@ -82,7 +82,7 @@ struct construction {
         // Custom constructibility check
         std::function<bool( const tripoint_bub_ms & )> pre_special;
         // Custom after-effects
-        std::function<void( const tripoint_bub_ms & )> post_special;
+        std::function<bool( const tripoint_bub_ms & )> post_special;
         // Custom error message display
         std::function<void( const tripoint_bub_ms & )> explain_failure;
 

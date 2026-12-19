@@ -114,6 +114,8 @@ void weather_type::load(const JsonObject& jo, const std::string&) {
     optional(jo, was_loaded, "color", color);
     optional(jo, was_loaded, "map_color", map_color);
     mandatory(jo, was_loaded, "glyph", symbol, unicode_codepoint_from_symbol_reader);
+    optional(jo, was_loaded, "sun_sym", sun_symbol, unicode_codepoint_from_symbol_reader,
+             default_sun_symbol);
 
     mandatory(jo, was_loaded, "ranged_penalty", ranged_penalty);
     mandatory(jo, was_loaded, "sight_penalty", sight_penalty);

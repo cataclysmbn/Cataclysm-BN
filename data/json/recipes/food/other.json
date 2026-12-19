@@ -1333,7 +1333,7 @@
     "autolearn": true,
     "batch_time_factors": [ 50, 3 ],
     "tools": [ [ [ "food_processor", 20 ] ] ],
-    "components": [ [ [ "chitin_piece", 1 ], [ "acidchitin_piece", 1 ] ] ]
+    "components": [ [ [ "chitin_piece", 1 ], [ "acidchitin_piece", 1 ], [ "assorted_bugs", 10 ] ] ]
   },
   {
     "result": "chilly-p",
