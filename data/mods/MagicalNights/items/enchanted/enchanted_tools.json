@@ -1,42 +1,6 @@
 [
   {
     "type": "GENERIC",
-    "id": "crowbar_plus_one",
-    "copy-from": "crowbar",
-    "name": { "str": "crowbar +1", "str_pl": "crowbars +1" },
-    "proportional": { "price": 6, "price_postapoc": 6, "weight": 0.9, "bashing": 1.1, "cutting": 1.1 },
-    "relative": { "to_hit": 1 },
-    "extend": { "qualities": [ [ "PRY", 4 ] ] }
-  },
-  {
-    "type": "GENERIC",
-    "id": "crowbar_plus_two",
-    "copy-from": "crowbar",
-    "name": { "str": "crowbar +2", "str_pl": "crowbars +2" },
-    "proportional": { "price": 9, "price_postapoc": 9, "weight": 0.8, "bashing": 1.2, "cutting": 1.2 },
-    "relative": { "to_hit": 2 },
-    "extend": { "qualities": [ [ "PRY", 5 ] ] }
-  },
-  {
-    "type": "GENERIC",
-    "id": "knife_hunting_plus_one",
-    "copy-from": "knife_hunting",
-    "name": { "str": "hunting knife +1", "str_pl": "hunting knives +1" },
-    "proportional": { "price": 3, "price_postapoc": 3, "weight": 0.9, "bashing": 1.1, "cutting": 1.1 },
-    "relative": { "to_hit": 1 },
-    "extend": { "qualities": [ [ "BUTCHER", 33 ] ] }
-  },
-  {
-    "type": "GENERIC",
-    "id": "knife_hunting_plus_two",
-    "copy-from": "knife_hunting",
-    "name": { "str": "hunting knife +2", "str_pl": "hunting knives +2" },
-    "proportional": { "price": 6, "price_postapoc": 6, "weight": 0.8, "bashing": 1.2, "cutting": 1.2 },
-    "relative": { "to_hit": 2 },
-    "extend": { "qualities": [ [ "BUTCHER", 36 ] ] }
-  },
-  {
-    "type": "GENERIC",
     "id": "jack_plus_one",
     "copy-from": "jack",
     "name": { "str": "bottle jack +1", "str_pl": "bottle jacks +1" },
@@ -56,7 +20,19 @@
     "id": "scalpel_plus_one",
     "copy-from": "scalpel",
     "name": { "str": "scalpel +1", "str_pl": "scalpels +1" },
-    "proportional": { "price": 3, "price_postapoc": 3, "weight": 0.9, "bashing": 1.1, "cutting": 1.1 },
+    "proportional": { "price": 3, "price_postapoc": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ],
     "extend": { "qualities": [ [ "CUT_FINE", 4 ], [ "BUTCHER", 9 ] ] }
   },
   {
@@ -64,7 +40,19 @@
     "id": "scalpel_plus_two",
     "copy-from": "scalpel",
     "name": { "str": "scalpel +2", "str_pl": "scalpels +2" },
-    "proportional": { "price": 6, "price_postapoc": 6, "weight": 0.8, "bashing": 1.2, "cutting": 1.2 },
+    "proportional": { "price": 6, "price_postapoc": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ],
     "extend": { "qualities": [ [ "CUT_FINE", 5 ], [ "BUTCHER", 10 ] ] }
   },
   {
@@ -72,7 +60,19 @@
     "id": "knife_butcher_plus_one",
     "copy-from": "knife_butcher",
     "name": { "str": "butcher knife +1", "str_pl": "butcher knives +1" },
-    "proportional": { "price": 3, "price_postapoc": 3, "weight": 0.9, "bashing": 1.1, "cutting": 1.1 },
+    "proportional": { "price": 3, "price_postapoc": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ],
     "extend": { "qualities": [ [ "BUTCHER", 28 ] ] }
   },
   {
@@ -80,7 +80,19 @@
     "id": "knife_butcher_plus_two",
     "copy-from": "knife_butcher",
     "name": { "str": "butcher knife +2", "str_pl": "butcher knives +2" },
-    "proportional": { "price": 6, "price_postapoc": 6, "weight": 0.8, "bashing": 1.2, "cutting": 1.2 },
+    "proportional": { "price": 6, "price_postapoc": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ],
     "extend": { "qualities": [ [ "BUTCHER", 30 ] ] }
   },
   {
@@ -89,6 +101,7 @@
     "copy-from": "knife_meat_cleaver",
     "name": { "str": "meat cleaver +1", "str_pl": "meat cleavers +1" },
     "proportional": { "price": 3, "price_postapoc": 3, "weight": 0.9, "bashing": 1.1, "cutting": 1.1 },
+    "relative": { "to_hit": 1 },
     "extend": { "qualities": [ [ "BUTCHER", 28 ] ] }
   },
   {
@@ -97,6 +110,7 @@
     "copy-from": "knife_meat_cleaver",
     "name": { "str": "meat cleaver +2", "str_pl": "meat cleavers +2" },
     "proportional": { "price": 6, "price_postapoc": 6, "weight": 0.8, "bashing": 1.2, "cutting": 1.2 },
+    "relative": { "to_hit": 2 },
     "extend": { "qualities": [ [ "BUTCHER", 30 ] ] }
   },
   {
@@ -104,7 +118,19 @@
     "id": "knife_carving_plus_one",
     "copy-from": "knife_carving",
     "name": { "str": "carving knife +1", "str_pl": "carving knives +1" },
-    "proportional": { "price": 3, "price_postapoc": 3, "weight": 0.9, "bashing": 1.1, "cutting": 1.1 },
+    "proportional": { "price": 3, "price_postapoc": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ],
     "extend": { "qualities": [ [ "BUTCHER", 24 ] ] }
   },
   {
@@ -112,7 +138,19 @@
     "id": "knife_carving_plus_two",
     "copy-from": "knife_carving",
     "name": { "str": "carving knife +2", "str_pl": "carving knives +2" },
-    "proportional": { "price": 6, "price_postapoc": 6, "weight": 0.8, "bashing": 1.2, "cutting": 1.2 },
+    "proportional": { "price": 6, "price_postapoc": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ],
     "extend": { "qualities": [ [ "BUTCHER", 26 ] ] }
   },
   {

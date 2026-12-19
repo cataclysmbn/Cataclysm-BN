@@ -97,8 +97,10 @@
     "volume": "40 ml",
     "price": "15 USD",
     "price_postapoc": "50 cent",
-    "bashing": 1,
-    "cutting": 12,
+    "attacks": [
+      { "id": "CUT", "damage": { "values": [ { "damage_type": "cut", "amount": 12 } ] } },
+      { "id": "THRUST", "damage": { "values": [ { "damage_type": "stab", "amount": 12 } ] } }
+    ],
     "material": [ "steel", "plastic" ],
     "symbol": ";",
     "color": "light_gray",
@@ -116,9 +118,18 @@
     "volume": "500 ml",
     "price": "100 USD",
     "price_postapoc": "1250 cent",
-    "to_hit": 1,
-    "bashing": 2,
-    "cutting": 18,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "cut", "amount": 18 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "stab", "amount": 18 } ] }
+      }
+    ],
     "material": [ "steel", "plastic" ],
     "symbol": ";",
     "color": "dark_gray",
@@ -167,7 +178,10 @@
     "volume": "250 ml",
     "price": "40 USD",
     "price_postapoc": "750 cent",
-    "cutting": 16,
+    "attacks": [
+      { "id": "CUT", "damage": { "values": [ { "damage_type": "cut", "amount": 16 } ] } },
+      { "id": "THRUST", "damage": { "values": [ { "damage_type": "stab", "amount": 16 } ] } }
+    ],
     "material": [ "steel", "leather" ],
     "symbol": "/",
     "color": "dark_gray",
@@ -186,8 +200,16 @@
     "volume": "1 L",
     "price": "20 USD",
     "price_postapoc": "5 USD",
-    "bashing": 4,
-    "cutting": 15,
+    "attacks": [
+      {
+        "id": "CUT",
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "cut", "amount": 15 } ] }
+      },
+      {
+        "id": "THRUST",
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "stab", "amount": 15 } ] }
+      }
+    ],
     "material": [ "steel", "plastic" ],
     "symbol": ";",
     "color": "dark_gray",
@@ -206,9 +228,18 @@
     "volume": "750 ml",
     "price": "450 USD",
     "price_postapoc": "40 USD",
-    "to_hit": 1,
-    "bashing": 4,
-    "cutting": 22,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "cut", "amount": 22 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "stab", "amount": 22 } ] }
+      }
+    ],
     "material": [ "steel", "plastic", "ceramic" ],
     "symbol": "/",
     "color": "dark_gray",
@@ -234,8 +265,10 @@
     "volume": "60 ml",
     "price": "30 USD",
     "price_postapoc": "5 USD",
-    "to_hit": -2,
-    "cutting": 6,
+    "attacks": [
+      { "id": "CUT", "to_hit": -2, "damage": { "values": [ { "damage_type": "cut", "amount": 6 } ] } },
+      { "id": "THRUST", "to_hit": -2, "damage": { "values": [ { "damage_type": "stab", "amount": 6 } ] } }
+    ],
     "material": [ "steel", "plastic" ],
     "symbol": ";",
     "color": "red",
@@ -253,9 +286,18 @@
     "volume": "500 ml",
     "price": "110 USD",
     "price_postapoc": "1250 cent",
-    "to_hit": 1,
-    "bashing": 6,
-    "cutting": 14,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 6 }, { "damage_type": "cut", "amount": 14 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 6 }, { "damage_type": "stab", "amount": 14 } ] }
+      }
+    ],
     "material": [ "steel", "wood" ],
     "symbol": ";",
     "color": "dark_gray",
@@ -313,9 +355,18 @@
     "weight": "400 g",
     "volume": "750 ml",
     "price": "19590 cent",
-    "to_hit": 1,
-    "bashing": 2,
-    "cutting": 18,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "cut", "amount": 18 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "stab", "amount": 18 } ] }
+      }
+    ],
     "material": [ "iron" ],
     "symbol": ";",
     "color": "dark_gray",
@@ -431,6 +482,18 @@
     "to_hit": 1,
     "bashing": 1,
     "cutting": 14,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "cut", "amount": 14 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "stab", "amount": 14 } ] }
+      }
+    ],
     "material": "steel",
     "symbol": "/",
     "color": "dark_gray",
@@ -449,8 +512,19 @@
     "material": "aluminum",
     "qualities": [  ],
     "repairs_like": "kris",
-    "proportional": { "weight": 0.6, "bashing": 0.75, "cutting": 0.1 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 0.6 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "cut", "amount": 0.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "stab", "amount": 0.1 } ] } }
+      }
+    ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
@@ -851,9 +925,19 @@
     "volume": "500 ml",
     "price": "180 USD",
     "price_postapoc": "15 USD",
-    "to_hit": 2,
-    "bashing": 1,
-    "cutting": 16,
+    "//": "Allowed to be a regular cut-and-thrust weapon as the blade is likely too short for the curve to affect to-hit",
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "cut", "amount": 16 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "stab", "amount": 16 } ] }
+      }
+    ],
     "material": "steel",
     "symbol": "/",
     "color": "dark_gray",
@@ -870,8 +954,19 @@
     "price_postapoc": "25 cent",
     "material": "budget_steel",
     "repairs_like": "tanto",
-    "proportional": { "weight": 1.2, "cutting": 0.85 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 1.2 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "cut", "amount": 0.85 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "stab", "amount": 0.85 } ] } }
+      }
+    ],
     "delete": { "flags": [ "DURABLE_MELEE" ] },
     "qualities": [ [ "CUT", 1 ], [ "CUT_FINE", 1 ], [ "BUTCHER", 7 ] ]
   },
@@ -887,8 +982,19 @@
     "material": "aluminum",
     "qualities": [  ],
     "repairs_like": "tanto",
-    "proportional": { "weight": 0.6, "bashing": 0.75, "cutting": 0.1 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 0.6 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "cut", "amount": 0.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "stab", "amount": 0.1 } ] } }
+      }
+    ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
@@ -1038,10 +1144,19 @@
     "weight": "374 g",
     "volume": "500 ml",
     "price": "18 USD",
-    "to_hit": 1,
     "price_postapoc": "250 cent",
-    "bashing": 1,
-    "cutting": 18,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "cut", "amount": 18 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "stab", "amount": 18 } ] }
+      }
+    ],
     "material": "steel",
     "symbol": "/",
     "color": "dark_gray",
@@ -1061,8 +1176,19 @@
     "material": "budget_steel",
     "qualities": [ [ "CUT", 1 ], [ "BUTCHER", 4 ] ],
     "repairs_like": "kirpan",
-    "proportional": { "weight": 1.2, "cutting": 0.85 },
-    "relative": { "to_hit": -1 },
+    "proportional": { "weight": 1.2 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "cut", "amount": 0.85 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "stab", "amount": 0.85 } ] } }
+      }
+    ],
     "delete": { "flags": [ "DURABLE_MELEE" ] }
   },
   {
@@ -1981,9 +2107,18 @@
     "weight": "400 g",
     "volume": "750 ml",
     "price": "19590 cent",
-    "to_hit": 1,
-    "bashing": 2,
-    "cutting": 18,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "cut", "amount": 18 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "stab", "amount": 18 } ] }
+      }
+    ],
     "material": [ "iron" ],
     "looks_like": "knife_baselard",
     "symbol": ";",
@@ -1998,8 +2133,18 @@
     "name": { "str": "bronze dagger" },
     "description": "An archaic-looking bronze dagger, with a serviceable sharp edge.",
     "weight": "600 g",
-    "bashing": 4,
-    "cutting": 16,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "cut", "amount": 16 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "stab", "amount": 16 } ] }
+      }
+    ],
     "material": [ "bronze" ],
     "color": "yellow"
   },
@@ -2015,6 +2160,17 @@
     "qualities": [ [ "CUT", 1 ], [ "CUT_FINE", 1 ], [ "BUTCHER", 30 ] ],
     "//": "Roughly +25% fire damage",
     "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": {
+          "values": [
+            { "damage_type": "bash", "amount": 2 },
+            { "damage_type": "cut", "amount": 18 },
+            { "damage_type": "heat", "amount": 5 }
+          ]
+        }
+      },
       {
         "id": "THRUST",
         "to_hit": 1,
@@ -2077,12 +2233,22 @@
   {
     "id": "knife_stinger",
     "type": "GENERIC",
-    "copy-from": "dagger_medieval",
-    "looks_like": "bone_knife",
+    "category": "weapons",
+    "weapon_category": [ "KNIVES" ],
     "name": { "str": "stinger dagger" },
     "description": "A dagger made from a sharpened mutant insect stinger.  It's only natural that the Cataclysm would advent new, creative forms of old weapons.",
+    "weight": "320 g",
+    "volume": "750 ml",
+    "price": "19590 cent",
+    "to_hit": 1,
+    "bashing": 2,
+    "cutting": 16,
     "material": [ "chitin" ],
-    "proportional": { "weight": 0.8, "cutting": 0.9 },
+    "looks_like": "bone_knife",
+    "symbol": ";",
+    "color": "dark_gray",
+    "qualities": [ [ "CUT", 1 ], [ "BUTCHER", 20 ] ],
+    "flags": [ "STAB", "SHEATH_KNIFE", "NONCONDUCTIVE", "DURABLE_MELEE" ],
     "relic_data": {
       "passive_effects": [
         {
@@ -2125,14 +2291,23 @@
   {
     "id": "knife_tooth",
     "type": "GENERIC",
-    "copy-from": "dagger_medieval",
-    "looks_like": "bone_knife",
+    "category": "weapons",
+    "weapon_category": [ "KNIVES" ],
     "name": { "str": "sharktooth dagger" },
     "description": "A dagger made from a wooden handle with razor-sharp teeth lining the edge.",
+    "weight": "320 g",
+    "volume": "750 ml",
+    "price": "19590 cent",
+    "to_hit": 1,
+    "bashing": 2,
+    "cutting": 18,
     "material": [ "bone_heavy", "wood" ],
-    "proportional": { "weight": 0.8 },
+    "looks_like": "bone_knife",
+    "symbol": ";",
+    "color": "dark_gray",
     "//": "Same qualities as all the other daggers but gains fine cutting",
-    "qualities": [ [ "CUT", 1 ], [ "CUT_FINE", 1 ], [ "BUTCHER", 20 ] ]
+    "qualities": [ [ "CUT", 1 ], [ "CUT_FINE", 1 ], [ "BUTCHER", 20 ] ],
+    "flags": [ "SHEATH_KNIFE", "NONCONDUCTIVE", "DURABLE_MELEE" ]
   },
   {
     "id": "tooth_leiomano",
