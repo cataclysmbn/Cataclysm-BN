@@ -130,4 +130,22 @@
     "required_str": -1,
     "flags": ["BLOCKSDOOR"],
   },
+  {
+    "type": "furniture",
+    "id": "test_f_smash",
+    "name": "smash test furniture",
+    "description": "Furniture that a hit with strength 10 to 30 can destroy, or 40 to 60 when blocked.",
+    "symbol": "#",
+    "color": "brown",
+    "move_cost_mod": -1,
+    "required_str": -1,
+    "bash": {
+      "str_min": 10,
+      "str_max": 30,
+      "str_min_blocked": 40,
+      "str_max_blocked": 60,
+      "sound": "smash!",
+      "sound_fail": "whump.",
+    },
+  },
 ]
