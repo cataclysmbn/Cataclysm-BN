@@ -29,6 +29,8 @@ void enchantment_vision::load(const JsonObject& jo, const std::string& /*src*/) 
     optional(jo, was_loaded, "same_z_level", same_zlev, false);
     optional(jo, was_loaded, "require_los", require_los, false);
     optional(jo, was_loaded, "detect_heat", detect_heat, false);
+    optional(jo, was_loaded, "show_with_faction", show_with_faction,
+             auto_flags_reader<mfaction_str_id>{});
     optional(jo, was_loaded, "show_with_species", show_with_species,
              auto_flags_reader<species_id>{});
     optional(jo, was_loaded, "show_with_flag", show_with_flags,
@@ -87,6 +89,11 @@ void enchantment_vision::check() const {
             }
         }
     }
+    for (mfaction_str_id faction : show_with_faction) {
+        if (!faction.is_valid()) {
+            debugmsg("%s has invalid show_with_faction %s", id.str(), faction.str());
+        }
+    }
     for (species_id species : show_with_species) {
         if (!species.is_valid()) {
             debugmsg("%s has invalid show_with_species %s", id.str(), species.str());
@@ -114,6 +121,18 @@ auto enchantment_vision::mon_passes(
     if (require_los && !has_los) { return false; }
     if (detect_heat && !mon.is_warm()) { return false; }
 
+    if (show_with_faction.size() > 0) {
+        bool faction_passes = false;
+        if (const monster* monster = mon.as_monster()) {
+            for (mfaction_str_id test_id : show_with_faction) {
+                if (monster->faction == test_id) {
+                    faction_passes = true;
+                    break;
+                }
+            }
+        }
+        if (!faction_passes) { return false; }
+    }
     if (show_with_species.size() > 0) {
         bool species_passes = false;
         for (species_id test_id : show_with_species) {

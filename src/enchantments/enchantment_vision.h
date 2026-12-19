@@ -51,6 +51,7 @@ private:
     bool require_los;
     int max_distance;
     bool detect_heat;
+    std::vector<mfaction_str_id> show_with_faction;
     std::vector<species_id> show_with_species;
     std::vector<m_flag> show_with_flags;
     std::vector<m_flag> show_without_any_flags;
