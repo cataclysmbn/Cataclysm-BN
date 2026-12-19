@@ -2878,17 +2878,42 @@ void Item_factory::load_basic_info( const JsonObject &jo, itype &def, const std:
     }
 
     if( jo.has_member( "attacks" ) ) {
-        def.attacks.clear();
-        // TODO: Implement "proportional" and "relative"
+        // DEFAULT is what is defined automatically from `bash` and such
+        // It needs to go
+        def.attacks.erase( "DEFAULT" );
         JsonArray jarr = jo.get_array( "attacks" );
         for( JsonObject jo : jarr ) {
             std::string id = jo.get_string( "id" );
             attack_statblock att = def.attacks[id];
-            att.to_hit = jo.get_int( "to_hit", att.to_hit );
-            JsonObject damage = jo.get_object( "damage" );
-            att.damage = load_damage_instance_inherit( damage, att.damage );
-            optional( jo, def.was_loaded, "min_range", att.min_range, 0 );
-            optional( jo, def.was_loaded, "max_range", att.max_range, INT_MAX );
+            bool loaded = !att.damage.empty();
+            optional( jo, loaded, "to_hit", att.to_hit, att.to_hit );
+            if( att.damage.empty() || jo.has_object( "damage" ) ) {
+                JsonObject damage = jo.get_object( "damage" );
+                att.damage = load_damage_instance( damage );
+            }
+            if( jo.has_object( "relative" ) ) {
+                JsonObject rel = jo.get_object( "relative" );
+                rel.allow_omitted_members();
+                if( rel.has_object( "damage" ) ) {
+                    att.damage.add( load_damage_instance( rel.get_object( "damage" ) ) );
+                }
+            }
+            if( jo.has_object( "proportional" ) ) {
+                JsonObject rel = jo.get_object( "proportional" );
+                rel.allow_omitted_members();
+                if( rel.has_object( "damage" ) ) {
+                    JsonObject jo2 = rel.get_object( "damage" );
+                    JsonArray vals = jo2.get_array( "values" );
+                    for( JsonObject val : vals ) {
+                        damage_type dt = dt_by_name( val.get_string( "damage_type" ) );
+                        // TODO: make this cleaner and support armor penetration and such
+                        att.damage.add_damage( dt, floor( att.damage.type_damage( dt ) * ( val.get_float( "amount" ) -
+                                                          1 ) ) );
+                    }
+                }
+            }
+            optional( jo, loaded, "min_range", att.min_range, 0 );
+            optional( jo, loaded, "max_range", att.max_range, INT_MAX );
             def.attacks[id] = att;
         }
     }
