@@ -1025,9 +1025,18 @@ TEST_CASE("gas_on_a_floor_spreads_sideways_but_not_down", "[map][field]") {
 /// the outdoor aging, which shows as a high age or, if the gas decayed at once, a lost intensity.
 TEST_CASE("gas_disperses_faster_only_outdoors", "[map][field]") {
     clear_all_state();
-    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
-
     auto& here = get_map();
+    // Roofs count only inside the reality bubble, and test processes can start without its load
+    // region.
+    const auto had_region = here.has_active_load_region();
+    const auto cleanup = on_out_of_scope([&]() {
+        clear_all_state();
+        if (!had_region) { here.release_active_load_region(); }
+    });
+    const auto bubble_begin = here.get_abs_sub();
+    const auto bubble_size = point_rel_sm(here.getmapsize(), here.getmapsize());
+    here.update_active_load_region(bubble_begin, bubble_begin + bubble_size);
+
     const auto outdoor = tripoint_bub_ms(53, 53, 0);
     const auto indoor = tripoint_bub_ms(77, 77, 0);
     for (const auto& roof : here.points_in_radius(indoor + tripoint_rel_ms::above(), 1)) {
