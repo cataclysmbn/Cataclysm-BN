@@ -102,6 +102,7 @@
 #include "map/mapdata.h"
 #include "map/submap.h"
 #include "map/submap_fields.h"
+#include "map/trigger_zones.h"
 #include "map/utils/map_functions.h"
 #include "map_item_stack.h"
 #include "map_iterator.h"
@@ -2341,6 +2342,7 @@ bool game::do_turn()
                 if( handled_action ) {
                     ++moves_since_last_save;
                 }
+                trigger_zones::update_character( u );
 
                 if( !soundperf && u.moves != moves_before_action ) {
                     sounds::reset_markers();
@@ -2526,6 +2528,8 @@ bool game::do_turn()
         ZoneScopedN( "do_turn_cleanup_dead" );
         cleanup_dead();
     }
+    // Catches movement outside of the own actions of a character: vehicles, falls, teleports.
+    trigger_zones::update_all_characters();
 
     if( u.moves < 0 && get_option<bool>( "FORCE_REDRAW" ) ) {
         ZoneScopedN( "do_turn_force_redraw" );
@@ -3079,6 +3083,11 @@ auto game::execute_activity_fixed_window_skip( const time_duration &duration ) -
         }
         explosion_handler::get_explosion_queue().execute();
         cleanup_dead();
+        const auto count_before_zones = critter_tracker->size();
+        trigger_zones::update_all_characters();
+        if( npcs_dirty || critter_tracker->size() != count_before_zones ) {
+            end_window( "NPC or monster added, cannot skip time" );
+        }
 
         update_weather_and_body( false );
         u.volume = 0;
@@ -7057,6 +7066,7 @@ void game::npcmove()
             ZoneScopedN( "npc_move_iter" );
             int moves = npc_.moves;
             npc_.move();
+            trigger_zones::update_character( npc_ );
             if( moves == npc_.moves ) {
                 // Count every time we exit npc::move() without spending any moves.
                 turns++;

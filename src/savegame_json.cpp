@@ -998,6 +998,9 @@ void player::store( JsonOut &json ) const
 
     // "Looks like I picked the wrong week to quit smoking." - Steve McCroskey
     json.member( "addictions", addictions );
+    if( !occupied_trigger_zones.empty() ) {
+        json.member( "occupied_trigger_zones", occupied_trigger_zones );
+    }
     json.member( "followers", follower_ids );
     json.member( "controlling_vehicle", controlling_vehicle );
     json.member( "focus_pool", focus_pool );
@@ -1063,6 +1066,11 @@ void player::load( const JsonObject &data )
     // reporting the missing type every turn.
     std::erase_if( addictions, []( const addiction & add ) {
         return add.type.is_empty() || !add.type.is_valid();
+    } );
+    occupied_trigger_zones.clear();
+    data.read( "occupied_trigger_zones", occupied_trigger_zones );
+    std::erase_if( occupied_trigger_zones, []( const trigger_zone_id & id ) {
+        return !id.is_valid();
     } );
     data.read( "followers", follower_ids );
     data.read( "controlling_vehicle", controlling_vehicle );
@@ -4647,6 +4655,10 @@ void submap::store( JsonOut &jsout ) const
         jsout.write( pr.second );
     }
     jsout.end_array();
+
+    if( !trigger_zones.empty() ) {
+        jsout.member( "trigger_zones", trigger_zones );
+    }
 }
 
 void submap::load( JsonIn &jsin, const std::string &member_name, int version,
@@ -4949,6 +4961,8 @@ void submap::load( JsonIn &jsin, const std::string &member_name, int version,
             jsin.read( t );
             transformer_last_run[p] = t;
         }
+    } else if( member_name == "trigger_zones" ) {
+        jsin.read( trigger_zones );
     } else {
         jsin.skip_value();
     }

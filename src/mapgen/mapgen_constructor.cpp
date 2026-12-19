@@ -816,6 +816,18 @@ auto mapgen_constructor::translate(const ter_id& from, const ter_id& to) -> void
     });
 }
 
+auto mapgen_constructor::add_trigger_zone(
+    const trigger_zone_id& id, const inclusive_rectangle<point_omt_ms>& area) -> void {
+    for (const auto& offset : all_submap_offsets()) {
+        const auto origin = project_to<coords::ms>(offset);
+        auto* const sm = submap_at_grid(offset);
+        if (sm == nullptr) { continue; }
+        sm->add_trigger_zone(
+            id,
+            {point_sm_ms((area.p_min - origin).raw()), point_sm_ms((area.p_max - origin).raw())});
+    }
+}
+
 auto mapgen_constructor::rotate(int turns, const bool setpos_safe) -> void {
     turns = turns % 4;
     if (turns == 0) { return; }

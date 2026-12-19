@@ -39,6 +39,7 @@
 #include "map/mapbuffer_registry.h"
 #include "map/mapdata.h"
 #include "map/submap.h"
+#include "map/trigger_zones.h"
 #include "map_extras.h"
 #include "map_iterator.h"
 #include "mapgen_async.h"
@@ -2808,6 +2809,21 @@ public:
     }
 };
 
+/// Place an area that runs Lua callbacks. Not related to @ref jmapgen_zone.
+class jmapgen_trigger_zone: public jmapgen_piece {
+public:
+    trigger_zone_id id;
+    jmapgen_trigger_zone(const JsonObject& jsi): id(jsi.get_string("id")) {}
+
+    void apply(const mapgendata& dat, const jmapgen_int& x, const jmapgen_int& y) const override {
+        dat.m.add_trigger_zone(id, {{x.val, y.val}, {x.valmax, y.valmax}});
+    }
+
+    void check(const std::string& context, const mapgen_parameters&) const override {
+        if (!id.is_valid()) { debugmsg("Invalid trigger zone \"%s\" in %s", id.str(), context); }
+    }
+};
+
 class jmapgen_remove_all: public jmapgen_piece {
 public:
     jmapgen_remove_all(const JsonObject& /*jo*/) {}
@@ -3162,6 +3178,32 @@ template <> void jmapgen_objects::load_objects<jmapgen_loot>(JsonArray parray) {
         }
 
         add(where, loot);
+    }
+}
+
+auto jmapgen_objects::load_trigger_zones(const JsonObject& jo, const point_rel_ms& whole_size)
+    -> void {
+    for (const JsonObject jsi : jo.get_array("place_trigger_zones")) {
+        const auto min = point_rel_ms(jsi.get_int("x"), jsi.get_int("y"));
+        const auto shape = jsi.get_string("shape");
+        if (shape != "point" && shape != "rect") {
+            jsi.throw_error("must be \"point\" or \"rect\"", "shape");
+        }
+        const auto max =
+            shape == "point"
+                ? min
+                : min + point_rel_ms(jsi.get_int("width") - 1, jsi.get_int("height") - 1);
+        const auto whole = half_open_rectangle<point_rel_ms>(point_rel_ms::zero(), whole_size);
+        if (max.x() < min.x() || max.y() < min.y() || !whole.contains(min)
+            || !whole.contains(max)) {
+            jsi.throw_error("trigger zone is empty or outside of the map");
+        }
+        // Can reach outside of this overmap tile. Each tile gets its part.
+        auto where = jmapgen_place();
+        where.x = jmapgen_int(min.x(), max.x());
+        where.y = jmapgen_int(min.y(), max.y());
+        where.offset(m_offset);
+        add(where, std::make_shared<jmapgen_trigger_zone>(jsi));
     }
 }
 
@@ -3793,6 +3835,7 @@ auto mapgen_function_json_base::setup_common(const JsonObject& jo) -> bool {
     objects.load_objects<jmapgen_graffiti>(jo, "place_graffiti");
     objects.load_objects<jmapgen_translate>(jo, "translate_ter");
     objects.load_objects<jmapgen_zone>(jo, "place_zones");
+    objects.load_trigger_zones(jo, total_size);
     objects.load_objects<jmapgen_ter_furn_transform>(jo, "place_ter_furn_transforms");
     // Needs to be last as it affects other placed items
     objects.load_objects<jmapgen_faction>(jo, "faction_owner");

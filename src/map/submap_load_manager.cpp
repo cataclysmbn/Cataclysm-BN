@@ -1091,6 +1091,11 @@ void submap_load_manager::flush_prev_desired() {
     dirty_omts_.clear();
 }
 
+auto submap_load_manager::mark_dirty(const dimension_id& dim_id, const tripoint_abs_omt& omt)
+    -> void {
+    dirty_omts_.insert({dim_id, omt.xy()});
+}
+
 void submap_load_manager::add_listener(submap_load_listener* listener) {
     if (std::find(listeners_.begin(), listeners_.end(), listener) == listeners_.end()) {
         listeners_.push_back(listener);
