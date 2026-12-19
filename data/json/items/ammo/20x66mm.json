@@ -53,6 +53,8 @@
     "price": "100 USD",
     "price_postapoc": "80 USD",
     "range": 20,
+    "//": "Fancy Rivtech ammo, probably smarter than Bubba's custom bigfoot slugs",
+    "arming_distance": 1,
     "damage": { "damage_type": "bullet", "amount": 38, "armor_penetration": 13 },
     "dispersion": 120,
     "effects": [ "COOKOFF", "AMMO_20x66_EXP", "NEVER_MISFIRES", "NO_PENETRATE_OBSTACLES" ]
@@ -100,6 +102,7 @@
     "price": "78 USD",
     "price_postapoc": "50 USD",
     "count": 5,
+    "arming_distance": 3,
     "proportional": { "damage": { "damage_type": "bullet", "amount": 0.25, "armor_penetration": 0.25 } },
     "extend": { "effects": [ "AMMO_20x66_FRAG", "NO_PENETRATE_OBSTACLES" ] }
   },

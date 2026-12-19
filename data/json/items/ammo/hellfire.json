@@ -15,6 +15,8 @@
     "ammo_type": "hellfire",
     "damage": { "damage_type": "bullet", "amount": 2000, "armor_multiplier": 0.1 },
     "range": 100,
+    "//": "Realistically this thing isn't even really usable inside like a kilometer, but arming distance only focuses on safe distance from the explosion for gameplay purposes.",
+    "arming_distance": 3,
     "recoil": 12000,
     "loudness": 120,
     "effects": [ "AMMO_HELLFIRE_HEAT", "NEVER_MISFIRES", "NO_PENETRATE_OBSTACLES" ]

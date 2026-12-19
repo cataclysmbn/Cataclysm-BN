@@ -2342,6 +2342,10 @@ void item::ammo_info( std::vector<iteminfo> &info, const iteminfo_query *parts, 
                                ? static_cast<int>( ammo.shape->get_range() )
                                : ammo.range );
         }
+        if( get_option<bool>( "MINIMUM_ARMING_DISTANCE" ) && ammo.arming_dist != 0 ) {
+            info.emplace_back( "AMMO", space + _( "Minimum Arming Distance: " ), "",
+                               iteminfo::no_newline | iteminfo::lower_is_better, ammo.arming_dist );
+        }
         if( parts->test( iteminfo_parts::AMMO_DAMAGE_DISPERSION ) && ammo.dispersion != 0 ) {
             info.emplace_back( "AMMO", space + _( "Dispersion: " ), "",
                                iteminfo::lower_is_better, ammo.dispersion );
@@ -2510,6 +2514,11 @@ void item::gun_info( const item *mod, std::vector<iteminfo> &info, const iteminf
                                iteminfo::no_name | iteminfo::show_plus,
                                ench_range_bonus );
         }
+    }
+    if( get_option<bool>( "MINIMUM_ARMING_DISTANCE" ) && curammo != nullptr &&
+        curammo->ammo->arming_dist ) {
+        info.emplace_back( "AMMO", _( "Minimum Arming Distance: " ), "",
+                           iteminfo::lower_is_better, curammo->ammo->arming_dist );
     }
 
     // TODO: This doesn't cover multiple damage types
@@ -9948,7 +9957,7 @@ detached_ptr<item> item::detonate( detached_ptr<item> &&self, const tripoint_bub
 
         if( ammo_type.special_cookoff ) {
             // If it has a special effect just trigger it.
-            apply_ammo_effects( p, ammo_type.ammo_effects, self->activated_by );
+            apply_ammo_effects( p, ammo_type.ammo_effects, self->activated_by, false );
         }
         charges_remaining -= rounds_exploded;
         if( charges_remaining > 0 ) {

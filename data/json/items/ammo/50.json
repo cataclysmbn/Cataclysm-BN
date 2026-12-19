@@ -66,7 +66,7 @@
     "name": { "str": ".50 BMG Raufoss Mk 211" },
     "price": "600 USD",
     "price_postapoc": "75 USD",
-    "description": "This variant of the .50 BMG round makes the most of the caliber's potential payload delivery: the tip is loaded with an incendiary mix, which ignites on impact, detonating the RDX or PETN charge.  This also ignites a secondary zirconium powder incendiary charge that surrounds a tungsten carbide penetrator, both encased by a mild steel cup.  Fragments from the cup and burning metallic powder follow the penetrator through armored targets, increasing lethality.",
+    "description": "This variant of the .50 BMG round is loaded with an incendiary mix which ignites on impact, detonating a charge of RDX or PETN along with a secondary zirconium powder incendiary charge that surrounds a tungsten carbide penetrator.  Fragments and burning metallic powder follow the penetrator through armored targets, increasing lethality but also making it dangerous to use up close.",
     "//": "NO_PENETRATE_OBSTACLES so it detonates on impact",
     "loudness": 172,
     "speed": 980,

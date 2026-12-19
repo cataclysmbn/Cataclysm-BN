@@ -1966,6 +1966,7 @@ void islot_ammo::load( const JsonObject &jo )
     // Damage instance assign reader handles pierce and prop_damage
     assign( jo, "damage", damage );
     assign( jo, "range", range );
+    assign( jo, "arming_distance", arming_dist );
     assign( jo, "dispersion", dispersion );
     assign( jo, "recoil", recoil );
     optional( jo, was_loaded, "count", def_charges, 1 );
