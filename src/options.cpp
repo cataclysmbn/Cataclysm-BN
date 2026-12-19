@@ -2616,6 +2616,9 @@ void options_manager::add_options_debug()
          translate_marker( "If true, will show additional warnings for JSON data correctness." ),
          true
        );
+    add( "STRICT_UNIT_CHECKS", debug, translate_marker( "String Unit Checks" ),
+         translate_marker( "If true, unit check errors will be verbose instead of silent. but written to log" ),
+         false );
 
     add( "MIGRATION_CHECKS", debug, translate_marker( "Migration checks" ),
          translate_marker( "If true, the game will report any migrated items in itemgroups. This will not function with certain mods that depend on migrations" ),
