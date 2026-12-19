@@ -995,7 +995,7 @@
       {
         "id": "THRUST_REACH",
         "relative": { "to_hit": -1 },
-        "proportional": { "damage": { "values": [ { "damage_type": "cut", "amount": 0.85 } ] } }
+        "proportional": { "damage": { "values": [ { "damage_type": "stab", "amount": 0.85 } ] } }
       }
     ],
     "delete": { "flags": [ "DURABLE_MELEE" ] }
