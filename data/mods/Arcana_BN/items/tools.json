@@ -1750,9 +1750,6 @@
     "//": "Arguably it being restored instead of untainted means it should count as a post-cata item, but the original was pre-cata.",
     "price": "90000 USD",
     "price_postapoc": "150 USD",
-    "to_hit": 2,
-    "bashing": 16,
-    "cutting": 37,
     "attacks": [
       {
         "id": "CUT",
@@ -1982,7 +1979,6 @@
     "volume": "3 L",
     "price": "45000 USD",
     "price_postapoc": "120 USD",
-    "to_hit": 2,
     "attacks": [
       {
         "id": "CUT",
