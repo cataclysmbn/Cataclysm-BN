@@ -28,8 +28,19 @@ static auto update_map_after_player_setpos( player &who,
     const auto old_sm = project_to<coords::sm>( old_pos );
     const auto new_sm = project_to<coords::sm>( new_pos );
 
-    if( old_sm.xy() != new_sm.xy() ) {
-        g->update_map( who );
+    // Crossing back and forth over the edge need not move the whole window. Recheck on
+    // the next step too, since the second tile beyond the edge is still in the same submap.
+    const auto origin = g->m.get_abs_sub();
+    const auto shifted = origin != reality_bubble_origin_from_player( new_pos,
+                         g_reality_bubble_size ).xy();
+    if( old_sm.xy() != new_sm.xy() || shifted ) {
+        const auto delta = new_pos - old_pos;
+        if( delta.z() == 0 && std::abs( delta.x() ) <= 1 && std::abs( delta.y() ) <= 1 &&
+            origin == player_reality_bubble_origin().xy() ) {
+            g->update_overmap_seen();
+        } else {
+            g->update_map( who );
+        }
     }
     if( old_pos.z() != new_pos.z() ) {
         g->vertical_shift( old_pos.z(), new_pos.z() );

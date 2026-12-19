@@ -160,6 +160,9 @@ auto collect(map& here, const auto& critters, const auto& goal_of) -> lure_snaps
         return ranges::binary_search(submaps, project_to<coords::sm>(t.pos), std::less<>{});
     });
     for (const auto& sm : submaps) { append_submap(here, sm, tiles); }
+    // Monsters check on worker threads whether they see the food, and a read there does not build
+    // a deferred lightmap.
+    for (const auto& tile : tiles) { here.ensure_lightmap(tile.pos.z()); }
     return tiles;
 }
 

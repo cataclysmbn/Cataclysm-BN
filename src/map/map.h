@@ -164,6 +164,7 @@ struct visibility_variables {
     float visibility_range = 60.0f;
     float detail_range = 60.0f;
     float visibility_scale_factor = 1.0f;
+    auto operator<=>(const visibility_variables&) const = default;
 };
 
 struct bash_params {
@@ -364,6 +365,9 @@ struct level_cache {
     // Set by map mutations and dynamic light-state changes; cleared after
     // generate_lightmap completes for this level.
     bool lightmap_dirty = true;
+    // Set when build_map_cache leaves this dirty CPU lightmap for later, because nothing reads it
+    // yet. ensure_lightmap builds it on the first read.
+    bool lightmap_deferred = false;
     // True when CPU lm contains current lighting for the whole level. SDL GPU
     // lighting may keep resident GPU lm current while leaving this false.
     bool lm_cpu_cache_valid = false;
@@ -437,8 +441,31 @@ struct level_cache {
     // effective "visibility_cache" is calculated as "max(seen_cache, camera_cache)"
     std::vector<float> camera_cache;
 
+    // False only if every tile of seen_cache (camera_cache) is dark. A search for a seen tile can
+    // then skip that cache. True if the cache can have a seen tile.
+    bool seen_cache_lit = false;
+    bool camera_cache_lit = false;
+
     // stores resulting apparent brightness to player, calculated by map::apparent_light_at
     std::vector<lit_level> visibility_cache;
+
+    struct visibility_key {
+        tripoint_bub_ms origin;
+        visibility_variables variables;
+        uint64_t light_generation;
+        bool circular;
+        auto operator<=>(const visibility_key&) const = default;
+    };
+    /// Sight and apparent light update at different times. Swap each grid only in its own
+    /// pass and check the brightness key separately, even when the sight grid is reusable.
+    struct saved_view {
+        std::vector<float> seen;
+        bool lit = false;
+        std::optional<visibility_key> key;
+        std::vector<lit_level> brightness;
+    };
+    std::optional<visibility_key> current_view;
+    std::vector<saved_view> recent_views;
 
     std::vector<uint32_t> colored_light_cache;
     bool colored_light_cache_active = false;
@@ -1984,6 +2011,9 @@ public:
     auto light_transparency(const tripoint_bub_ms& p) const -> float;
     // Assumes 0,0 is light map center
     auto light_at(const tripoint_bub_ms& p) const -> lit_level;
+    /// Builds the CPU lightmap of @p zlev if build_map_cache deferred it, and the map caches it
+    /// uses are current. Lightmap readers call this before they read lm or sm of a level.
+    auto ensure_lightmap(int zlev) const -> void;
     // Raw values for tilesets
     auto ambient_light_at(
         const tripoint_bub_ms& p,
@@ -2130,8 +2160,9 @@ protected:
     // build_transparency_cache() to avoid a data race on the shared table.
     void update_weather_transparency_lookup();
     auto build_vision_transparency_cache(const Character& player) -> bool;
-    // fills lm with sunlight. pzlev is current player's zlevel
-    void build_sunlight_cache(int pzlev);
+    // fills lm with sunlight. pzlev is current player's zlevel. Writes only the lm of @p levels
+    // (bit z + OVERMAP_DEPTH). The other levels keep their lightmaps.
+    void build_sunlight_cache(int pzlev, const std::bitset<OVERMAP_LAYERS>& levels);
     // Recomputes sun direction and scatter factor from the current game time.
     void update_solar_params();
     enum class direct_sunlight_state : int { none, shadow, direct };
@@ -2173,11 +2204,20 @@ public:
     void cull_heard_sounds();
 
 protected:
+    struct lightmap_build_options {
+        /// Levels to build, bit z + OVERMAP_DEPTH. The other levels keep their lightmaps.
+        std::bitset<OVERMAP_LAYERS> levels;
+        /// Player z-level that build_sunlight_cache starts from.
+        int pzlev = 0;
+        /// Also refresh the haslight effect of characters on the built levels.
+        bool refresh_effects = true;
+    };
+    /// Builds the CPU lightmaps of opts.levels and leaves the lightmaps of other levels alone.
+    auto generate_lightmaps(const lightmap_build_options& opts) -> void;
     // When skip_shared_init is true the caller has already: cleared sm/lsb for
     // this level, called build_sunlight_cache() once, and applied character
     // lights.  The function then processes only entities whose position z
     // matches zlev, avoiding cross-level cache writes for parallel safety.
-    void generate_lightmap(int zlev);
     void generate_lightmap_worker(int zlev);
     void flush_lightmap_cpu_read_counters() const;
     void build_seen_cache(const tripoint_bub_ms& origin, int target_z);
@@ -2186,7 +2226,7 @@ protected:
     // Separated from build_seen_cache for readability and Tracy granularity.
     void apply_vehicle_optics(
         const tripoint_bub_ms& origin, int target_z, bool requires_camera = false);
-    void apply_character_light(Character& who);
+    void apply_character_light(Character& who, bool refresh_effect);
 
     // Adds/removes player specific transparencies
     void apply_vision_transparency_cache(
@@ -2235,6 +2275,10 @@ protected:
     // Reset to tripoint_min by invalidate_map_cache so any full-cache invalidation
     // forces a seen_cache rebuild regardless of whether the player moved.
     tripoint_bub_ms m_last_seen_cache_origin = tripoint_bub_ms(tripoint_min);
+    std::vector<tripoint_bub_ms> recent_origins;
+    std::size_t view_slot = 0;
+    std::size_t next_view_slot = 0;
+    bool reusable_sight = false;
     bool visibility_caches_dirty_ = true;
     std::size_t m_last_lightmap_source_signature = 0;
     bool m_last_lightmap_source_signature_valid = false;

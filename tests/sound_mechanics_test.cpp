@@ -242,6 +242,25 @@ TEST_CASE("sleeper_wakes_from_sounds_louder_than_ambient", "[sound][sleep]") {
     CHECK_FALSE(sleeper_wakes_from(30));
 }
 
+/// Build and remove a wall across a submap boundary. Both sound grids must return to
+/// their original values when the tiles on either side become bare ground again.
+TEST_CASE("removing_a_wall_restores_open_ground_sound", "[sound]") {
+    clear_all_state();
+    auto& here = get_map();
+    const auto& cache = here.get_cache_ref(0);
+    const auto before = cache.absorption_cache;
+    const auto walls = cache.sound_wall_cache;
+    const auto build = [&](const auto& terrain) {
+        for (auto x = 55; x <= 65; ++x) { here.ter_set(tripoint_bub_ms(x, 62, 0), terrain); }
+        here.build_map_cache(0);
+    };
+    build(t_wall);
+    REQUIRE(cache.absorption_cache[cache.idx(60, 62)] != before[cache.idx(60, 62)]);
+    build(t_grass);
+    CHECK((cache.absorption_cache == before));
+    CHECK((cache.sound_wall_cache == walls));
+}
+
 // Builds two walls 13 tiles long: one on row y=62 from x=54 to x=66, and one on column x=50 from
 // y=54 to y=66. A roof covers each wall and the row or column next to it. Submaps are 12 tiles
 // wide, so each wall crosses a submap edge between 59 and 60. Checks that each wall tile from 56 to

@@ -151,6 +151,18 @@ static void check_quadrants(
 
 static constexpr size_t first_twelve = SEEX;
 
+/// A vehicle can extend beyond the map edge. Its outlying part must not dirty
+/// the next row or queue an invalid coordinate for a cached view.
+TEST_CASE("map_memory_ignores_changes_past_the_edge", "[map_memory][walking]") {
+    auto here = map(2);
+    const auto next_row = tripoint_bub_ms(0, 1, 0);
+    REQUIRE(here.check_and_set_seen_cache(next_row));
+    here.mark_memory_seen_cache_dirty_all_clean(0);
+    here.set_memory_seen_cache_dirty(tripoint_bub_ms(2 * SEEX, 0, 0));
+    CHECK_FALSE(here.check_seen_cache(next_row));
+    CHECK(here.take_memory_seen_cache_dirty_points(0).empty());
+}
+
 TEST_CASE("shift_map_memory_seen_cache") {
     // last_twelve is runtime because g_mapsize_x depends on the active bubble size.
     const size_t last_twelve = g_mapsize_x - SEEX;

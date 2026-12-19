@@ -331,12 +331,20 @@ void catacurses::init_interface()
     init_colors();
 }
 
+namespace
+{
+std::optional<int> queued_keyboard_key;
+}
+
+auto ncurses::queued_key() -> std::optional<int> { return queued_keyboard_key; }
+
 void input_manager::pump_events()
 {
     if( test_mode ) {
         return;
     }
 
+    queued_keyboard_key.reset();
     // Handle all events, but ignore any keypress
     int key = ERR;
     bool resize = false;
@@ -361,6 +369,7 @@ auto input_manager::read_input_event() -> input_event
     int key = ERR;
     input_event rval;
     do {
+        queued_keyboard_key.reset();
         // flush any output
         catacurses::doupdate();
         key = getch();
@@ -374,8 +383,12 @@ auto input_manager::read_input_event() -> input_event
             } while( newch != ERR && newch == key );
             set_timeout( prev_timeout );
             // If we read a different character than the one we're going to act on, re-queue it.
-            if( newch != ERR && newch != key ) {
-                ungetch( newch );
+            if( newch != ERR && newch != key && ungetch( newch ) != ERR ) {
+                // UTF-8 continuation bytes are consumed below. A mouse or resize event
+                // must always see the latest layout.
+                if( key >= 0 && key < 127 && newch >= 0 && newch < 127 ) {
+                    queued_keyboard_key = newch;
+                }
             }
         }
         rval = input_event();

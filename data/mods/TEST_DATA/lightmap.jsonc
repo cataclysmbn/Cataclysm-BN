@@ -1,0 +1,9 @@
+[
+  {
+    "type": "GENERIC",
+    "id": "test_red_lamp",
+    "copy-from": "test_lamp",
+    "name": "TEST red lamp",
+    "light_color": "#ff0000",
+  },
+]
