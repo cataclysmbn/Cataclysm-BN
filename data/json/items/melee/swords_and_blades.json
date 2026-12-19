@@ -426,13 +426,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 0,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "cut", "amount": 2 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "cut", "amount": 0.1 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": -1,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "stab", "amount": 2 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "stab", "amount": 0.1 } ] } }
       }
     ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
@@ -976,13 +976,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 0,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "cut", "amount": 25 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "cut", "amount": 0.85 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": -1,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "stab", "amount": 25 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "stab", "amount": 0.85 } ] } }
       }
     ],
     "delete": { "flags": [ "DURABLE_MELEE" ] }
@@ -1002,13 +1002,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 0,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "cut", "amount": 3 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "cut", "amount": 0.1 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": -1,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "stab", "amount": 3 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "stab", "amount": 0.1 } ] } }
       }
     ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
@@ -1183,15 +1183,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 1,
-        "max_range": 1,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 6 }, { "damage_type": "cut", "amount": 39 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "cut", "amount": 0.85 } ] } }
       },
       {
         "id": "THRUST_REACH",
-        "to_hit": 0,
-        "min_range": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 6 }, { "damage_type": "stab", "amount": 31 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "stab", "amount": 0.85 } ] } }
       }
     ],
     "delete": { "flags": [ "DURABLE_MELEE" ] },
@@ -1213,15 +1211,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 1,
-        "max_range": 1,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "cut", "amount": 4 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "cut", "amount": 0.1 } ] } }
       },
       {
-        "id": "THRUST_REACH",
-        "to_hit": 0,
-        "min_range": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "stab", "amount": 3 } ] }
+        "id": "THRUST",
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "stab", "amount": 0.1 } ] } }
       }
     ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
@@ -1631,13 +1627,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 1,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 5 }, { "damage_type": "cut", "amount": 28 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "cut", "amount": 0.85 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 0,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 5 }, { "damage_type": "stab", "amount": 28 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "stab", "amount": 0.85 } ] } }
       }
     ],
     "delete": { "flags": [ "DURABLE_MELEE" ] }
@@ -1657,13 +1653,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 1,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "cut", "amount": 3 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "cut", "amount": 0.1 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 0,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "stab", "amount": 3 } ] }
+        "relative": { "to_hit": -1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 0.75 }, { "damage_type": "stab", "amount": 0.1 } ] } }
       }
     ],
     "extend": { "flags": [ "FRAGILE_MELEE" ] },
