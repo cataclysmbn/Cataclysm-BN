@@ -1094,11 +1094,11 @@ class read_inventory_preset final: public inventory_selector_preset
 
         bool is_shown( const item *loc ) const override {
             return loc->is_book() ||
-                   ( p.is_player() && loc->type->get_use( "reveal_map" ) != nullptr );
+                   ( p.is_player() && loc->type->can_use( "reveal_map" ) );
         }
 
         std::string get_denial( const item *loc ) const override {
-            if( loc->type->get_use( "reveal_map" ) != nullptr ) {
+            if( loc->type->can_use( "reveal_map" ) ) {
                 return std::string();
             }
             // This is terrible and needs to be removed asap when this entire file is refactored
@@ -1135,8 +1135,11 @@ class read_inventory_preset final: public inventory_selector_preset
 
             const bool lhs_book = lhs.any_item()->is_book();
             const bool rhs_book = rhs.any_item()->is_book();
-            if( !lhs_book || !rhs_book ) {
-                return lhs_book == rhs_book ? base_sort : lhs_book;
+            if( lhs_book != rhs_book ) {
+                return lhs_book;
+            }
+            if( !lhs_book ) {
+                return base_sort;
             }
 
             // Player doesn't really interested if NPC knows about book.
