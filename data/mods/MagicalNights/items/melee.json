@@ -103,16 +103,8 @@
     "material": [ "orichalcum_metal" ],
     "proportional": { "price": 5, "weight": 0.99 },
     "attacks": [
-      {
-        "id": "CUT",
-        "to_hit": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "cut", "amount": 37 } ] }
-      },
-      {
-        "id": "THRUST",
-        "to_hit": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "stab", "amount": 37 } ] }
-      }
+      { "id": "CUT", "proportional": { "damage": { "values": [ { "damage_type": "cut", "amount": 1.1 } ] } } },
+      { "id": "THRUST", "proportional": { "damage": { "values": [ { "damage_type": "stab", "amount": 1.1 } ] } } }
     ],
     "color": "yellow"
   },
@@ -135,16 +127,8 @@
     "material": [ "dragon_bone" ],
     "proportional": { "price": 10, "weight": 0.8 },
     "attacks": [
-      {
-        "id": "CUT",
-        "to_hit": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "cut", "amount": 44 } ] }
-      },
-      {
-        "id": "THRUST",
-        "to_hit": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 13 }, { "damage_type": "stab", "amount": 44 } ] }
-      }
+      { "id": "CUT", "proportional": { "damage": { "values": [ { "damage_type": "cut", "amount": 1.3 } ] } } },
+      { "id": "THRUST", "proportional": { "damage": { "values": [ { "damage_type": "stab", "amount": 1.3 } ] } } }
     ],
     "color": "white"
   },

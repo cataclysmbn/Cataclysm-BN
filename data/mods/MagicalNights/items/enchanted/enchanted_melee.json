@@ -25,12 +25,15 @@
     "name": "quarterstaff +1",
     "proportional": { "price": 3, "weight": 0.9 },
     "attacks": [
-      { "id": "BASH_NEAR", "to_hit": 4, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 22 } ] } },
+      {
+        "id": "BASH_NEAR",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 } ] } }
+      },
       {
         "id": "BASH_REACH",
-        "to_hit": 2,
-        "min_range": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 9 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 } ] } }
       }
     ]
   },
@@ -42,12 +45,15 @@
     "name": "quarterstaff +2",
     "proportional": { "price": 6, "weight": 0.8 },
     "attacks": [
-      { "id": "BASH_NEAR", "to_hit": 5, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 24 } ] } },
+      {
+        "id": "BASH_NEAR",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 } ] } }
+      },
       {
         "id": "BASH_REACH",
-        "to_hit": 3,
-        "min_range": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 10 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 } ] } }
       }
     ]
   },
@@ -57,15 +63,17 @@
     "copy-from": "i_staff",
     "looks_like": "i_staff",
     "name": "ironshod quarterstaff +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 },
+    "proportional": { "price": 3, "weight": 0.9 },
     "attacks": [
-      { "id": "BASH_NEAR", "to_hit": 4, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 33 } ] } },
+      {
+        "id": "BASH_NEAR",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 } ] } }
+      },
       {
         "id": "BASH_REACH",
-        "to_hit": 2,
-        "min_range": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 13 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 } ] } }
       }
     ]
   },
@@ -75,15 +83,17 @@
     "copy-from": "i_staff",
     "looks_like": "i_staff",
     "name": "ironshod quarterstaff +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 },
+    "proportional": { "price": 6, "weight": 0.8 },
     "attacks": [
-      { "id": "BASH_NEAR", "to_hit": 5, "max_range": 1, "damage": { "values": [ { "damage_type": "bash", "amount": 36 } ] } },
+      {
+        "id": "BASH_NEAR",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 } ] } }
+      },
       {
         "id": "BASH_REACH",
-        "to_hit": 3,
-        "min_range": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 14 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 } ] } }
       }
     ]
   },
@@ -97,13 +107,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 3,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "cut", "amount": 37 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 3,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 14 }, { "damage_type": "stab", "amount": 37 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
       }
     ]
   },
@@ -117,13 +127,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 4,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 15 }, { "damage_type": "cut", "amount": 40 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 4,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 15 }, { "damage_type": "stab", "amount": 40 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
       }
     ]
   },
@@ -351,13 +361,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 3,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 33 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 3,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "stab", "amount": 33 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
       }
     ]
   },
@@ -371,13 +381,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 4,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 9 }, { "damage_type": "cut", "amount": 36 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 4,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 9 }, { "damage_type": "stab", "amount": 36 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
       }
     ]
   },
@@ -427,13 +437,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 15 }, { "damage_type": "cut", "amount": 34 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 15 }, { "damage_type": "stab", "amount": 34 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
       }
     ]
   },
@@ -447,13 +457,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 3,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 16 }, { "damage_type": "cut", "amount": 37 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 3,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 16 }, { "damage_type": "stab", "amount": 37 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
       }
     ]
   },
@@ -467,13 +477,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 3,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "cut", "amount": 38 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 3,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 8 }, { "damage_type": "stab", "amount": 38 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
       }
     ]
   },
@@ -487,13 +497,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 4,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 9 }, { "damage_type": "cut", "amount": 42 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 4,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 9 }, { "damage_type": "stab", "amount": 42 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
       }
     ]
   },
@@ -889,13 +899,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "cut", "amount": 29 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 2,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "stab", "amount": 29 } ] }
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
       }
     ]
   },
@@ -909,13 +919,13 @@
     "attacks": [
       {
         "id": "CUT",
-        "to_hit": 3,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "cut", "amount": 32 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
       },
       {
         "id": "THRUST",
-        "to_hit": 3,
-        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "stab", "amount": 32 } ] }
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
       }
     ]
   },
