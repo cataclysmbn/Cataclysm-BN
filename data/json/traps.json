@@ -380,10 +380,7 @@
     "explosion": {
       "damage": 40,
       "radius": 3,
-      "fragment": {
-        "impact": { "damage_type": "bullet", "amount": 80, "armor_multiplier": 3 },
-        "range": 6
-      }
+      "fragment": { "impact": { "damage_type": "bullet", "amount": 80, "armor_multiplier": 3 }, "range": 6 }
     },
     "vehicle_data": {
       "do_explosion": true,
@@ -411,10 +408,7 @@
     "explosion": {
       "damage": 40,
       "radius": 3,
-      "fragment": {
-        "impact": { "damage_type": "bullet", "amount": 80, "armor_multiplier": 3 },
-        "range": 6
-      }
+      "fragment": { "impact": { "damage_type": "bullet", "amount": 80, "armor_multiplier": 3 }, "range": 6 }
     },
     "vehicle_data": {
       "do_explosion": true,
@@ -554,10 +548,7 @@
     "explosion": {
       "damage": 40,
       "radius": 3,
-      "fragment": {
-        "impact": { "damage_type": "bullet", "amount": 80, "armor_multiplier": 3 },
-        "range": 6
-      }
+      "fragment": { "impact": { "damage_type": "bullet", "amount": 80, "armor_multiplier": 3 }, "range": 6 }
     },
     "vehicle_data": {
       "do_explosion": true,
