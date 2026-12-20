@@ -2789,8 +2789,11 @@ void sounds::process_sound_markers( Character *who )
                     !get_map().pl_sees( element.sound.origin, distance_to_sound ) ) {
                     if( !who->activity->is_distraction_ignored( distraction_type::noise ) &&
                         !get_safemode().is_sound_safe( element.sound.description, distance_to_sound ) ) {
-                        const std::string final_description = ensure_punctuation( description, '!' );
-                        const std::string query = string_format( _( "Heard %s!" ), final_description );
+                        // ~ If the sound ends the message, the game supplies missing punctuation.
+                        auto query = string_format( _( "Heard %s" ), description );
+                        if( query.ends_with( description ) ) {
+                            query = ensure_punctuation( query, '!' );
+                        }
                         g->cancel_activity_or_ignore_query( distraction_type::noise, query );
                     }
                 }
