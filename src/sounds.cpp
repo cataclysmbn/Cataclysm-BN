@@ -2803,17 +2803,22 @@ void sounds::process_sound_markers( Character *who )
                     severity = m_warning;
                 }
 
-                std::string final_description = ensure_punctuation( description, '.' );
+                auto message = std::string{};
 
                 // if we can see it, don't print a direction
                 if( element.sound.origin == who->bub_pos() ) {
-                    add_msg( severity, _( "From your position you hear %1$s" ), final_description );
+                    message = string_format( _( "From your position you hear %1$s" ), description );
                 } else if( who->sees( element.sound.origin ) ) {
-                    add_msg( severity, _( "You hear %1$s" ), final_description );
+                    message = string_format( _( "You hear %1$s" ), description );
                 } else {
-                    std::string direction = direction_name( direction_from( who->bub_pos(), element.sound.origin ) );
-                    add_msg( severity, _( "From the %1$s you hear %2$s" ), direction, final_description );
+                    const auto direction = direction_name( direction_from( who->bub_pos(), element.sound.origin ) );
+                    message = string_format( _( "From the %1$s you hear %2$s" ), direction, description );
                 }
+                // Translations may place a particle or verb after the sound.
+                if( message.ends_with( description ) ) {
+                    message = ensure_punctuation( message, '.' );
+                }
+                add_msg( severity, message );
             }
 
             if( !who->has_effect( effect_sleep ) && who->has_effect( effect_alarm_clock ) &&
