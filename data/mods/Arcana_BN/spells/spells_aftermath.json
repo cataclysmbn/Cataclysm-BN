@@ -1247,9 +1247,9 @@
     "max_aoe": 1,
     "aoe_increment": 0.05,
     "max_level": 20,
-    "min_duration": 1800,
-    "max_duration": 9000,
-    "duration_increment": 360
+    "min_duration": "18 seconds",
+    "max_duration": "1 minute 30 seconds",
+    "duration_increment": "360 moves"
   },
   {
     "type": "SPELL",
@@ -1343,9 +1343,9 @@
     "effect_str": "magic_sign_exertion",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 15000,
-    "max_duration": 7500,
-    "duration_increment": -750
+    "min_duration": "150 seconds",
+    "max_duration": "75 seconds",
+    "duration_increment": "-750 moves"
   },
   {
     "id": "arcana_aftermath_magic_sign_exertion_3",
@@ -1358,9 +1358,9 @@
     "effect_str": "magic_sign_exertion",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 20000,
-    "max_duration": 10000,
-    "duration_increment": -1000
+    "min_duration": "200 seconds",
+    "max_duration": "100 seconds",
+    "duration_increment": "-10 seconds"
   },
   {
     "id": "arcana_aftermath_magic_sign_exertion_4",
@@ -1373,9 +1373,9 @@
     "effect_str": "magic_sign_exertion",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 25000,
-    "max_duration": 12500,
-    "duration_increment": -1250
+    "min_duration": "250 seconds",
+    "max_duration": "125 seconds",
+    "duration_increment": "-1250 moves"
   },
   {
     "id": "arcana_aftermath_magic_sign_exertion_5",
@@ -1388,9 +1388,9 @@
     "effect_str": "magic_sign_exertion",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 30000,
-    "max_duration": 10000,
-    "duration_increment": -1500
+    "min_duration": "5 minutes",
+    "max_duration": "1 minute 40 seconds",
+    "duration_increment": "-15 seconds"
   },
   {
     "id": "arcana_aftermath_magic_sign_exertion_6",
@@ -1403,9 +1403,9 @@
     "effect_str": "magic_sign_exertion",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 35000,
-    "max_duration": 17500,
-    "duration_increment": -1750
+    "min_duration": "350 seconds",
+    "max_duration": "175 seconds",
+    "duration_increment": "-1750 moves"
   },
   {
     "id": "arcana_aftermath_magic_sign_exertion_7",
@@ -1418,9 +1418,9 @@
     "effect_str": "magic_sign_exertion",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 40000,
-    "max_duration": 20000,
-    "duration_increment": -2000
+    "min_duration": "400 seconds",
+    "max_duration": "200 seconds",
+    "duration_increment": "-20 seconds"
   },
   {
     "id": "arcana_aftermath_magic_sign_exertion_8",
@@ -1433,9 +1433,9 @@
     "effect_str": "magic_sign_exertion",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 45000,
-    "max_duration": 22500,
-    "duration_increment": -2500
+    "min_duration": "450 seconds",
+    "max_duration": "225 seconds",
+    "duration_increment": "-25 seconds"
   },
   {
     "id": "arcana_aftermath_magic_sign_exertion_9",
@@ -1448,9 +1448,9 @@
     "effect_str": "magic_sign_exertion",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 50000,
-    "max_duration": 25000,
-    "duration_increment": -2500
+    "min_duration": "500 seconds",
+    "max_duration": "250 seconds",
+    "duration_increment": "-25 seconds"
   },
   {
     "id": "arcana_aftermath_malevolent_gaze_slowdown",
@@ -1466,9 +1466,9 @@
     "max_range": 10,
     "range_increment": 1,
     "max_level": 5,
-    "min_duration": 3000,
-    "max_duration": 7500,
-    "duration_increment": 900
+    "min_duration": "30 seconds",
+    "max_duration": "75 seconds",
+    "duration_increment": "9 seconds"
   },
   {
     "id": "arcana_aftermath_open_lock_spike",
@@ -1517,9 +1517,9 @@
     "effect_str": "sanguine_mark_burnout",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 12000,
-    "max_duration": 6000,
-    "duration_increment": -1200
+    "min_duration": "2 minutes",
+    "max_duration": "1 minute",
+    "duration_increment": "-12 seconds"
   },
   {
     "id": "arcana_aftermath_sanguine_mark_burnout_4",
@@ -1532,9 +1532,9 @@
     "effect_str": "sanguine_mark_burnout",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 20000,
-    "max_duration": 10000,
-    "duration_increment": -2000
+    "min_duration": "200 seconds",
+    "max_duration": "100 seconds",
+    "duration_increment": "-20 seconds"
   },
   {
     "id": "arcana_aftermath_sanguine_mark_burnout_5",
@@ -1547,9 +1547,9 @@
     "effect_str": "sanguine_mark_burnout",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 24000,
-    "max_duration": 12000,
-    "duration_increment": -2400
+    "min_duration": "4 minutes",
+    "max_duration": "2 minutes",
+    "duration_increment": "-24 seconds"
   },
   {
     "id": "arcana_aftermath_sanguine_mark_burnout_6",
@@ -1562,9 +1562,9 @@
     "effect_str": "sanguine_mark_burnout",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 28000,
-    "max_duration": 14000,
-    "duration_increment": -2800
+    "min_duration": "280 seconds",
+    "max_duration": "140 seconds",
+    "duration_increment": "-28 seconds"
   },
   {
     "id": "arcana_aftermath_sanguine_mark_burnout_7",
@@ -1577,9 +1577,9 @@
     "effect_str": "sanguine_mark_burnout",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 32000,
-    "max_duration": 16000,
-    "duration_increment": -3200
+    "min_duration": "320 seconds",
+    "max_duration": "160 seconds",
+    "duration_increment": "-32 seconds"
   },
   {
     "id": "arcana_aftermath_sanguine_mark_burnout_10",
@@ -1592,9 +1592,9 @@
     "effect_str": "sanguine_mark_burnout",
     "effect": "target_attack",
     "max_level": 10,
-    "min_duration": 44000,
-    "max_duration": 22000,
-    "duration_increment": -4400
+    "min_duration": "440 seconds",
+    "max_duration": "220 seconds",
+    "duration_increment": "-44 seconds"
   },
   {
     "id": "arcana_aftermath_shockstorm_line",
@@ -1612,9 +1612,9 @@
     "range_increment": 0.8,
     "min_aoe": 2,
     "max_aoe": 2,
-    "min_duration": 1000,
-    "max_duration": 2000,
-    "duration_increment": 100,
+    "min_duration": "10 seconds",
+    "max_duration": "20 seconds",
+    "duration_increment": "1 second",
     "field_id": "fd_electricity",
     "field_chance": 2,
     "min_field_intensity": 1,
@@ -1709,8 +1709,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT" ],
     "effect_str": "arcana_timestop_indicator",
     "effect": "target_attack",
-    "min_duration": 100,
-    "max_duration": 100
+    "min_duration": "1 second",
+    "max_duration": "1 second"
   },
   {
     "id": "arcana_aftermath_wave_destruction_side_effects",
@@ -1722,9 +1722,9 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT" ],
     "effect_str": "arcane_pulse_side_effects",
     "effect": "target_attack",
-    "min_duration": 7920000,
-    "max_duration": 3960000,
-    "duration_increment": -198000
+    "min_duration": "22 hours",
+    "max_duration": "11 hours",
+    "duration_increment": "-33 minutes"
   },
   {
     "type": "SPELL",
