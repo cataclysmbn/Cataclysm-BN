@@ -30,8 +30,7 @@
     "max_aoe": 40,
     "min_range": 10,
     "max_range": 10,
-    "//": "Duration is in moves.",
-    "min_duration": 500,
-    "max_duration": 500
+    "min_duration": "5 s",
+    "max_duration": "5 s"
   }
 ]

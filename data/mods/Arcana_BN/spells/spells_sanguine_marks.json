@@ -67,9 +67,9 @@
     "base_energy_cost": 20,
     "final_energy_cost": 10,
     "energy_increment": -2,
-    "min_duration": 2400,
-    "max_duration": 6000,
-    "duration_increment": 720,
+    "min_duration": "24 s",
+    "max_duration": "60 s",
+    "duration_increment": "720 moves",
     "field_id": "fd_blood",
     "field_chance": 1,
     "min_field_intensity": 1,
@@ -99,9 +99,9 @@
     "base_energy_cost": 28,
     "final_energy_cost": 14,
     "energy_increment": -2.8,
-    "min_duration": 216000,
-    "max_duration": 540000,
-    "duration_increment": 64800,
+    "min_duration": "36 m",
+    "max_duration": "1 h 30 m",
+    "duration_increment": "648 s",
     "spell_class": "ARCANA_SPELL_CLASS_SANGUINE_MARK"
   },
   {
@@ -130,9 +130,9 @@
     "base_energy_cost": 24,
     "final_energy_cost": 12,
     "energy_increment": -2.4,
-    "min_duration": 30000,
-    "max_duration": 150000,
-    "duration_increment": 24000,
+    "min_duration": "5 m",
+    "max_duration": "25 m",
+    "duration_increment": "4 m",
     "spell_class": "ARCANA_SPELL_CLASS_SANGUINE_MARK"
   },
   {
@@ -156,9 +156,9 @@
     "max_damage": 350,
     "damage_increment": 42,
     "effect_str": "bleed",
-    "min_duration": 1400,
-    "max_duration": 3500,
-    "duration_increment": 420,
+    "min_duration": "14 s",
+    "max_duration": "35 s",
+    "duration_increment": "420 moves",
     "min_range": 10,
     "max_range": 15,
     "range_increment": 1,
@@ -235,9 +235,9 @@
     "base_energy_cost": 24,
     "final_energy_cost": 12,
     "energy_increment": -2.4,
-    "min_duration": 60000,
-    "max_duration": 150000,
-    "duration_increment": 18000,
+    "min_duration": "5 m",
+    "max_duration": "25 m",
+    "duration_increment": "3 m",
     "spell_class": "ARCANA_SPELL_CLASS_SANGUINE_MARK"
   },
   {
@@ -261,9 +261,9 @@
     "base_energy_cost": 20,
     "final_energy_cost": 10,
     "energy_increment": -2,
-    "min_duration": 48000,
-    "max_duration": 120000,
-    "duration_increment": 14400,
+    "min_duration": "8 m",
+    "max_duration": "20 m",
+    "duration_increment": "144 s",
     "spell_class": "ARCANA_SPELL_CLASS_SANGUINE_MARK"
   },
   {
@@ -292,9 +292,9 @@
     "base_energy_cost": 24,
     "final_energy_cost": 12,
     "energy_increment": -2.4,
-    "min_duration": 600000,
-    "max_duration": 1500000,
-    "duration_increment": 180000,
+    "min_duration": "100 m",
+    "max_duration": "250 m",
+    "duration_increment": "30 m",
     "spell_class": "ARCANA_SPELL_CLASS_SANGUINE_MARK"
   },
   {
@@ -323,9 +323,9 @@
     "base_energy_cost": 20,
     "final_energy_cost": 10,
     "energy_increment": -2,
-    "min_duration": 480000,
-    "max_duration": 1200000,
-    "duration_increment": 144000,
+    "min_duration": "1 h 20 m",
+    "max_duration": "3 h 20 m",
+    "duration_increment": "24 m",
     "spell_class": "ARCANA_SPELL_CLASS_SANGUINE_MARK"
   },
   {
@@ -354,9 +354,9 @@
     "base_energy_cost": 28,
     "final_energy_cost": 14,
     "energy_increment": -2.8,
-    "min_duration": 720000,
-    "max_duration": 1800000,
-    "duration_increment": 216000,
+    "min_duration": "2 h",
+    "max_duration": "5 h",
+    "duration_increment": "36 m",
     "spell_class": "ARCANA_SPELL_CLASS_SANGUINE_MARK"
   },
   {
@@ -379,9 +379,9 @@
     "energy_increment": -1.2,
     "difficulty": 2,
     "skill": "magic",
-    "min_duration": 36000,
-    "max_duration": 180000,
-    "duration_increment": 28800,
+    "min_duration": "6 m",
+    "max_duration": "30 m",
+    "duration_increment": "288 s",
     "energy_source": "HP",
     "spell_class": "ARCANA_SPELL_CLASS_SANGUINE_MARK"
   }
