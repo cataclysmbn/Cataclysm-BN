@@ -91,7 +91,11 @@
     "name": { "str": "orichalcum combat knife", "str_pl": "orichalcum combat knives" },
     "description": "A variant of the combat knife that is made of orichalcum instead of steel.  Sharper and easier to maintain than steel while just as dense, this knife also has a thinner blade, which shaves off some weight.",
     "material": [ "orichalcum_metal" ],
-    "proportional": { "cutting": 1.1, "price": 5, "weight": 0.99 },
+    "proportional": { "price": 5, "weight": 0.99 },
+    "attacks": [
+      { "id": "CUT", "proportional": { "damage": { "values": [ { "damage_type": "cut", "amount": 1.1 } ] } } },
+      { "id": "THRUST", "proportional": { "damage": { "values": [ { "damage_type": "stab", "amount": 1.1 } ] } } }
+    ],
     "color": "yellow"
   },
   {
