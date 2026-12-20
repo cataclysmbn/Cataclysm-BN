@@ -401,7 +401,7 @@
     "max_aoe": 1,
     "effect_str": "nausea",
     "min_duration": "5 minutes",
-    "max_duration": "10 minutes",
+    "max_duration": "10 minutes"
   },
   {
     "id": "arcana_monster_moruboru_wonder_stun",

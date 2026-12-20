@@ -1027,7 +1027,7 @@
     "effect": "target_attack",
     "effect_str": "blind",
     "min_duration": "1 second",
-    "max_duration": "30 seconds",
+    "max_duration": "30 seconds"
   },
   {
     "id": "arcana_item_orb_veil_wonder_citrine",

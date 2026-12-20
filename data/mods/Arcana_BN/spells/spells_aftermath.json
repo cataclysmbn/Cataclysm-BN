@@ -367,7 +367,7 @@
     "max_level": 20,
     "min_duration": "9 seconds",
     "max_duration": "45 seconds",
-    "duration_increment": "180 moves",
+    "duration_increment": "180 moves"
   },
   {
     "id": "arcana_aftermath_consecrate_dispel_summons",
