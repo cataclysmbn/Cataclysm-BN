@@ -422,7 +422,7 @@
     "base_energy_cost": 480,
     "final_energy_cost": 240,
     "energy_increment": -12,
-    "min_duration": "70 minutes",
+    "min_duration": "7 minutes",
     "max_duration": "35 minutes",
     "duration_increment": "84 seconds",
     "spell_class": "ARCANA_SPELL_CLASS_ARCANE_BLESSING"
