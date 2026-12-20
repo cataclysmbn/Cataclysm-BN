@@ -9,7 +9,6 @@
       ".": "t_flat_roof",
       " ": "t_open_air",
       "o": "t_glass_roof",
-      "_": "t_floor",
       "-": "t_gutter",
       "4": "t_gutter_downspout",
       "5": "t_gutter_drop",
