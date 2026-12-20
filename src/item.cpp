@@ -9829,9 +9829,9 @@ detached_ptr<item> item::use_charges( detached_ptr<item> &&self, const itype_id 
     const auto sealed = sealed_charges( obj, what );
 
     consume_preferred_charges(
-        [&obj]( const visit_callback &visitor ) {
-            obj.remove_items_with( visitor );
-        }, sealed, what, qty, filter, used );
+    [&obj]( const visit_callback & visitor ) {
+        obj.remove_items_with( visitor );
+    }, sealed, what, qty, filter, used );
 
     obj.remove_items_with( [&qty, &filter, &handle_item]( detached_ptr<item> &&e ) {
         if( qty == 0 ) {

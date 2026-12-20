@@ -11714,9 +11714,9 @@ std::vector<detached_ptr<item>> Character::use_charges( const itype_id &what, in
     const auto sealed = sealed_charges( *this, what );
 
     consume_preferred_charges(
-        [this]( const visit_callback &visitor ) {
-            remove_items_with( visitor );
-        }, sealed, what, qty, filter, res );
+    [this]( const visit_callback & visitor ) {
+        remove_items_with( visitor );
+    }, sealed, what, qty, filter, res );
 
     bool has_tool_with_UPS = false;
     const auto p = bub_pos();
