@@ -1768,7 +1768,8 @@ int throwing_dispersion( const Character &c, const item &to_throw, Creature *cri
     int throw_difficulty = 1000;
     // 1000 penalty for every liter after the first
     // Except javelin type items
-    throw_difficulty += to_throw.has_flag(flag_id("JAVELIN")) ? 0 : std::max<int>( 0, units::to_milliliter( volume - 1_liter ) );
+    throw_difficulty += to_throw.has_flag( flag_id( "JAVELIN" ) ) ? 0 : std::max<int>( 0,
+                        units::to_milliliter( volume - 1_liter ) );
     // 1 penalty for gram above str*100 grams (at 0 skill)
     ///\EFFECT_STR decreases throwing dispersion when throwing heavy objects
     const int weight_in_gram = units::to_gram( weight );
