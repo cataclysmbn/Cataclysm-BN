@@ -3507,6 +3507,13 @@ bool target_ui::set_cursor_pos( const tripoint_bub_ms &new_pos )
         recalc_aim_turning_penalty();
     } else if( mode == TargetMode::Spell ) {
         spell_aoe = casting->get_aoe_tiles(src, dst);
+
+        if(!casting->type->additional_spells.empty()) {
+            // We want to account for the sub-spells potentially having larger AOE than the main spell
+            for (auto sp : casting->type->additional_spells) {
+                auto sp_aoe = sp.get_spell().get_aoe_tiles(src, dst);
+                spell_aoe.insert(sp_aoe.begin(), sp_aoe.end());
+            }
         }
     } else if( mode == TargetMode::Turrets ) {
         update_turrets_in_range();
