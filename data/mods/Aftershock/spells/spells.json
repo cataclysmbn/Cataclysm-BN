@@ -23,7 +23,7 @@
     "effect": "target_attack",
     "effect_str": "afs_generic_speed_bonus",
     "base_casting_time": 1,
-    "min_duration": 100,
-    "max_duration": 100
+    "min_duration": "1 s",
+    "max_duration": "1 s"
   }
 ]

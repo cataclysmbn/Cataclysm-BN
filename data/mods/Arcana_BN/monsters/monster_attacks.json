@@ -15,8 +15,8 @@
     "min_aoe": 2,
     "max_aoe": 2,
     "effect_str": "archon_gaze_effect",
-    "min_duration": 120000,
-    "max_duration": 210000,
+    "min_duration": "20 minutes",
+    "max_duration": "35 minutes",
     "field_id": "fd_archon_rift",
     "field_chance": 2,
     "min_field_intensity": 1,
@@ -38,8 +38,8 @@
     "min_aoe": 2,
     "max_aoe": 2,
     "effect_str": "archon_gaze_effect",
-    "min_duration": 90000,
-    "max_duration": 180000,
+    "min_duration": "15 minutes",
+    "max_duration": "30 minutes",
     "field_id": "fd_archon_rift",
     "field_chance": 3,
     "min_field_intensity": 1,
@@ -76,8 +76,8 @@
     "min_range": 15,
     "max_range": 15,
     "effect_str": "paralyzepoison",
-    "min_duration": 1000,
-    "max_duration": 3000,
+    "min_duration": "10 seconds",
+    "max_duration": "30 seconds",
     "damage_type": "stab"
   },
   {
@@ -94,8 +94,8 @@
     "min_range": 20,
     "max_range": 20,
     "effect_str": "paralyzepoison",
-    "min_duration": 2000,
-    "max_duration": 6000,
+    "min_duration": "20 seconds",
+    "max_duration": "60 seconds",
     "damage_type": "stab"
   },
   {
@@ -133,8 +133,8 @@
     "flags": [ "RANDOM_DURATION", "SILENT" ],
     "min_range": 7,
     "max_range": 7,
-    "min_duration": 90000,
-    "max_duration": 180000,
+    "min_duration": "15 minutes",
+    "max_duration": "30 minutes",
     "field_id": "fd_blood",
     "field_chance": 1,
     "min_field_intensity": 2,
@@ -152,8 +152,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION", "SILENT" ],
     "min_range": 7,
     "max_range": 7,
-    "min_duration": 90000,
-    "max_duration": 180000,
+    "min_duration": "15 minutes",
+    "max_duration": "30 minutes",
     "field_id": "fd_gibs_flesh",
     "field_chance": 2,
     "min_field_intensity": 2,
@@ -171,8 +171,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION", "SILENT" ],
     "min_range": 7,
     "max_range": 7,
-    "min_duration": 15000,
-    "max_duration": 30000,
+    "min_duration": "2 minutes 30 seconds",
+    "max_duration": "5 minutes",
     "field_id": "fd_smoke",
     "field_chance": 3,
     "min_field_intensity": 2,
@@ -246,8 +246,8 @@
     "min_range": 7,
     "max_range": 7,
     "effect_str": "nausea",
-    "min_duration": 30000,
-    "max_duration": 60000
+    "min_duration": "5 minutes",
+    "max_duration": "10 minutes"
   },
   {
     "id": "arcana_monster_dracolich_failed_breath_wonder_fetid_goop",
@@ -261,8 +261,8 @@
     "min_range": 7,
     "max_range": 7,
     "effect_str": "fetid_goop",
-    "min_duration": 60000,
-    "max_duration": 120000
+    "min_duration": "10 minutes",
+    "max_duration": "20 minutes"
   },
   {
     "id": "arcana_monster_dracolich_failed_breath_wonder_boomered",
@@ -276,8 +276,8 @@
     "min_range": 7,
     "max_range": 7,
     "effect_str": "boomered",
-    "min_duration": 1000,
-    "max_duration": 2000
+    "min_duration": "10 seconds",
+    "max_duration": "20 seconds"
   },
   {
     "id": "arcana_monster_mech_flare",
@@ -293,8 +293,8 @@
     "min_range": 25,
     "max_range": 25,
     "effect_str": "haslight",
-    "min_duration": 30000,
-    "max_duration": 30000,
+    "min_duration": "5 minutes",
+    "max_duration": "5 minutes",
     "field_id": "fd_plasma",
     "field_chance": 1,
     "min_field_intensity": 1,
@@ -313,8 +313,8 @@
     "max_range": 25,
     "min_aoe": 5,
     "max_aoe": 5,
-    "min_duration": 30000,
-    "max_duration": 30000,
+    "min_duration": "5 minutes",
+    "max_duration": "5 minutes",
     "field_id": "fd_veil_light",
     "field_chance": 1,
     "min_field_intensity": 1,
@@ -333,8 +333,8 @@
     "max_range": 25,
     "min_aoe": 5,
     "max_aoe": 5,
-    "min_duration": 1000,
-    "max_duration": 1000,
+    "min_duration": "10 seconds",
+    "max_duration": "10 seconds",
     "field_id": "fd_dazzling",
     "field_chance": 10,
     "min_field_intensity": 1,
@@ -355,8 +355,8 @@
     "max_range": 8,
     "min_aoe": 1,
     "max_aoe": 1,
-    "min_duration": 30000,
-    "max_duration": 30000,
+    "min_duration": "5 minutes",
+    "max_duration": "5 minutes",
     "field_id": "fd_migo_atmosphere",
     "field_chance": 1,
     "min_field_intensity": 1,
@@ -400,8 +400,8 @@
     "min_aoe": 1,
     "max_aoe": 1,
     "effect_str": "nausea",
-    "min_duration": 30000,
-    "max_duration": 60000
+    "min_duration": "5 minutes",
+    "max_duration": "10 minutes"
   },
   {
     "id": "arcana_monster_moruboru_wonder_stun",
@@ -417,8 +417,8 @@
     "min_aoe": 1,
     "max_aoe": 1,
     "effect_str": "stunned",
-    "min_duration": 3000,
-    "max_duration": 6000
+    "min_duration": "30 seconds",
+    "max_duration": "1 minute"
   },
   {
     "id": "arcana_monster_moruboru_wonder_paralyzepoison",
@@ -434,8 +434,8 @@
     "min_aoe": 1,
     "max_aoe": 1,
     "effect_str": "paralyzepoison",
-    "min_duration": 30000,
-    "max_duration": 60000
+    "min_duration": "5 minutes",
+    "max_duration": "10 minutes"
   },
   {
     "id": "arcana_monster_moruboru_wonder_foodpoison",
@@ -451,8 +451,8 @@
     "min_aoe": 1,
     "max_aoe": 1,
     "effect_str": "foodpoison",
-    "min_duration": 90000,
-    "max_duration": 180000
+    "min_duration": "15 minutes",
+    "max_duration": "30 minutes"
   },
   {
     "id": "arcana_monster_moruboru_wonder_slimed",
@@ -468,8 +468,8 @@
     "min_aoe": 1,
     "max_aoe": 1,
     "effect_str": "slimed",
-    "min_duration": 60000,
-    "max_duration": 120000
+    "min_duration": "10 minutes",
+    "max_duration": "20 minutes"
   },
   {
     "id": "arcana_monster_moruboru_wonder_formication",
@@ -486,8 +486,8 @@
     "max_aoe": 1,
     "effect_str": "formication",
     "affected_body_parts": [ "TORSO" ],
-    "min_duration": 30000,
-    "max_duration": 60000
+    "min_duration": "5 minutes",
+    "max_duration": "10 minutes"
   },
   {
     "id": "arcana_monster_summoner",
@@ -540,8 +540,8 @@
     "max_damage": 1,
     "min_aoe": 3,
     "max_aoe": 3,
-    "min_duration": 30000,
-    "max_duration": 60000
+    "min_duration": "5 minutes",
+    "max_duration": "10 minutes"
   },
   {
     "id": "arcana_monster_summoner_shadow",
@@ -557,8 +557,8 @@
     "max_damage": 1,
     "min_aoe": 3,
     "max_aoe": 3,
-    "min_duration": 30000,
-    "max_duration": 60000
+    "min_duration": "5 minutes",
+    "max_duration": "10 minutes"
   },
   {
     "id": "arcana_monster_summoner_kreck",
@@ -574,8 +574,8 @@
     "max_damage": 1,
     "min_aoe": 3,
     "max_aoe": 3,
-    "min_duration": 30000,
-    "max_duration": 60000
+    "min_duration": "5 minutes",
+    "max_duration": "10 minutes"
   },
   {
     "id": "arcana_monster_summoner_angel",
@@ -591,7 +591,7 @@
     "max_damage": 1,
     "min_aoe": 3,
     "max_aoe": 3,
-    "min_duration": 30000,
-    "max_duration": 60000
+    "min_duration": "300 seconds",
+    "max_duration": "600 seconds"
   }
 ]
