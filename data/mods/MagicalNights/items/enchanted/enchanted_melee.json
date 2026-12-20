@@ -531,8 +531,19 @@
     "copy-from": "cavalry_sabre",
     "looks_like": "cavalry_sabre",
     "name": "cavalry sabre +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -540,8 +551,19 @@
     "copy-from": "cavalry_sabre",
     "looks_like": "cavalry_sabre",
     "name": "cavalry sabre +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -603,8 +625,19 @@
     "copy-from": "katana",
     "looks_like": "katana",
     "name": "katana +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -612,8 +645,19 @@
     "copy-from": "katana",
     "looks_like": "katana",
     "name": "katana +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -729,8 +773,20 @@
     "copy-from": "nodachi",
     "looks_like": "nodachi",
     "name": "nodachi +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "//": "Idea is thrust is not really easy to use without the space for it, reach thrust additionally gains the to-hit penalty typical of curved swords that're allowed to thrust.",
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST_REACH",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -738,8 +794,20 @@
     "copy-from": "nodachi",
     "looks_like": "nodachi",
     "name": "nodachi +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "//": "Idea is thrust is not really easy to use without the space for it, reach thrust additionally gains the to-hit penalty typical of curved swords that're allowed to thrust.",
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST_REACH",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -819,8 +887,19 @@
     "copy-from": "wakizashi",
     "looks_like": "wakizashi",
     "name": "wakizashi +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -828,8 +907,19 @@
     "copy-from": "wakizashi",
     "looks_like": "wakizashi",
     "name": "wakizashi +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -935,8 +1025,19 @@
     "copy-from": "dao",
     "looks_like": "dao",
     "name": "dao +1",
-    "proportional": { "price": 3, "bashing": 1.1, "cutting": 1.1, "weight": 0.9 },
-    "relative": { "to_hit": 1 }
+    "proportional": { "price": 3, "weight": 0.9 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "cut", "amount": 1.1 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 1 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.1 }, { "damage_type": "stab", "amount": 1.1 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
@@ -944,8 +1045,19 @@
     "copy-from": "dao",
     "looks_like": "dao",
     "name": "dao +2",
-    "proportional": { "price": 6, "bashing": 1.2, "cutting": 1.2, "weight": 0.8 },
-    "relative": { "to_hit": 2 }
+    "proportional": { "price": 6, "weight": 0.8 },
+    "attacks": [
+      {
+        "id": "CUT",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "cut", "amount": 1.2 } ] } }
+      },
+      {
+        "id": "THRUST",
+        "relative": { "to_hit": 2 },
+        "proportional": { "damage": { "values": [ { "damage_type": "bash", "amount": 1.2 }, { "damage_type": "stab", "amount": 1.2 } ] } }
+      }
+    ]
   },
   {
     "type": "GENERIC",
