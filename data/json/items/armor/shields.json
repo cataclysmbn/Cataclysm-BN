@@ -312,6 +312,7 @@
     "type": "ARMOR",
     "name": { "str": "large spiked shield" },
     "description": "A large metal reinforced shield with spikes jutting out of it.  Can be used as a melee weapon if need be.",
+    "volume": "5 L",
     "weight": "5500 g",
     "price": "120 USD",
     "price_postapoc": "14 USD",

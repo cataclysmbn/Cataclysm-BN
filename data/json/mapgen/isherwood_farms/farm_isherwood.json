@@ -377,18 +377,25 @@
         "                                                ",
         "                                                "
       ],
-      "palettes": [ "roof_palette" ],
       "terrain": {
         ".": "t_shingle_flat_roof",
-        "6": "t_floor",
         ",": "t_metal_flat_roof",
         ">": "t_ladder_down",
-        "_": "t_floor",
+        " ": "t_open_air",
         "*": "t_open_air_rooved",
-        "#": "t_wall_wood",
-        " ": "t_open_air"
+        "-": "t_gutter",
+        "5": "t_gutter_drop",
+        "_": "t_floor",
+        "6": "t_floor",
+        "#": "t_wall_wood"
       },
-      "furniture": { "6": "f_hay" }
+      "furniture": {
+        "&": "f_roof_turbine_vent",
+        ":": "f_cellphone_booster",
+        "X": "f_small_satelitte_dish",
+        "=": "f_vent_pipe",
+        "6": "f_hay"
+      }
     }
   },
   {

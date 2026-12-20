@@ -2239,11 +2239,13 @@ std::string JsonIn::line_number( int offset_modifier )
 
 void JsonIn::warn( const std::string &message, int offset, bool debug )
 {
+    int location = tell();
     try {
         error( message, offset );
     } catch( const JsonError &e ) {
         debugmsg_of( debug ? DL::Debug : DL::Error, "%s", e.what() );
     }
+    seek( location );
 }
 
 void JsonIn::error( const std::string &message, int offset )

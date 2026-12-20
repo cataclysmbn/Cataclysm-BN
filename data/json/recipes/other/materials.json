@@ -35,7 +35,8 @@
     "batch_time_factors": [ 83, 3 ],
     "flags": [ "BLIND_NO_EFFECT" ],
     "tools": [ [ [ "rock_quern", -1 ], [ "clay_quern", -1 ] ] ],
-    "components": [ [ [ "chitin_piece", 1 ], [ "acidchitin_piece", 1 ] ] ]
+    "//": "Assorted bugs are assumed to be 60% actual insects, which themselves are 15% chitin.",
+    "components": [ [ [ "chitin_piece", 1 ], [ "acidchitin_piece", 1 ], [ "assorted_bugs", 10 ] ] ]
   },
   {
     "type": "recipe",
@@ -51,7 +52,7 @@
     "batch_time_factors": [ 83, 3 ],
     "flags": [ "BLIND_NO_EFFECT" ],
     "tools": [ [ [ "mortar_pestle", -1 ] ] ],
-    "components": [ [ [ "chitin_piece", 1 ] ] ]
+    "components": [ [ [ "chitin_piece", 1 ], [ "acidchitin_piece", 1 ], [ "assorted_bugs", 10 ] ] ]
   },
   {
     "type": "recipe",

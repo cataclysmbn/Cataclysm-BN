@@ -37,9 +37,18 @@
     "volume": "750 ml",
     "price": "200 USD",
     "price_postapoc": "10 USD",
-    "cutting": 12,
-    "bashing": 4,
-    "to_hit": 2,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "cut", "amount": 12 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 4 }, { "damage_type": "stab", "amount": 12 } ] }
+      }
+    ],
     "symbol": ";",
     "qualities": [ [ "CUT", 1 ], [ "CUT_FINE", 1 ], [ "PRY", 2 ] ],
     "flags": [ "SHEATH_KNIFE", "UNARMED_WEAPON", "STAB", "UNBREAKABLE_MELEE" ],
@@ -80,9 +89,18 @@
     "volume": "2500 ml",
     "price": "200000 USD",
     "price_postapoc": "90 USD",
-    "cutting": 35,
-    "bashing": 15,
-    "to_hit": 2,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 15 }, { "damage_type": "cut", "amount": 35 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 15 }, { "damage_type": "stab", "amount": 35 } ] }
+      }
+    ],
     "symbol": ";",
     "qualities": [ [ "BUTCHER", 7 ] ],
     "flags": [ "UNBREAKABLE_MELEE", "SHEATH_SWORD" ],
@@ -168,12 +186,23 @@
     "volume": "5 L",
     "price": "200000 USD",
     "price_postapoc": "150 USD",
-    "cutting": 80,
-    "bashing": 95,
-    "to_hit": 5,
+    "//": "Long enough that it can cut or thrust at range, but limited to cutting when up close.",
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 5,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 95 }, { "damage_type": "cut", "amount": 80 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 5,
+        "min_range": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 95 }, { "damage_type": "stab", "amount": 80 } ] }
+      }
+    ],
     "symbol": ";",
     "qualities": [ [ "PRY", 4 ] ],
-    "flags": [ "UNBREAKABLE_MELEE" ],
+    "flags": [ "UNBREAKABLE_MELEE", "REACH_ATTACK" ],
     "techniques": [ "WBLOCK_3", "tec_feint", "tec_counter", "BERSERK", "DSBI", "DSINERTIAL" ]
   },
   {

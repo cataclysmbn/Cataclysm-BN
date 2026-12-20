@@ -1895,6 +1895,11 @@ void options_manager::add_options_interface()
          true
        );
 
+    add( "CLEAR_NUMERIC_INPUT", interface, translate_marker( "Clear numeric option input fields" ),
+         translate_marker( "If true, numeric option input fields open empty instead of displaying the current value." ),
+         false
+       );
+
     add( "QUERY_DISASSEMBLE", interface, translate_marker( "Query on disassembly while butchering" ),
          translate_marker( "If true, will query before disassembling items while butchering." ),
          true
@@ -2611,6 +2616,9 @@ void options_manager::add_options_debug()
          translate_marker( "If true, will show additional warnings for JSON data correctness." ),
          true
        );
+    add( "STRICT_UNIT_CHECKS", debug, translate_marker( "String Unit Checks" ),
+         translate_marker( "If true, unit check errors will be verbose instead of silent. but written to log" ),
+         false );
 
     add( "MIGRATION_CHECKS", debug, translate_marker( "Migration checks" ),
          translate_marker( "If true, the game will report any migrated items in itemgroups. This will not function with certain mods that depend on migrations" ),
@@ -3922,7 +3930,7 @@ std::string options_manager::show( bool ingame, const bool world_options_only,
                     const std::string opt_val = string_input_popup()
                                                 .title( current_opt.getMenuText() )
                                                 .width( 10 )
-                                                .text( old_opt_val )
+                                                .text( ::get_option<bool>( "CLEAR_NUMERIC_INPUT" ) ? "" : old_opt_val )
                                                 .only_digits( is_int )
                                                 .query_string();
                     if( !opt_val.empty() && opt_val != old_opt_val ) {

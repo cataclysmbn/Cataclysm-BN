@@ -11,8 +11,8 @@
     "min_range": 2,
     "max_range": 2,
     "effect": "target_attack",
-    "min_duration": 500,
-    "max_duration": 1500
+    "min_duration": "5 s",
+    "max_duration": "15 s"
   },
   {
     "id": "arcana_react_dragonblood_knockdown",
@@ -26,8 +26,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION", "SILENT" ],
     "min_range": 1,
     "max_range": 1,
-    "min_duration": 100,
-    "max_duration": 200
+    "min_duration": "1 s",
+    "max_duration": "2 s"
   },
   {
     "type": "SPELL",
@@ -39,8 +39,8 @@
     "valid_targets": [ "self" ],
     "effect": "target_attack",
     "effect_str": "arcana_evil_mimic",
-    "min_duration": 150000,
-    "max_duration": 210000
+    "min_duration": "25 m",
+    "max_duration": "35 m"
   },
   {
     "id": "arcana_react_bloodscourge_fire",
@@ -54,8 +54,8 @@
     "effect_str": "onfire",
     "min_range": 2,
     "max_range": 2,
-    "min_duration": 200,
-    "max_duration": 400
+    "min_duration": "2 s",
+    "max_duration": "4 s"
   },
   {
     "id": "arcana_react_drain_life",
@@ -69,8 +69,8 @@
     "min_damage": -1,
     "max_damage": -3,
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION", "RANDOM_DAMAGE", "SILENT" ],
-    "min_duration": 500,
-    "max_duration": 1000
+    "min_duration": "5 s",
+    "max_duration": "10 s"
   },
   {
     "id": "arcana_react_drain_life_improved",
@@ -84,8 +84,8 @@
     "min_damage": -3,
     "max_damage": -6,
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION", "RANDOM_DAMAGE", "SILENT" ],
-    "min_duration": 600,
-    "max_duration": 1200
+    "min_duration": "6 s",
+    "max_duration": "12 s"
   },
   {
     "type": "SPELL",
@@ -97,8 +97,8 @@
     "effect_str": "arcana_lingering_chill",
     "min_range": 1,
     "max_range": 1,
-    "min_duration": 1000,
-    "max_duration": 2000,
+    "min_duration": "10 s",
+    "max_duration": "20 s",
     "effect": "target_attack",
     "flags": [ "NO_EXPLOSION_VFX", "SILENT" ]
   },
@@ -128,8 +128,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION" ],
     "effect": "target_attack",
     "effect_str": "attention",
-    "min_duration": 6000,
-    "max_duration": 18000
+    "min_duration": "1 m",
+    "max_duration": "3 m"
   },
   {
     "type": "SPELL",
@@ -153,8 +153,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION" ],
     "effect": "target_attack",
     "effect_str": "teleglow",
-    "min_duration": 12000,
-    "max_duration": 24000
+    "min_duration": "2 m",
+    "max_duration": "4 m"
   },
   {
     "type": "SPELL",
@@ -166,8 +166,8 @@
     "effect_str": "arcana_lingering_chill",
     "min_range": 2,
     "max_range": 2,
-    "min_duration": 100,
-    "max_duration": 300,
+    "min_duration": "1 s",
+    "max_duration": "3 s",
     "effect": "target_attack",
     "flags": [ "NO_EXPLOSION_VFX", "SILENT" ]
   },
@@ -181,8 +181,8 @@
     "effect": "target_attack",
     "effect_str": "sanguine_staff_buff",
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION", "SILENT" ],
-    "min_duration": 6000,
-    "max_duration": 18000
+    "min_duration": "1 m",
+    "max_duration": "3 m"
   },
   {
     "type": "SPELL",
@@ -195,8 +195,8 @@
     "effect": "target_attack",
     "effect_str": "hallu",
     "extra_effects": [ { "id": "arcana_react_moonstone_touch_2" } ],
-    "min_duration": 15000,
-    "max_duration": 45000
+    "min_duration": "150 s",
+    "max_duration": "450 s"
   },
   {
     "type": "SPELL",
@@ -208,8 +208,8 @@
     "valid_targets": [ "self" ],
     "effect": "target_attack",
     "effect_str": "arcana_moonstone_touch",
-    "min_duration": 200,
-    "max_duration": 400
+    "min_duration": "2 s",
+    "max_duration": "4 s"
   },
   {
     "id": "arcana_react_shadowy_shield",
@@ -228,8 +228,8 @@
     "sound_description": "a strange rush of wind!",
     "min_range": 5,
     "max_range": 5,
-    "min_duration": 500,
-    "max_duration": 1000,
+    "min_duration": "5 s",
+    "max_duration": "10 s",
     "field_id": "fd_veil_darkness",
     "field_chance": 1,
     "min_field_intensity": 2,
@@ -257,8 +257,8 @@
     "min_range": 2,
     "max_range": 2,
     "effect": "target_attack",
-    "min_duration": 1000,
-    "max_duration": 2000
+    "min_duration": "10 s",
+    "max_duration": "20 s"
   },
   {
     "id": "arcana_react_sun_sword_burn",
@@ -272,8 +272,8 @@
     "min_range": 2,
     "max_range": 2,
     "effect": "target_attack",
-    "min_duration": 2000,
-    "max_duration": 5000
+    "min_duration": "20 s",
+    "max_duration": "50 s"
   },
   {
     "id": "arcana_react_sun_sword_daze",
@@ -287,8 +287,8 @@
     "min_range": 2,
     "max_range": 2,
     "effect": "target_attack",
-    "min_duration": 5000,
-    "max_duration": 10000
+    "min_duration": "50 s",
+    "max_duration": "100 s"
   },
   {
     "id": "arcana_react_symbol_judgment_zap",
@@ -302,8 +302,8 @@
     "min_range": 1,
     "max_range": 1,
     "effect": "target_attack",
-    "min_duration": 100,
-    "max_duration": 500
+    "min_duration": "1 s",
+    "max_duration": "5 s"
   },
   {
     "id": "arcana_react_shrike_misericorde_chill",
@@ -317,8 +317,8 @@
     "min_range": 1,
     "max_range": 1,
     "effect": "target_attack",
-    "min_duration": 500,
-    "max_duration": 1000
+    "min_duration": "5 s",
+    "max_duration": "10 s"
   },
   {
     "id": "arcana_react_phase_shield",

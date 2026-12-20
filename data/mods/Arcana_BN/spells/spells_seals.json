@@ -18,8 +18,8 @@
     "max_level": 10,
     "base_casting_time": 100,
     "final_casting_time": 100,
-    "min_duration": 216000,
-    "max_duration": 288000
+    "min_duration": "36 m",
+    "max_duration": "48 m"
   },
   {
     "id": "arcana_seal_clairvoyance",
@@ -36,8 +36,8 @@
     "max_level": 10,
     "base_casting_time": 140,
     "final_casting_time": 140,
-    "min_duration": 324000,
-    "max_duration": 432000
+    "min_duration": "54 m",
+    "max_duration": "72 m"
   },
   {
     "id": "arcana_seal_clarity_blood",
@@ -57,8 +57,8 @@
     "max_level": 10,
     "base_casting_time": 100,
     "final_casting_time": 100,
-    "min_duration": 72000,
-    "max_duration": 96000
+    "min_duration": "12 m",
+    "max_duration": "16 m"
   },
   {
     "id": "arcana_seal_confuse_monster",
@@ -79,8 +79,8 @@
     "skill": "magic",
     "base_casting_time": 80,
     "final_casting_time": 80,
-    "min_duration": 9000,
-    "max_duration": 12000
+    "min_duration": "1 m 30 s",
+    "max_duration": "2 m"
   },
   {
     "id": "arcana_seal_conjure_acid",
@@ -109,8 +109,8 @@
     "skill": "magic",
     "base_casting_time": 100,
     "final_casting_time": 100,
-    "min_duration": 4800,
-    "max_duration": 6400,
+    "min_duration": "48 s",
+    "max_duration": "64 s",
     "damage_type": "acid",
     "field_id": "fd_acid",
     "field_chance": 6,
@@ -138,8 +138,8 @@
     "max_level": 10,
     "base_casting_time": 80,
     "final_casting_time": 80,
-    "min_duration": 54000,
-    "max_duration": 72000
+    "min_duration": "9 m",
+    "max_duration": "12 m"
   },
   {
     "id": "arcana_seal_healing",
@@ -161,8 +161,8 @@
     "base_casting_time": 140,
     "final_casting_time": 140,
     "skill": "magic",
-    "min_duration": 100,
-    "max_duration": 100
+    "min_duration": "1 s",
+    "max_duration": "1 s"
   },
   {
     "id": "arcana_seal_heat_ward",
@@ -182,8 +182,8 @@
     "max_level": 10,
     "base_casting_time": 120,
     "final_casting_time": 120,
-    "min_duration": 90000,
-    "max_duration": 120000
+    "min_duration": "15 m",
+    "max_duration": "20 m"
   },
   {
     "id": "arcana_seal_insight",
@@ -203,8 +203,8 @@
     "max_level": 10,
     "base_casting_time": 80,
     "final_casting_time": 80,
-    "min_duration": 162000,
-    "max_duration": 216000
+    "min_duration": "27 m",
+    "max_duration": "36 m"
   },
   {
     "id": "arcana_seal_lightning_ward",
@@ -224,8 +224,8 @@
     "max_level": 10,
     "base_casting_time": 100,
     "final_casting_time": 100,
-    "min_duration": 72000,
-    "max_duration": 96000
+    "min_duration": "12 m",
+    "max_duration": "16 m"
   },
   {
     "id": "arcana_seal_might",
@@ -245,8 +245,8 @@
     "max_level": 10,
     "base_casting_time": 120,
     "final_casting_time": 120,
-    "min_duration": 270000,
-    "max_duration": 360000
+    "min_duration": "45 m",
+    "max_duration": "1 h"
   },
   {
     "id": "arcana_seal_overgrowth",
@@ -288,8 +288,8 @@
     "max_level": 10,
     "base_casting_time": 140,
     "final_casting_time": 140,
-    "min_duration": 108000,
-    "max_duration": 144000
+    "min_duration": "18 m",
+    "max_duration": "24 m"
   },
   {
     "id": "arcana_seal_shockstorm",
@@ -319,8 +319,8 @@
     "skill": "magic",
     "base_casting_time": 120,
     "final_casting_time": 120,
-    "min_duration": 15000,
-    "max_duration": 20000,
+    "min_duration": "150 s",
+    "max_duration": "200 s",
     "damage_type": "electric",
     "field_id": "fd_electricity",
     "field_chance": 10,
@@ -347,7 +347,7 @@
     "max_level": 10,
     "base_casting_time": 120,
     "final_casting_time": 120,
-    "min_duration": 90000,
-    "max_duration": 120000
+    "min_duration": "15 m",
+    "max_duration": "20 m"
   }
 ]

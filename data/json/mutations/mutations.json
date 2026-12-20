@@ -985,7 +985,7 @@
     "name": { "str": "Natural Omnivore" },
     "points": 2,
     "description": "You embody your omnivorous nature!  You are able to eat almost anything considered normal human food, with the exception of heavily processed foods.",
-    "cancels": [ "ANTIWHEAT", "MEATARIAN", "ANTIFRUIT", "LACTOSE", "VEGETARIAN" ],
+    "cancels": [ "ANTIWHEAT", "MEATARIAN", "ANTIFRUIT", "LACTOSE", "VEGETARIAN", "ANTINUT" ],
     "threshreq": [ "THRESH_ALPHA" ],
     "category": [ "ALPHA" ]
   },
@@ -996,6 +996,14 @@
     "points": -2,
     "description": "You have a rare allergy that prevents you from eating most types of grains such as wheat or oats.  It's possible for you to eat them, but you will suffer morale penalties and obtain less nutrition from them.",
     "vitamins_absorb_multi": [ [ "wheat", [ [ "vitA", 0 ], [ "vitB", 0 ], [ "vitC", 0 ], [ "calcium", 0 ], [ "iron", 0 ] ] ] ],
+    "starting_trait": true
+  },
+  {
+    "type": "mutation",
+    "id": "ANTINUT",
+    "name": { "str": "Nut Intolerance" },
+    "points": -1,
+    "description": "You have a common allergy to peanuts and tree nuts.  It's possible for you to eat them, but you will suffer morale penalties and obtain less nutrition from them.",
     "starting_trait": true
   },
   {
@@ -7139,7 +7147,8 @@
     "starting_trait": true,
     "random_starting_trait": false,
     "valid": false,
-    "purifiable": false
+    "purifiable": false,
+    "cancels": [ "WAYFARER_SELF" ]
   },
   {
     "type": "mutation",
@@ -7150,7 +7159,8 @@
     "starting_trait": true,
     "random_starting_trait": false,
     "valid": false,
-    "purifiable": false
+    "purifiable": false,
+    "cancels": [ "WAYFARER" ]
   },
   {
     "type": "mutation",
