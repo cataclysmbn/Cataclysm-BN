@@ -6,9 +6,9 @@ TEST_CASE("explosive traps load explosion data from JSON", "[trap][explosion]") 
         const trap& tr = trap_str_id("tr_landmine").obj();
         CHECK(static_cast<bool>(tr.explosion));
         CHECK(tr.explosion.damage == 40);
-        CHECK(tr.explosion.radius == 3.0f);
+        CHECK(tr.explosion.radius == 2.0f);
         REQUIRE(tr.explosion.fragment);
-        CHECK(tr.explosion.fragment->range == 6);
+        CHECK(tr.explosion.fragment->range == 8);
     }
 
     SECTION("buried land mine") {
