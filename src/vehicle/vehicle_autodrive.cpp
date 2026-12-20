@@ -254,9 +254,7 @@ struct point_queue {
     std::queue<tripoint_bub_ms> to_check;
     std::unordered_set<tripoint_bub_ms> visited;
     void enqueue(const tripoint_bub_ms& p) {
-        if (visited.find(p) == visited.end()) {
-            to_check.push(p);
-        }
+        if (visited.find(p) == visited.end()) { to_check.push(p); }
     }
 };
 
@@ -300,7 +298,8 @@ struct auto_navigation_data {
     // known obstacles on the view map
     bool is_obstacle[NAV_VIEW_SIZE_X][NAV_VIEW_SIZE_Y];
     // z-level of where the ground is per point on the view map
-    // Almost always same as the OMT's z, but might differ per mapsquare if we are driving up or down ramps
+    // Almost always same as the OMT's z, but might differ per mapsquare if we are driving up or
+    // down ramps
     int ground_z[NAV_VIEW_SIZE_X][NAV_VIEW_SIZE_Y];
     // where on the nav map the vehicle pivot may be placed
     bool valid_positions[NUM_ORIENTATIONS][NAV_MAP_SIZE_X][NAV_MAP_SIZE_Y];
@@ -334,12 +333,9 @@ struct auto_navigation_data {
         return view_to_map.inverse().transform(p.raw().xy());
     }
     // transforms a point from map bub coords into view map coords
-    point to_view(const tripoint_bub_ms& p) const {
-        return to_view(bub_to_abs(p));
-    }
+    point to_view(const tripoint_bub_ms& p) const { return to_view(bub_to_abs(p)); }
     // returns `p` adjusted so that the z-level is placed on the ground
-    template<typename Tripoint>
-    Tripoint adjust_z(const Tripoint& p) const;
+    template <typename Tripoint> Tripoint adjust_z(const Tripoint& p) const;
 };
 
 enum class collision_check_result : int { ok, no_visibility, close_obstacle, slow_down };
@@ -362,8 +358,7 @@ private:
     void compute_coordinates();
     auto check_drivable(tripoint_bub_ms pt) const -> bool;
     void compute_obstacles();
-    void enqueue_if_ramp(point_queue& ramp_points, const map& here,
-                        const tripoint_bub_ms& p) const;
+    void enqueue_if_ramp(point_queue& ramp_points, const map& here, const tripoint_bub_ms& p) const;
     void compute_obstacles_from_enqueued_ramp_points(point_queue& ramp_points, const map& here);
     auto compute_profile(orientation facing) const -> vehicle_profile;
     void compute_valid_positions();
@@ -543,15 +538,10 @@ auto coord_transformation::inverse() const -> coord_transformation {
 
 static auto signum(int val) -> int { return (0 < val) - (val < 0); }
 
-template<typename Tripoint>
-Tripoint auto_navigation_data::adjust_z(const Tripoint& p) const {
-    if (!land_ok) {
-        return p;
-    }
+template <typename Tripoint> Tripoint auto_navigation_data::adjust_z(const Tripoint& p) const {
+    if (!land_ok) { return p; }
     const point pt_view = to_view(p);
-    if (!view_bounds.contains(pt_view)) {
-        return p;
-    }
+    if (!view_bounds.contains(pt_view)) { return p; }
     return Tripoint(tripoint(p.raw().xy(), ground_z[pt_view.x][pt_view.y]));
 }
 
@@ -712,11 +702,9 @@ void vehicle::autodrive_controller::compute_obstacles() {
 
 // Checks whether `p` is a drivable ramp up or down,
 // and if so adds the ramp's destination tripoint to `ramp_points`
-void vehicle::autodrive_controller::enqueue_if_ramp(point_queue& ramp_points,
-    const map& here, const tripoint_bub_ms& p) const {
-    if (!data.land_ok) {
-        return;
-    }
+void vehicle::autodrive_controller::enqueue_if_ramp(
+    point_queue& ramp_points, const map& here, const tripoint_bub_ms& p) const {
+    if (!data.land_ok) { return; }
     ramp_points.visited.emplace(p);
     if (p.z() < OVERMAP_HEIGHT && here.ter(p).obj().has_flag("RAMP_UP")) {
         ramp_points.enqueue(p + tripoint_above);
@@ -737,12 +725,10 @@ void vehicle::autodrive_controller::compute_obstacles_from_enqueued_ramp_points(
     while (!ramp_points.to_check.empty()) {
         const tripoint_bub_ms ramp_point = ramp_points.to_check.front();
         ramp_points.to_check.pop();
-        for (const tripoint_bub_ms& p : ff::point_flood_fill_4_connected(
-                 ramp_point, ramp_points.visited, is_drivable)) {
+        for (const tripoint_bub_ms& p :
+             ff::point_flood_fill_4_connected(ramp_point, ramp_points.visited, is_drivable)) {
             const point pt_view = data.to_view(p);
-            if (!data.view_bounds.contains(pt_view)) {
-                continue;
-            }
+            if (!data.view_bounds.contains(pt_view)) { continue; }
             // We now know that point p is drivable (and not an obstacle) on this zlevel, since
             // it passed the is_drivable check.
             if (data.is_obstacle[pt_view.x][pt_view.y]) {
@@ -979,8 +965,7 @@ auto vehicle::autodrive_controller::compute_path(int speed_tps) const
                 const tripoint_abs_ms prev_loc(
                     data.nav_to_map.transform(prev.get_point(), data.current_omt.z()));
                 ret.emplace_back(navigation_step{
-                    data.adjust_z(prev_loc),
-                    data.nav_to_map.transform(addr.facing_dir),
+                    data.adjust_z(prev_loc), data.nav_to_map.transform(addr.facing_dir),
                     node.target_speed_tps});
                 addr = prev;
             }
@@ -1045,9 +1030,7 @@ auto vehicle::autodrive_controller::check_collision_zone(orientation turn_dir)
         // Checks further down below in this method will make sure that we instead slow down.
         changed_zlevel |= (next.z() != veh_pos.z());
     }
-    if (blind && !changed_zlevel) {
-        return collision_check_result::no_visibility;
-    }
+    if (blind && !changed_zlevel) { return collision_check_result::no_visibility; }
 
     // now check the area we're about to move into in 1 step, anything there
     // should force us to stop
