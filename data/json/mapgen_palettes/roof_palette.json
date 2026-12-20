@@ -9,11 +9,8 @@
       " ": "t_open_air",
       "o": "t_glass_roof",
       "_": "t_floor",
-      "2": "t_gutter",
       "-": "t_gutter",
-      "3": "t_gutter",
       "4": "t_gutter_downspout",
-      "|": "t_gutter",
       "5": "t_gutter_drop",
       "#": "t_grate"
     },
