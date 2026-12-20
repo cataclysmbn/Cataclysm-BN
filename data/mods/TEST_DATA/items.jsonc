@@ -1151,4 +1151,18 @@
     "copy-from": "box_small",
     "name": "TEST ammo box",
   },
+  {
+    "type": "TOOL",
+    "id": "test_hacking_tool",
+    "copy-from": "electrohack",
+    "name": { "str": "test hacking tool" },
+    "description": "Test tool which can hack.",
+  },
+  {
+    "type": "TOOL",
+    "id": "test_hacking_tool_cheap",
+    "copy-from": "test_hacking_tool",
+    "name": { "str": "test cheap hacking tool" },
+    "charges_per_use": 10,
+  },
 ]

@@ -162,7 +162,6 @@ static const itype_id itype_coal_lump( "coal_lump" );
 static const itype_id itype_water( "water" );
 static const itype_id itype_water_clean( "water_clean" );
 static const itype_id itype_corpse( "corpse" );
-static const itype_id itype_electrohack( "electrohack" );
 static const auto itype_plumber_toolkit = itype_id( "plumber_toolkit" );
 static const itype_id itype_fake_milling_item( "fake_milling_item" );
 static const itype_id itype_fake_smoke_plume( "fake_smoke_plume" );
@@ -226,6 +225,7 @@ static const trait_id trait_WEB_BRIDGE( "WEB_BRIDGE" );
 
 static const quality_id qual_ANESTHESIA( "ANESTHESIA" );
 static const quality_id qual_DIG( "DIG" );
+static const quality_id qual_HACKING( "HACKING" );
 static const quality_id qual_LOCKPICK( "LOCKPICK" );
 
 static const mtype_id mon_broken_cyborg( "mon_broken_cyborg" );
@@ -1170,44 +1170,64 @@ void iexamine::controls_gate( player &p, const tripoint_bub_ms &examp )
     g->toggle_gate( examp );
 }
 
+auto iexamine::hacking_tools( const player &p ) -> std::vector<item *>
+{
+    std::vector<item *> tools = p.items_with( []( const item & it ) {
+        return it.get_quality( qual_HACKING ) > 0;
+    } );
+    std::erase_if( tools, []( const item * it ) {
+        return it->ammo_remaining() < it->type->charges_to_use();
+    } );
+    return tools;
+}
+
 static bool try_start_hacking( player &p, const tripoint_bub_ms &examp )
 {
     if( p.has_trait( trait_ILLITERATE ) ) {
         add_msg( _( "You cannot read!" ) );
         return false;
     }
-    const bool has_item = p.has_charges( itype_electrohack, 25 );
+    std::vector<item *> tools = iexamine::hacking_tools( p );
     const bool has_bionic = p.has_bionic( bio_fingerhack ) && p.get_power_level() >= 25_kJ;
-    if( !has_item && !has_bionic ) {
+    if( tools.empty() && !has_bionic ) {
         add_msg( _( "You don't have a hacking tool with enough charges!" ) );
         return false;
     }
-    bool use_bionic = has_bionic;
-    if( has_item && has_bionic ) {
+    item *tool = nullptr;
+    bool use_bionic = false;
+    if( tools.size() + ( has_bionic ? 1 : 0 ) > 1 ) {
         uilist menu;
         menu.settext( _( "Use which hacking tool?" ) );
-        menu.addentry( 0, true, MENU_AUTOASSIGN, "%s", itype_electrohack->nname( 1 ) );
-        menu.addentry( 1, true, MENU_AUTOASSIGN, "%s", bio_fingerhack->name );
-        menu.query();
-        switch( menu.ret ) {
-            case 0:
-                use_bionic = false;
-                break;
-            case 1:
-                use_bionic = true;
-                break;
-            default:
-                return false;
+        for( size_t i = 0; i < tools.size(); ++i ) {
+            menu.addentry( static_cast<int>( i ), true, MENU_AUTOASSIGN, "%s (%d/%d)",
+                           tools[i]->tname(), tools[i]->ammo_remaining(), tools[i]->ammo_capacity() );
         }
+        if( has_bionic ) {
+            menu.addentry( static_cast<int>( tools.size() ), true, MENU_AUTOASSIGN, "%s",
+                           bio_fingerhack->name );
+        }
+        menu.query();
+        if( menu.ret < 0 || menu.ret > static_cast<int>( tools.size() ) ) {
+            return false;
+        }
+        if( menu.ret == static_cast<int>( tools.size() ) ) {
+            use_bionic = true;
+        } else {
+            tool = tools[static_cast<size_t>( menu.ret )];
+        }
+    } else if( has_bionic ) {
+        use_bionic = true;
+    } else {
+        tool = tools.front();
     }
     if( use_bionic ) {
         p.mod_power_level( -25_kJ );
         p.assign_activity( std::make_unique<player_activity>( std::make_unique<hacking_activity_actor>(
                                hacking_activity_actor::use_bionic {} ) ) );
     } else {
-        p.use_charges( itype_electrohack, 25 );
-        p.assign_activity( std::make_unique<player_activity>
-                           ( std::make_unique<hacking_activity_actor>() ) );
+        tool->ammo_consume( tool->type->charges_to_use(), p.bub_pos() );
+        p.assign_activity( std::make_unique<player_activity>(
+                               std::make_unique<hacking_activity_actor>( safe_reference<item>( *tool ) ) ) );
     }
     p.activity->placement = bub_to_abs( examp );
     return true;
@@ -5721,7 +5741,7 @@ void iexamine::pay_gas( player &p, const tripoint_bub_ms &examp )
     int pricePerUnit = getGasPricePerLiter( discount );
 
     bool can_hack = ( !p.has_trait( trait_ILLITERATE ) &&
-                      ( ( p.has_charges( itype_electrohack, 25 ) ) ||
+                      ( ( !iexamine::hacking_tools( p ).empty() ) ||
                         ( p.has_bionic( bio_fingerhack ) && p.get_power_level() > 24_kJ ) ) );
 
     uilist amenu;

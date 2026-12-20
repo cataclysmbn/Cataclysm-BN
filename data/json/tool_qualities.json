@@ -403,5 +403,10 @@
     "type": "tool_quality",
     "id": "SLEEP_AID",
     "name": { "str": "sleep aid", "ctxt": "tool quality name" }
+  },
+  {
+    "type": "tool_quality",
+    "id": "HACKING",
+    "name": { "str": "hacking", "ctxt": "tool quality name" }
   }
 ]
