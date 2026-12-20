@@ -108,8 +108,14 @@
     "price": "15 USD",
     "price_postapoc": "50 cent",
     "attacks": [
-      { "id": "CUT", "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "cut", "amount": 12 } ] } },
-      { "id": "THRUST", "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "stab", "amount": 12 } ] } }
+      {
+        "id": "CUT",
+        "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "cut", "amount": 12 } ] }
+      },
+      {
+        "id": "THRUST",
+        "damage": { "values": [ { "damage_type": "bash", "amount": 1 }, { "damage_type": "stab", "amount": 12 } ] }
+      }
     ],
     "material": [ "steel", "plastic" ],
     "symbol": ";",
