@@ -1108,12 +1108,16 @@ auto spell::is_target_in_range(const Creature& caster, const tripoint_bub_ms& p)
 
 std::set<tripoint_bub_ms> spell::get_aoe_tiles(tripoint_bub_ms source, tripoint_bub_ms target) {
     std::string effect_str = effect();
-    if ( effect_str == "target_attack" || effect_str == "projectile_attack" || effect_str == "ter_transform" ) {
-        return spell_effect::spell_effect_blast(*this, source, target, aoe(), has_flag(spell_flag::IGNORE_WALLS));
-    } else if ( effect_str == "cone_attack" ) {
-        return spell_effect::spell_effect_cone(*this, source, target, aoe(), has_flag(spell_flag::IGNORE_WALLS));
-    } else if ( effect_str == "line_attack" ) {
-        return spell_effect::spell_effect_line(*this, source, target, aoe(), has_flag(spell_flag::IGNORE_WALLS));
+    if (effect_str == "target_attack" || effect_str == "projectile_attack"
+        || effect_str == "ter_transform") {
+        return spell_effect::
+            spell_effect_blast(*this, source, target, aoe(), has_flag(spell_flag::IGNORE_WALLS));
+    } else if (effect_str == "cone_attack") {
+        return spell_effect::
+            spell_effect_cone(*this, source, target, aoe(), has_flag(spell_flag::IGNORE_WALLS));
+    } else if (effect_str == "line_attack") {
+        return spell_effect::
+            spell_effect_line(*this, source, target, aoe(), has_flag(spell_flag::IGNORE_WALLS));
     } else {
         return {};
     }
