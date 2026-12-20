@@ -267,8 +267,7 @@
         "  --................--  "
       ],
       "palettes": [ "roof_palette" ],
-      "terrain": { ".": "t_tar_flat_roof" },
-      "nested": { "R": { "chunks": [ "roof_2x2_infrastructure_1" ] } }
+      "terrain": { ".": "t_tar_flat_roof" }
     }
   },
   {
@@ -367,7 +366,6 @@
       ],
       "palettes": [ "roof_palette" ],
       "terrain": { ">": "t_ladder_down" },
-      "nested": { "U": { "chunks": [ "roof_2x2_infrastructure" ] }, "Z": { "chunks": [ "roof_2x2_infrastructure_2" ] } },
       "place_nested": [
         {
           "chunks": [
@@ -543,14 +541,14 @@
         "     -.............-    ",
         "     -.............-    ",
         "     -.............5--  ",
-        "     -............####  ",
-        "     -............+_>#  ",
-        "     -............####  ",
+        "     -............||||  ",
+        "     -............+_>|  ",
+        "     -............||||  ",
         "------...............-  ",
         "-....................-  "
       ],
       "palettes": [ "roof_palette" ],
-      "terrain": { "#": "t_wall", "_": "t_floor", "+": "t_door_locked", ">": "t_ladder_down" },
+      "terrain": { "|": "t_wall", "_": "t_floor", "+": "t_door_locked", ">": "t_ladder_down" },
       "place_nested": [ { "chunks": [ [ "null", 20 ], [ "roof_4x4_utility", 40 ], [ "roof_6x6_utility", 20 ] ], "x": [ 7, 9 ], "y": 17 } ]
     }
   },
@@ -624,7 +622,6 @@
         "                        "
       ],
       "palettes": [ "roof_palette" ],
-      "nested": { "U": { "chunks": [ "roof_2x2_infrastructure" ] }, "R": { "chunks": [ "roof_2x2_infrastructure_1" ] } },
       "place_nested": [
         {
           "chunks": [
