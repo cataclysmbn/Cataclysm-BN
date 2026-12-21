@@ -13,6 +13,7 @@
 #include "map/map.h"
 #include "map/mapdata.h"
 #include "map_iterator.h"
+#include "monster.h"
 #include "output.h"
 #include "overmap/overmap.h"
 #include "overmap/overmapbuffer.h"
@@ -25,7 +26,7 @@
 #include "trap.h"
 #include "type_id.h"
 #include "units.h"
-#include "weather/weather.h"
+#include "visitable.h"
 
 #include <array>
 #include <cstdlib>
@@ -60,6 +61,11 @@ static const trap_str_id tr_tutorial_13( "tr_tutorial_13" );
 static const trap_str_id tr_tutorial_14( "tr_tutorial_14" );
 static const trap_str_id tr_tutorial_15( "tr_tutorial_15" );
 
+namespace
+{
+const auto f_water_dispenser = furn_str_id( "f_water_dispenser" );
+const auto mon_rabbit = mtype_id( "mon_rabbit" );
+} // namespace
 
 namespace io
 {
@@ -169,6 +175,9 @@ bool tutorial_game::init()
     g->load_map( project_to<coords::sm>( lp_abs.xy() ) );
     const auto z = you.bub_pos().z();
     you.setpos( tripoint_bub_ms( 2, 2, z ) );
+    // Put a corpse next to the food counter for the butchering lesson.
+    get_map().add_item_or_charges( you.bub_pos() + tripoint_rel_ms( 12, 3, 0 ),
+                                   item::make_corpse( mon_rabbit ) );
     return true;
 }
 
@@ -197,6 +206,34 @@ void tutorial_game::per_turn()
 
     if( g->u.get_stamina() <= 9000 ) {
         add_message( tut_lesson::LESSON_RESTORE_STAMINA );
+    }
+    
+    // The game calls post_action( ACTION_PICKUP ) before the pickup activity adds the item.
+    // Check the carried items each turn to find new items.
+    g->u.visit_items( [this]( const item * it ) {
+        if( g->u.is_worn( *it ) ) {
+            return VisitResponse::SKIP;
+        } else if( it->is_armor() ) {
+            add_message( tut_lesson::LESSON_GOT_ARMOR );
+        } else if( it->is_gun() ) {
+            add_message( tut_lesson::LESSON_GOT_GUN );
+        } else if( it->is_ammo() ) {
+            add_message( tut_lesson::LESSON_GOT_AMMO );
+        } else if( it->is_tool() ) {
+            add_message( tut_lesson::LESSON_GOT_TOOL );
+        } else if( it->is_food() ) {
+            add_message( tut_lesson::LESSON_GOT_FOOD );
+        } else if( it->is_melee() ) {
+            add_message( tut_lesson::LESSON_GOT_WEAPON );
+        }
+        return VisitResponse::SKIP;
+    } );
+
+    for( monster &critter : g->all_monsters() ) {
+        if( rl_dist( critter.bub_pos(), g->u.bub_pos() ) <= 3 && critter.get_hp() < critter.get_hp_max() ) {
+            add_message( tut_lesson::LESSON_HIT_MONSTER );
+            break;
+        }
     }
 
     map &here = get_map();
@@ -228,7 +265,7 @@ void tutorial_game::per_turn()
         } else if( here.ter( p ) == t_stairs_down ) {
             add_message( tut_lesson::LESSON_STAIRS );
             break;
-        } else if( here.furn( p ) == furn_id( "f_water_dispenser" ) ) {
+        } else if( here.furn( p ) == f_water_dispenser ) {
             add_message( tut_lesson::LESSON_PICKUP_WATER );
             break;
         } else if( here.tr_at( p ).id == trap_str_id( "tr_bubblewrap" ) ) {
@@ -262,7 +299,10 @@ void tutorial_game::per_turn()
     } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_10 ) {
         add_message( tut_lesson::LESSON_REMOTE_USE );
     } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_11 ) {
-        g->u.stomach.empty();
+        if( !tutorials_seen[tut_lesson::LESSON_CRAFTING_FOOD] ) {
+            g->u.stomach.empty();
+            g->u.set_stored_kcal( g->u.max_stored_kcal() - g->u.bmr() * 3 / 4 );
+        }        
         add_message( tut_lesson::LESSON_CRAFTING_FOOD );
     } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_12 ) {
         add_message( tut_lesson::LESSON_CONSTRUCTION );
@@ -306,18 +346,15 @@ void tutorial_game::post_action( action_id act )
             add_message( tut_lesson::LESSON_SMASH );
             break;
 
-        case ACTION_USE: {
+        case ACTION_USE:
             if( g->u.has_amount( itype_grenade_act, 1 ) ) {
                 add_message( tut_lesson::LESSON_ACT_GRENADE );
             }
+            [[fallthrough]];
+        case ACTION_EAT:
             if( g->u.last_item == itype_codeine ) {
                 add_message( tut_lesson::LESSON_TOOK_PAINKILLER );
-            }
-        }
-        break;
-
-        case ACTION_EAT:
-            if( g->u.last_item == itype_cig ) {
+            } else if( g->u.last_item == itype_cig ) {
                 add_message( tut_lesson::LESSON_TOOK_CIG );
             } else if( g->u.last_item == itype_water_clean ) {
                 add_message( tut_lesson::LESSON_DRANK_WATER );
@@ -341,25 +378,11 @@ void tutorial_game::post_action( action_id act )
         }
         break;
 
-        /* fallthrough */
-        case ACTION_PICKUP: {
-            item &it = *item::spawn_temporary( g->u.last_item, calendar::start_of_cataclysm );
-            if( it.is_armor() ) {
-                add_message( tut_lesson::LESSON_GOT_ARMOR );
-            } else if( it.is_gun() ) {
-                add_message( tut_lesson::LESSON_GOT_GUN );
-            } else if( it.is_ammo() ) {
-                add_message( tut_lesson::LESSON_GOT_AMMO );
-            } else if( it.is_tool() ) {
-                add_message( tut_lesson::LESSON_GOT_TOOL );
-            } else if( it.is_food() ) {
-                add_message( tut_lesson::LESSON_GOT_FOOD );
-            } else if( it.is_melee() ) {
-                add_message( tut_lesson::LESSON_GOT_WEAPON );
+        case ACTION_WIELD:
+            if( g->u.primary_weapon().is_melee() && !g->u.primary_weapon().is_gun() ) {
+                add_message( tut_lesson::LESSON_WEAPON_INFO );
             }
-
-        }
-        break;
+            break;
 
         default:
             // TODO: add more actions here
