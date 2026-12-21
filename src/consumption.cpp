@@ -1620,6 +1620,7 @@ detached_ptr<item> Character::consume_item( detached_ptr<item> &&target )
         eat( comest ) ||
         feed_furnace_with( comest ) ||
         fuel_bionic_with( comest ) ) {
+        last_item = comest.typeId();
 
         if( &comest == &*target ) {
             return target->charges > 0 ? std::move( target ) : detached_ptr<item>();
