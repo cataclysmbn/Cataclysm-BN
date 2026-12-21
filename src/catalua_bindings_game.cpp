@@ -954,7 +954,7 @@ void cata::detail::reg_game_api( sol::state &lua )
         return item::spawn( itype, calendar::turn, count );
     } );
 
-    DOC( "Spawn <count> items from item group, re-rolled for each spawn." );
+    DOC( "Spawn <count or 1> items from item group, re-rolled for each spawn." );
     DOC( "`birthday` is the in-game created date (in turns), defaults to current turn." );
     DOC( "Returns a list of Detached<Item>;");
     DOC_PARAMS( "group_id: ItemGroupId", "count: integer?", "birthday: TimePoint?" );
