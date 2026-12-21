@@ -784,3 +784,25 @@ TEST_CASE("follower_stops_pulping_after_the_player_leaves", "[npc]") {
     CHECK(revivable == 1);
     CHECK(rl_dist(follower.bub_pos(), you.bub_pos()) <= 6);
 }
+TEST_CASE("follower_pulp_leash_limits_corpse_distance", "[npc]") {
+    clear_all_state();
+    build_test_map(ter_id("t_floor"));
+    g->faction_manager_ptr->create_if_needed();
+    auto& you = get_avatar();
+    g->place_player(tripoint_bub_ms(60, 60, 0));
+    set_time(calendar::turn_zero + 12_hours);
+    auto& follower = spawn_npc(you.bub_pos() + point_east, "test_talker");
+    clear_character(follower);
+    follower.set_fac(faction_id("your_followers"));
+    follower.set_attitude(NPCATT_FOLLOW);
+    REQUIRE(follower.rules.has_flag(ally_rule::allow_pulp));
+    const auto corpse_pos = you.bub_pos() + point(6, 0);
+    get_map().add_item(corpse_pos, item::make_corpse(mtype_id("mon_zombie")));
+    g->m.build_map_cache(0);
+
+    follower.setpos(you.bub_pos() + point(-10, 0));
+    CHECK_FALSE(follower.find_corpse_to_pulp());
+
+    follower.setpos(corpse_pos - point(5, 0));
+    CHECK(follower.find_corpse_to_pulp());
+}

@@ -3828,6 +3828,7 @@ bool npc::find_corpse_to_pulp()
     };
 
     const int range = 6;
+    const int npc_reach = range + follow_distance();
 
     const item *corpse = nullptr;
     if( pulp_location && square_dist( bub_pos(), *pulp_location ) <= range ) {
@@ -3842,6 +3843,9 @@ bool npc::find_corpse_to_pulp()
         const auto &around = following_player ? player_character.bub_pos() : bub_pos();
         for( item *&location : here.get_active_items_in_radius( around, range,
                 special_item_type::corpse ) ) {
+            if( rl_dist( bub_pos(), location->bub_pos() ) > npc_reach ) {
+                continue;
+            }
             corpse = check_tile( location->bub_pos() );
 
             if( corpse != nullptr ) {
