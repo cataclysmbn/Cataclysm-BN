@@ -149,8 +149,8 @@ class player_activity
         auto time_skip() const -> bool {
             return type != activity_id::NULL_ID() && type->time_skip();
         }
-        auto light_affected() const -> bool {
-            return type != activity_id::NULL_ID() && type->light_affected();
+        auto vision_affected() const -> bool {
+            return type != activity_id::NULL_ID() && type->vision_affected();
         }
 
         // Question to ask when the activity is to be stopped,
