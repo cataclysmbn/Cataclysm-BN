@@ -207,7 +207,7 @@ void tutorial_game::per_turn()
     if( g->u.get_stamina() <= 9000 ) {
         add_message( tut_lesson::LESSON_RESTORE_STAMINA );
     }
-    
+
     // The game calls post_action( ACTION_PICKUP ) before the pickup activity adds the item.
     // Check the carried items each turn to find new items.
     g->u.visit_items( [this]( const item * it ) {
@@ -302,7 +302,7 @@ void tutorial_game::per_turn()
         if( !tutorials_seen[tut_lesson::LESSON_CRAFTING_FOOD] ) {
             g->u.stomach.empty();
             g->u.set_stored_kcal( g->u.max_stored_kcal() - g->u.bmr() * 3 / 4 );
-        }        
+        }
         add_message( tut_lesson::LESSON_CRAFTING_FOOD );
     } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_12 ) {
         add_message( tut_lesson::LESSON_CONSTRUCTION );
