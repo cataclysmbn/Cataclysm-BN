@@ -784,4 +784,3 @@ TEST_CASE("follower_stops_pulping_after_the_player_leaves", "[npc]") {
     CHECK(revivable == 1);
     CHECK(rl_dist(follower.bub_pos(), you.bub_pos()) <= 6);
 }
-
