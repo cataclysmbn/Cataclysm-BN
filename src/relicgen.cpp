@@ -27,13 +27,20 @@
 namespace
 {
 generic_factory<relicgen> all_relicgens( "Relic Generation", "relicgen" );
-}
+} // namespace
 
 IMPLEMENT_STRING_AND_INT_IDS( relicgen, all_relicgens );
 
 detached_ptr<item> relicgen::generate_relic() const
 {
-    detached_ptr<item> result = item::spawn( *itypes.pick(), calendar::turn_zero, -1 );
+    detached_ptr<item> result;
+    if( itypes.empty() ) {
+        debugmsg( "Relicgen %s has no valid itypes, it should be called from itemgroups only. Using default artifact item.",
+                  id.str() );
+        result = item::spawn( itype_id( "relic_baseline_tungsten_cube" ), calendar::turn_zero, -1 );
+    } else {
+        result = item::spawn( *itypes.pick(), calendar::turn_zero, -1 );
+    }
     name_relic( *result );
     set_relicdata( *result );
     return result;
