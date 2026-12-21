@@ -74,7 +74,7 @@
         "Ŕ": { "item": "uzi", "chance": 100 },
         "Ŗ": { "item": "uzimag", "chance": 100 },
         "Ř": { "item": "9mm", "chance": 100 },
-        "$": [ { "item": "backpack", "chance": 100 }, { "item": "grenade", "chance": 100 } ],
+        "$": [{ "item": "backpack", "chance": 100 }, { "item": "grenade", "chance": 100 }],
         "@": [
           { "item": "light_disposable_cell", "chance": 100 },
           { "item": "flashlight", "chance": 100 },
@@ -91,12 +91,12 @@
           { "item": "y_paint", "chance": 100 },
         ],
         ")": { "item": "baseball", "chance": 100, "amount": 10 },
-        "_": [ { "item": "codeine", "chance": 100 }, { "item": "cig", "chance": 100 } ],
+        "_": [{ "item": "codeine", "chance": 100 }, { "item": "cig", "chance": 100 }],
         "C": [
           { "item": "peanutbutter", "chance": 100 },
           { "item": "crackers", "chance": 100 },
-          { "item": "pockknife", "chance": 100 }
-        ]
+          { "item": "pockknife", "chance": 100 },
+        ],
       },
       "items": { "_": { "item": "fully_loaded_lighter", "chance": 100 } },
       "monster": { "d": { "monster": "mon_dummy_tutorial" } },
