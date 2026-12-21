@@ -963,11 +963,12 @@ void cata::detail::reg_game_api( sol::state &lua )
         sol::state_view lua( state );
         auto result = lua.create_table();
 
+        int idx = 1;
         const time_point _birthday = birthday.value_or( calendar::turn );
-        for (int i = 1; i < _count + 1; i++) {
+        for (int i = 0; i < _count; i++) {
             auto it = item_group::item_from(group_id, _birthday);
             if (it) {
-                result[i] = std::move( it );
+                result[idx++] = std::move( it );
             }
         }
         return result;
