@@ -377,6 +377,12 @@
     "action": "landmine",
     "remove_on_trigger": true,
     "drops": [ "landmine" ],
+    "//": "Lower blast damage than hand grenade, much more dangerous fragmentation, armor will negate it much more reliably.",
+    "explosion": {
+      "damage": 40,
+      "radius": 2,
+      "fragment": { "impact": { "damage_type": "bullet", "amount": 120, "armor_multiplier": 3 }, "range": 8 }
+    },
     "vehicle_data": {
       "do_explosion": true,
       "damage": 1000,
@@ -400,6 +406,11 @@
     "action": "landmine",
     "remove_on_trigger": true,
     "drops": [ "landmine" ],
+    "explosion": {
+      "damage": 40,
+      "radius": 2,
+      "fragment": { "impact": { "damage_type": "bullet", "amount": 120, "armor_multiplier": 3 }, "range": 8 }
+    },
     "vehicle_data": {
       "do_explosion": true,
       "damage": 1000,
@@ -535,6 +546,12 @@
     "action": "boobytrap",
     "remove_on_trigger": true,
     "drops": [ "boobytrap" ],
+    "//": "Should match explosion of the hand grenade it's made from.",
+    "explosion": {
+      "damage": 70,
+      "radius": 2,
+      "fragment": { "impact": { "damage_type": "bullet", "amount": 60, "armor_multiplier": 1.8 }, "range": 7 }
+    },
     "vehicle_data": {
       "do_explosion": true,
       "damage": 1000,

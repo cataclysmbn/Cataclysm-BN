@@ -524,6 +524,8 @@ public:
     // checks if a target point is in spell range
     auto is_target_in_range(const Creature& caster, const tripoint_bub_ms& p) const -> bool;
 
+    std::set<tripoint_bub_ms> get_aoe_tiles(tripoint_bub_ms source, tripoint_bub_ms target);
+
     // is the target valid for this spell?
     auto is_valid_target(const Creature& caster, const tripoint_bub_ms& p) const -> bool;
     auto is_valid_target(valid_target t) const -> bool;

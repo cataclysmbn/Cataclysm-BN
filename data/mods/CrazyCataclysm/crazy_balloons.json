@@ -24,7 +24,7 @@
     "item": "bundle_of_balloons_item",
     "height": 10,
     "requirements": {
-      "install": { "skills": [ [ "mechanics", 1 ] ], "time": "30 m", "using": [ [ "rope_natural_short", 1 ] ] },
+      "install": { "skills": [ [ "mechanics", 1 ] ], "time": "30 m", "using": [  ] },
       "removal": { "skills": [ [ "mechanics", 1 ] ], "time": "30 m", "using": [  ] },
       "repair": { "skills": [ [ "mechanics", 2 ] ], "time": "30 m", "using": [ [ "adhesive", 1 ] ] }
     },

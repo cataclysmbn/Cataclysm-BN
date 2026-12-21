@@ -1222,7 +1222,7 @@ void iexamine::cardreader( player &p, const tripoint_bub_ms &examp )
     itype_id card_type = ( here.ter( examp ) == t_card_science ? itype_id_science :
                            here.ter( examp ) == t_card_military ? itype_id_military :
                            itype_id_industrial );
-    if( p.has_amount( card_type, 1 ) && query_yn( _( "Swipe your ID card?" ) ) ) {
+    if( p.has_amount( card_type, 1 ) && query_yn( _( "Insert your ID card?" ) ) ) {
         p.mod_moves( -to_turns<int>( 1_seconds ) );
         const auto open = doors::open_locked_door_rows( here, examp );
         for( monster &critter : g->all_monsters() ) {
@@ -1235,7 +1235,7 @@ void iexamine::cardreader( player &p, const tripoint_bub_ms &examp )
             }
         }
         if( open ) {
-            add_msg( _( "You insert your ID card." ) );
+            add_msg( _( "Your ID card disappears into the slot." ) );
             add_msg( m_good, _( "The nearby doors unlock." ) );
             p.use_amount( card_type, 1 );
         } else {
@@ -1249,9 +1249,10 @@ void iexamine::cardreader( player &p, const tripoint_bub_ms &examp )
 void iexamine::cardreader_robofac( player &p, const tripoint_bub_ms &examp )
 {
     itype_id card_type = itype_id_science;
-    if( p.has_amount( card_type, 1 ) && query_yn( _( "Swipe your ID card?" ) ) ) {
+    if( p.has_amount( card_type, 1 ) && query_yn( _( "Insert your ID card?" ) ) ) {
         p.mod_moves( -100 );
         p.use_amount( card_type, 1 );
+        add_msg( _( "Your ID card disappears into the slot." ) );
         add_msg( m_bad, _( "The card reader short circuits!" ) );
         get_map().ter_set( examp, t_card_reader_broken );
         intercom( p, examp );
@@ -8578,11 +8579,11 @@ void iexamine::cardreader_plutgen( player &p, const tripoint_bub_ms &examp )
 {
     map &here = get_map();
     itype_id card_type = itype_id_military;
-    if( p.has_amount( card_type, 1 ) && query_yn( _( "Swipe your ID card?" ) ) ) {
+    if( p.has_amount( card_type, 1 ) && query_yn( _( "Insert your ID card?" ) ) ) {
         // The duration taken may need modification.
         p.mod_moves( -100 );
         p.use_amount( card_type, 1 );
-        add_msg( _( "You insert your ID card." ) );
+        add_msg( _( "Your ID card disappears into the slot." ) );
         add_msg( m_good,
                  _( "The plutonium generator beeps twice, then disengages from the surrounding conduits with a series of mechanical clunks." ) );
         here.ter_set( examp, t_concrete );

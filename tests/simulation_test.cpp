@@ -88,6 +88,38 @@ TEST_CASE("fire_processes_in_loaded_submap_outside_bubble", "[simulation][field]
     MAPBUFFER.unload_omt(project_to<coords::omt>(FAR_SM_POS), false);
 }
 
+/// Gas in a loaded submap outside the reality bubble must always age at the outdoor rate, because
+/// the map cannot tell there whether a tile has a roof. Puts hot air in such a submap and runs
+/// field processing once. The fast aging shows as a high age or, if the gas decayed at once, a lost
+/// intensity.
+TEST_CASE("gas_outside_bubble_disperses_at_outdoor_rate", "[simulation][field]") {
+    clear_all_state();
+    put_player_underground();
+
+    const auto cleanup = on_out_of_scope([]() {
+        MAPBUFFER.unload_omt(project_to<coords::omt>(FAR_SM_POS), false);
+    });
+    auto* sm = make_blank_submap(MAPBUFFER, FAR_SM_POS);
+    REQUIRE(sm != nullptr);
+
+    // The gas needs passable neighbours to spread to.
+    sm->set_all_ter(ter_id("t_floor"));
+    const auto gas_pt = point_sm_ms{5, 5};
+    plant_field(*sm, gas_pt, fd_hot_air2, 3);
+    auto* gas = sm->get_field(gas_pt).find_field(fd_hot_air2);
+    REQUIRE(gas != nullptr);
+    gas->set_field_age(1_turns);
+
+    process_fields_in_submap(get_avatar().get_dimension(), *sm, FAR_SM_POS, MAPBUFFER);
+
+    gas = sm->get_field(gas_pt).find_field(fd_hot_air2);
+    REQUIRE(gas != nullptr);
+    const auto aged_fast =
+        gas->get_field_intensity() < 2
+        || gas->get_field_age() >= fd_hot_air2.obj().outdoor_age_speedup;
+    CHECK(aged_fast);
+}
+
 TEST_CASE("adjacent_fire_ignites_fuel_fields", "[simulation][field][fire]") {
     clear_all_state();
     put_player_underground();

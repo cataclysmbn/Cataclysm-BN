@@ -15,9 +15,9 @@
     "base_casting_time": 600,
     "base_energy_cost": 300,
     "energy_source": "MANA",
-    "min_duration": 50000,
-    "max_duration": 125000,
-    "duration_increment": 5000,
+    "min_duration": "500 seconds",
+    "max_duration": "1250 seconds",
+    "duration_increment": "50 seconds",
     "max_level": 15
   },
   {
@@ -74,9 +74,9 @@
     "effect_str": "rune_technomancer",
     "base_casting_time": 5000,
     "base_energy_cost": 5,
-    "min_duration": 1,
-    "max_duration": 2,
-    "duration_increment": 1,
+    "min_duration": "1 move",
+    "max_duration": "2 moves",
+    "duration_increment": "1 move",
     "difficulty": 0,
     "max_level": 0,
     "spell_class": "TECHNOMANCER",
@@ -137,8 +137,8 @@
     "min_range": 9,
     "max_range": 19,
     "range_increment": 0.5,
-    "min_duration": 100,
-    "max_duration": 100
+    "min_duration": "1 second",
+    "max_duration": "1 second"
   },
   {
     "id": "synaptic_stimulation",
@@ -160,9 +160,9 @@
     "base_energy_cost": 600,
     "energy_increment": -10,
     "final_energy_cost": 400,
-    "min_duration": 3300000,
-    "max_duration": 6300000,
-    "duration_increment": 200000
+    "min_duration": "33000 seconds",
+    "max_duration": "63000 seconds",
+    "duration_increment": "2000 seconds"
   },
   {
     "id": "laze",
@@ -219,9 +219,9 @@
     "range_increment": 0.5,
     "min_aoe": 3,
     "max_aoe": 3,
-    "min_duration": 400000,
-    "max_duration": 1000000,
-    "duration_increment": 40000
+    "min_duration": "4000 seconds",
+    "max_duration": "10000 seconds",
+    "duration_increment": "400 seconds"
   },
   {
     "id": "mirror_image",
@@ -251,9 +251,9 @@
     "range_increment": 1,
     "min_aoe": 3,
     "max_aoe": 3,
-    "min_duration": 60000,
-    "max_duration": 120000,
-    "duration_increment": 4000
+    "min_duration": "10 minutes",
+    "max_duration": "20 minutes",
+    "duration_increment": "40 seconds"
   },
   {
     "id": "holographic_transposition",
@@ -298,9 +298,9 @@
     "min_range": 16,
     "max_range": 30,
     "range_increment": 2,
-    "min_duration": 4030000,
-    "max_duration": 10030000,
-    "duration_increment": 400000
+    "min_duration": "40300 seconds",
+    "max_duration": "100300 seconds",
+    "duration_increment": "4000 seconds"
   },
   {
     "id": "overcharge_burn",
@@ -314,9 +314,9 @@
     "flags": [ "NO_EXPLOSION_VFX" ],
     "min_damage": 1,
     "max_damage": 1,
-    "min_duration": 500,
-    "duration_increment": -30,
-    "max_duration": 50,
+    "min_duration": "5 seconds",
+    "duration_increment": "-30 moves",
+    "max_duration": "50 moves",
     "max_level": 15,
     "valid_targets": [ "none" ]
   },

@@ -51,9 +51,9 @@ In `data/json/debug_spells.json` there is a template spell, copied here for your
   "min_dot": 0, // damage over time (currently not implemented)
   "max_dot": 2,
   "dot_increment": 0.1,
-  "min_duration": 0, // duration of spell effect (if the spell has a special effect)
-  "max_duration": 1000,
-  "duration_increment": 4,
+  "min_duration": "0 moves", // duration of spell effect (if the spell has a special effect)
+  "max_duration": "10 s",    // These accept a (time_duration) of all normal types ( I.E. hours, minutes etc )
+  "duration_increment": "4 moves", // In addition to accepting "moves" and "move" ( 1/100 of a second )
   "min_pierce": 0, // how much of the spell pierces armor (currently not implemented)
   "max_pierce": 1,
   "pierce_increment": 0.1,
