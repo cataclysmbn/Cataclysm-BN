@@ -52,6 +52,7 @@ class player;
 #include "recipe.h"
 #include "craft/recipe_dictionary.h"
 #include "relic.h"
+#include "relicgen.h"
 #include "requirements.h"
 #include "skill.h"
 #include "utils/string_formatter.h"
@@ -3549,6 +3550,23 @@ auto load_item_vars( std::vector<ItemFn> &xs, const JsonObject &obj ) -> bool
     return result;
 }
 
+bool load_relicgen( std::vector<ItemFn> &xs, const JsonObject &obj )
+{
+    const bool result = obj.has_object( "relic" );
+    if( result ) {
+        const JsonObject &jo = obj.get_object( "relic" );
+        relicgen_id relicgen = relicgen_id( jo.get_string( "relicgen" ) );
+        bool name_result = jo.get_bool( "randomize_name", false );
+        xs.emplace_back( [relicgen, name_result]( detached_ptr<item> &&it ) {
+            if( name_result ) {
+                relicgen->name_relic( *it );
+            }
+            relicgen->set_relicdata( *it );
+            return std::move( it );
+        } );
+    }
+    return result;
+}
 } // namespace
 
 void Item_factory::add_entry( Item_group &ig, const JsonObject &obj )
@@ -3596,6 +3614,7 @@ void Item_factory::add_entry( Item_group &ig, const JsonObject &obj )
     use_modifier |= load_sub_ref( modifier.contents, obj, "contents", ig );
     use_modifier |= load_active( modifier.postprocess_fns, obj );
     use_modifier |= load_item_vars( modifier.postprocess_fns, obj );
+    use_modifier |= load_relicgen( modifier.postprocess_fns, obj );
 
     std::vector<std::string> custom_flags;
     use_modifier |= load_string( custom_flags, obj, "custom-flags" );

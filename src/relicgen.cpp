@@ -2,6 +2,9 @@
 
 #include "calendar.h"
 #include "debug.h"
+#include "enchantments/enchantment_reader.h"
+#include "generic_readers.h"
+#include "translations.h"
 #include "utils/detached_ptr.h"
 #include "enchantments/enchantment.h"
 #include "enums.h"
@@ -31,26 +34,28 @@ IMPLEMENT_STRING_AND_INT_IDS( relicgen, all_relicgens );
 detached_ptr<item> relicgen::generate_relic() const
 {
     detached_ptr<item> result = item::spawn( *itypes.pick(), calendar::turn_zero, -1 );
-    std::string name = result->type_name();
-    if( !name_prefix.empty() ) {
-        name = string_format( "%s %s", name_prefix.pick()->translated(), name );
-        result->set_var( "name", name );
-    }
-    if( !name_postfix.empty() ) {
-        name = string_format( "%s %s", name, name_postfix.pick()->translated() );
-        result->set_var( "name", name );
-    }
-    result->relic_data = cata::make_value<relic>( generate_relicdata() );
-    result->set_flag( flag_SECRET_ENCHANTMENTS );
+    name_relic( *result );
+    set_relicdata( *result );
     return result;
 }
 
-relic relicgen::generate_relicdata() const
+void relicgen::name_relic( item &it ) const
+{
+    std::string name = it.type_name();
+    if( !name_prefix.empty() ) {
+        name = string_format( "%s %s", name_prefix.pick()->translated(), name );
+        it.set_var( "name", name );
+    }
+    if( !name_postfix.empty() ) {
+        name = string_format( "%s %s", name, name_postfix.pick()->translated() );
+        it.set_var( "name", name );
+    }
+}
+void relicgen::set_relicdata( item &it ) const
 {
     int power = rng( min_power, max_power );
     int used_power = 0;
     relic result;
-    int max_points = rng( min_power, max_power );
     std::vector<int> remaining_iterations;
     for( const relicgen_set &set : effects ) {
         remaining_iterations.push_back( rng( set.min_count, set.max_count ) );
@@ -64,6 +69,7 @@ relic relicgen::generate_relicdata() const
                 used_power += part.cost;
                 if( power < used_power ) {
                     // Give everything a chance
+                    used_power -= part.cost;
                     continue;
                 }
                 for( relic_recharge &recharge : part.recharges ) {
@@ -76,11 +82,12 @@ relic relicgen::generate_relicdata() const
                     result.add_passive_effect( ench );
                 }
                 effect_added = true;
-                remaining_iterations[i] -= 1;
             }
+            remaining_iterations[i] -= 1;
         }
     }
-    return result;
+    it.relic_data = cata::make_value<relic>( result );
+    it.set_flag( flag_SECRET_ENCHANTMENTS );
 }
 
 void relicgen_set::load( const JsonObject &jo )
@@ -119,28 +126,8 @@ void relicgen_part::load( const JsonObject &jo )
             recharges.push_back( recharge );
         }
     }
-    jo.read( "active_effects", actives );
-
-    if( jo.has_array( "enchantments" ) ) {
-        for( JsonObject jobj : jo.get_array( "enchantments" ) ) {
-            enchantment ench;
-            ench.load( jobj );
-            if( !ench.id.is_empty() ) {
-                ench = ench.id.obj();
-            }
-            add_enchantment( ench );
-        }
-    }
-}
-
-void relicgen_part::add_enchantment( enchantment &nench )
-{
-    for( enchantment &ench : enchantments ) {
-        if( ench.add( nench ) ) {
-            return;
-        }
-    }
-    enchantments.emplace_back( enchantment( nench ) );
+    optional( jo, false, "active_effects", actives );
+    optional( jo, false, "enchantments", enchantments, enchantment_reader() );
 }
 
 void relicgen::load( const JsonObject &jo, const std::string &src )
@@ -152,26 +139,13 @@ void relicgen::load( const JsonObject &jo, const std::string &src )
         set.load( jobj );
         effects.push_back( set );
     }
-    for( JsonObject jobj : jo.get_array( "itypes" ) ) {
-        int weight = jobj.get_int( "weight" );
-        itype_id itype = itype_id( jobj.get_string( "itype" ) );
-        itypes.add( itype, weight );
-    }
-
-    if( jo.has_array( "name_prefix" ) ) {
-        for( JsonObject jobj : jo.get_array( "name_prefix" ) ) {
-            translation prefix;
-            optional( jobj, false, "prefix", prefix );
-            name_prefix.add( prefix, jobj.get_int( "weight" ) );
-        }
-    }
-    if( jo.has_array( "name_postfix" ) ) {
-        for( JsonObject jobj : jo.get_array( "name_postfix" ) ) {
-            translation postfix;
-            optional( jobj, false, "postfix", postfix );
-            name_postfix.add( postfix, jobj.get_int( "weight" ) );
-        }
-    }
+    optional( jo, was_loaded, "itypes", itypes,
+              weighted_int_list_reader<itype_id, auto_flags_reader<itype_id>>( auto_flags_reader<itype_id>(),
+                      "itype" ) );
+    optional( jo, was_loaded, "name_prefix", name_prefix,
+              weighted_int_list_reader<translation, translation_reader>( translation_reader(), "prefix" ) );
+    optional( jo, was_loaded, "name_postfix", name_postfix,
+              weighted_int_list_reader<translation, translation_reader>( translation_reader(), "postfix" ) );
 }
 
 void relicgen_set::finalize()

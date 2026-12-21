@@ -74,7 +74,8 @@ class relicgen
         weighted_int_list<translation> name_postfix;
 
         detached_ptr<item> generate_relic() const;
-        relic generate_relicdata() const;
+        void name_relic( item &it ) const;
+        void set_relicdata( item &it ) const;
         static const relicgen_id relicgen_from_natural( artifact_natural_property prop );
 };
 
