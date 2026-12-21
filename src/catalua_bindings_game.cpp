@@ -954,7 +954,10 @@ void cata::detail::reg_game_api( sol::state &lua )
         return item::spawn( itype, calendar::turn, count );
     } );
 
-    DOC( "Spawn items from group" );
+    DOC( "Spawn <count> items from item group, re-rolled for each spawn." );
+    DOC( "`birthday` is the in-game created date (in turns), defaults to current turn." );
+    DOC( "Returns a list of Detached<Item>;");
+    DOC_PARAMS( "group_id: ItemGroupId", "count: integer?", "birthday: TimePoint?" );
     luna::set_fx( lib, "create_items_from_group", []( sol::this_state state, const item_group_id & group_id, const sol::optional<int> count, const sol::optional<time_point> birthday ) -> sol::table {
         const int _count = count.value_or(1);
         sol::state_view lua( state );
