@@ -3784,6 +3784,12 @@ bool npc::find_corpse_to_pulp()
         return false;
     }
 
+    const auto prev_attitude = get_previous_attitude();
+    const auto following_player = is_walking_with() ||
+                                  ( has_player_activity() && activity->id() == ACT_PULP &&
+                                    ( prev_attitude == NPCATT_FOLLOW || prev_attitude == NPCATT_LEAD ||
+                                      prev_attitude == NPCATT_WAIT ) );
+
     map &here = get_map();
     // Pathing with overdraw can get expensive, limit it
     int path_counter = 4;
@@ -3833,7 +3839,7 @@ bool npc::find_corpse_to_pulp()
 
     if( corpse == nullptr ) {
         // If we're following the player, don't wander off to pulp corpses
-        const auto &around = is_walking_with() ? player_character.bub_pos() : bub_pos();
+        const auto &around = following_player ? player_character.bub_pos() : bub_pos();
         for( item *&location : here.get_active_items_in_radius( around, range,
                 special_item_type::corpse ) ) {
             corpse = check_tile( location->bub_pos() );
