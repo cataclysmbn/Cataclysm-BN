@@ -1,6 +1,6 @@
 [
+  // UNPORTED: Extinguish & BAD_WEATHER.
   {
-    "//": "Todo: AEP_EXTINGUISH, AEP_BAD_WEATHER",
     "type": "enchantment",
     "id": "AEP_STR_UP",
     "values": [{ "value": "STRENGTH", "add": 4 }],
@@ -232,13 +232,13 @@
   {
     "type": "enchantment",
     "id": "AEP_MUTAGENIC",
-    "//": "Reuse the AEA spell for conveinence.",
+    // Same as AEA for convienence
     "intermittent_activation": { "effects": [{ "frequency": "16 hours", "spell_effects": [{ "id": "AEA_MUTATE" }] }] },
   },
   {
     "type": "enchantment",
     "id": "AEP_FORCE_TELEPORT",
-    "//": "Reuse the AEA spell for conveinence.",
+    // Same as AEA for convienence
     "intermittent_activation": { "effects": [{ "frequency": "1 hours", "spell_effects": [{ "id": "AEA_TELEPORT" }] }] },
   },
   {
@@ -257,8 +257,8 @@
     "ench_effects": [{ "effect": "artifact_fun", "intensity": 1 }],
   },
   {
+    // This is empty, deal with it
     "type": "enchantment",
     "id": "AEP_NULL",
-    "//": "Yes this is suppost to be empty deal with it",
   },
 ]

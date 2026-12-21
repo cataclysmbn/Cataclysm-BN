@@ -415,7 +415,7 @@
   {
     "id": "ore_smelter_fuel",
     "type": "requirement",
-    "components": [ [ [ "charcoal", 16 ] ] ]
+    "components": [ [ [ "charcoal", 16 ], [ "coal_lump", 4 ] ] ]
   },
   {
     "id": "soap_any",

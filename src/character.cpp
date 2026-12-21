@@ -279,7 +279,6 @@ static const bionic_id bio_cloak( "bio_cloak" );
 static const bionic_id bio_earplugs( "bio_earplugs" );
 static const bionic_id bio_ears( "bio_ears" );
 static const bionic_id bio_electrosense( "bio_electrosense" );
-static const bionic_id bio_faraday( "bio_faraday" );
 static const bionic_id bio_flashlight( "bio_flashlight" );
 static const bionic_id bio_gills( "bio_gills" );
 static const bionic_id bio_ground_sonar( "bio_ground_sonar" );
@@ -7664,10 +7663,10 @@ bool Character::is_immune_damage( const damage_type dt ) const
             return has_effect_with_flag( flag_EFFECT_PSI_IMMUNE ) ||
                    worn_with_flag( flag_PSI_IMMUNE );
         case DT_ELECTRIC:
-            return has_enchantment_flag( ench_flag_ELECTRIC_IMMUNE ) ||
-                   worn_with_flag( flag_ELECTRIC_IMMUNE ) ||
+            return worn_with_flag( flag_ELECTRIC_IMMUNE ) ||
                    has_artifact_with( AEP_RESIST_ELECTRICITY ) ||
-                   has_effect_with_flag( flag_EFFECT_ELECTRIC_IMMUNE );
+                   has_effect_with_flag( flag_EFFECT_ELECTRIC_IMMUNE ) ||
+                   has_enchantment_flag( ench_flag_ELECTRIC_IMMUNE );
         default:
             return true;
     }
