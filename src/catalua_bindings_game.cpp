@@ -956,18 +956,21 @@ void cata::detail::reg_game_api( sol::state &lua )
 
     DOC( "Spawn (count or 1) items from item group, re-rolled for each spawn." );
     DOC( "`birthday` is the in-game created TimePoint, defaults to current turn." );
-    DOC( "Returns a list of Detached<Item>;");
+    DOC( "Returns a list of Detached<Item>;" );
     DOC_PARAMS( "group_id: ItemGroupId", "count: integer?", "birthday: TimePoint?" );
-    luna::set_fx( lib, "create_items_from_group", []( sol::this_state state, const item_group_id & group_id, const sol::optional<int> count, const sol::optional<time_point> birthday ) -> sol::table {
-        const int _count = count.value_or(1);
+    luna::set_fx( lib, "create_items_from_group", []( sol::this_state state,
+                  const item_group_id & group_id, const sol::optional<int> count,
+    const sol::optional<time_point> birthday ) -> sol::table {
+        const int _count = count.value_or( 1 );
         sol::state_view lua( state );
         auto result = lua.create_table();
 
         int idx = 1;
         const time_point _birthday = birthday.value_or( calendar::turn );
-        for (int i = 0; i < _count; i++) {
+        for( int i = 0; i < _count; i++ )
+        {
             for( auto &it : item_group::items_from( group_id, _birthday ) ) {
-                  result[idx++] = std::move( it );
+                result[idx++] = std::move( it );
             }
         }
         return result;
