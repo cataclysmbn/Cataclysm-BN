@@ -274,6 +274,7 @@
     "type": "furniture",
     "id": "f_ore_smelter_empty",
     "name": "ore smelter",
+    "looks_like": "f_kiln_empty",
     "description": "A rock smelter designed to melt raw ores into ingots.",
     "symbol": "U",
     "color": "brown",
