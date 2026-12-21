@@ -1,7 +1,30 @@
 [
   {
     "type": "relicgen",
+    "min_power": 5,
+    "max_power": 10,
+    "abstract": "default_recharge",
+    "effects": [
+      {
+        // Recharge effects
+        "min_count": 0,
+        "max_count": 2,
+        "effects": [
+          { "weight": 1, "cost": 0, "recharge_scheme": [{ "type": "time", "interval": "1 h", "rate": 1 }] },
+          {
+            "weight": 1,
+            "cost": 0,
+            "recharge_scheme": [{ "type": "time", "req": "wet", "interval": "30 m", "rate": 1 }],
+          },
+          { "weight": 1, "cost": 0, "recharge_scheme": [{ "type": "solar", "interval": "1 h", "rate": 1 }] },
+        ],
+      },
+    ],
+  },
+  {
+    "type": "relicgen",
     "id": "default",
+    "copy-from": "default_recharge",
     "min_power": 5,
     "max_power": 10,
     "effects": [
@@ -98,6 +121,20 @@
           { "weight": 1, "cost": -2, "active_effects": [{ "id": "AEA_STAMINA_EMPTY" }] },
         ],
       },
+      {
+        // Recharge effects
+        "min_count": 0,
+        "max_count": 2,
+        "effects": [
+          { "weight": 1, "cost": 0, "recharge_scheme": [{ "type": "time", "interval": "1 h", "rate": 1 }] },
+          {
+            "weight": 1,
+            "cost": 0,
+            "recharge_scheme": [{ "type": "time", "req": "wet", "interval": "30 m", "rate": 1 }],
+          },
+          { "weight": 1, "cost": 0, "recharge_scheme": [{ "type": "solar", "interval": "1 h", "rate": 1 }] },
+        ],
+      },
     ],
     "itypes": [
       { "itype": "relic_baseline_flesh_glob", "weight": 100 },
@@ -162,6 +199,7 @@
   {
     "type": "relicgen",
     "id": "wriggling",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -217,6 +255,7 @@
   {
     "type": "relicgen",
     "id": "glowing",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -278,6 +317,7 @@
   {
     "type": "relicgen",
     "id": "humming",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -337,6 +377,7 @@
   {
     "type": "relicgen",
     "id": "moving",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -392,6 +433,7 @@
   {
     "type": "relicgen",
     "id": "whispering",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -453,6 +495,7 @@
   {
     "type": "relicgen",
     "id": "breathing",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -510,6 +553,7 @@
   {
     "type": "relicgen",
     "id": "dead",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -567,6 +611,7 @@
   {
     "type": "relicgen",
     "id": "itchy",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -625,6 +670,7 @@
   {
     "type": "relicgen",
     "id": "glittering",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -680,6 +726,7 @@
   {
     "type": "relicgen",
     "id": "electric",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -738,6 +785,7 @@
   {
     "type": "relicgen",
     "id": "slimy",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -788,6 +836,7 @@
   {
     "type": "relicgen",
     "id": "engraved",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -849,6 +898,7 @@
   {
     "type": "relicgen",
     "id": "crackling",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -906,6 +956,7 @@
   {
     "type": "relicgen",
     "id": "warm",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -964,6 +1015,7 @@
   {
     "type": "relicgen",
     "id": "rattling",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -1024,6 +1076,7 @@
   {
     "type": "relicgen",
     "id": "scaled",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
@@ -1076,6 +1129,7 @@
   {
     "type": "relicgen",
     "id": "fractal",
+    "copy-from": "default_recharge",
     // These artifacts are not power capped in any sense
     "min_power": 1,
     "max_power": 1,
