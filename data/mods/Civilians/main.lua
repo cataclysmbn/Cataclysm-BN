@@ -28,7 +28,7 @@ local NPC_TERRAINS = {
   "mil_base",
   "bunker",
   "outpost",
-  "prison",
+
   "aircraft_carrier",
 
   -- MOD location
@@ -43,6 +43,10 @@ local NPC_TERRAINS = {
   "forest_slaghter", -- Forest slaughterhouse
   "makeshift_command_center", -- Makeshift command center
   "Plain_Slaughter", -- Plain slaughterhouse
+}
+
+local SPECIAL_TERRAIN_GROUPS = {
+  prison = "GROUP_LUA_PRISON_HUMANS",
 }
 
 -- Furniture list where civilians can spawn
@@ -233,6 +237,11 @@ mod.on_mapgen_postprocess = function(params)
     end
   end
 
+  local special_group = nil
+  for prefix, group in pairs(SPECIAL_TERRAIN_GROUPS) do
+    if overmapbuffer.check_ot(prefix, OtMatchType.CONTAINS, omt_pos) then special_group = group end
+  end
+
   local size = map:get_map_size()
   local current_chance = options.spawn_chance.get_value()
   for x = 0, size - 1 do
@@ -244,7 +253,8 @@ mod.on_mapgen_postprocess = function(params)
         local furn_str = furn:str_id():str()
         if TARGET_FURNITURE[furn_str] then
           if gapi.rng(1, 100) <= current_chance then
-            local group_id = decide_spawn_group()
+            local group_id = special_group
+            if group_id == nil then group_id = decide_spawn_group() end
             if group_id then
               local spawn_local_p = find_nearby_free_tile(map, local_p)
               if spawn_local_p then map:place_spawns(group_id, 1, spawn_local_p, spawn_local_p, 1.0, true) end

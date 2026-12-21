@@ -672,6 +672,7 @@ target_handler::trajectory target_handler::mode_fire( avatar &you, aim_activity_
     ui.you = &you;
     ui.mode = target_ui::TargetMode::Fire;
     ui.activity = &activity;
+    ui.initial_target = activity.initial_target;
     ui.relevant = activity.get_weapon();
     if( ui.relevant != nullptr ) {
         ui.shape_gen = ranged::get_target_shape_factory( *ui.relevant );
@@ -811,6 +812,7 @@ target_handler::trajectory target_handler::mode_shaped( avatar &you, const shape
     ui.shape_gen = shape_fac;
     ui.range = shape_fac.get_range();
     ui.activity = &activity;
+    ui.initial_target = activity.initial_target;
     ui.relevant = activity.get_weapon();
 
     return ui.run();
@@ -1765,8 +1767,9 @@ int throwing_dispersion( const Character &c, const item &to_throw, Creature *cri
 
     int throw_difficulty = 1000;
     // 1000 penalty for every liter after the first
-    // TODO: Except javelin type items
-    throw_difficulty += std::max<int>( 0, units::to_milliliter( volume - 1_liter ) );
+    // Except javelin type items
+    throw_difficulty += to_throw.has_flag( flag_id( "JAVELIN" ) ) ? 0 : std::max<int>( 0,
+                        units::to_milliliter( volume - 1_liter ) );
     // 1 penalty for gram above str*100 grams (at 0 skill)
     ///\EFFECT_STR decreases throwing dispersion when throwing heavy objects
     const int weight_in_gram = units::to_gram( weight );
@@ -3504,15 +3507,14 @@ bool target_ui::set_cursor_pos( const tripoint_bub_ms &new_pos )
     if( mode == TargetMode::Fire ) {
         recalc_aim_turning_penalty();
     } else if( mode == TargetMode::Spell ) {
-        const std::string fx = casting->effect();
-        if( fx == "target_attack" || fx == "projectile_attack" || fx == "ter_transform" ) {
-            spell_aoe = spell_effect::spell_effect_blast( *casting, src, dst, casting->aoe(), true );
-        } else if( fx == "cone_attack" ) {
-            spell_aoe = spell_effect::spell_effect_cone( *casting, src, dst, casting->aoe(), true );
-        } else if( fx == "line_attack" ) {
-            spell_aoe = spell_effect::spell_effect_line( *casting, src, dst, casting->aoe(), true );
-        } else {
-            spell_aoe.clear();
+        spell_aoe = casting->get_aoe_tiles( src, dst );
+
+        if( !casting->type->additional_spells.empty() ) {
+            // We want to account for the sub-spells potentially having larger AOE than the main spell
+            for( auto sp : casting->type->additional_spells ) {
+                auto sp_aoe = sp.get_spell().get_aoe_tiles( src, dst );
+                spell_aoe.insert( sp_aoe.begin(), sp_aoe.end() );
+            }
         }
     } else if( mode == TargetMode::Turrets ) {
         update_turrets_in_range();
@@ -3575,7 +3577,9 @@ tripoint_bub_ms target_ui::choose_initial_target()
 
     // Try previously targeted creature
     shared_ptr_fast<Creature> cr = you->last_target.lock();
-    if( cr && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
+    const auto keep_last = get_option<std::string>( "RETARGET_MODE" ) == "LAST" ||
+                           ( activity && activity->keep_last_target );
+    if( keep_last && cr && pl_sees( *cr ) && dist_fn( cr->bub_pos() ) <= range ) {
         return cr->bub_pos();
     }
 

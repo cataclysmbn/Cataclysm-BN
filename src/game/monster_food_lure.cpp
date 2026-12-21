@@ -15,8 +15,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
-#include <cstdint>
 #include <functional>
 #include <ranges>
 #include <string>
@@ -196,14 +194,10 @@ auto collect_lure_tiles_near(map& here, const monster& mon, const tripoint_bub_m
 }
 
 auto is_search_turn(const monster& mon) -> bool {
-    // Monsters have no persistent id. The address spreads them over the period, so they do not
-    // all search on one turn, and it stays the same while the monster lives, however it moves.
-    // Alignment leaves the low bits zero, so they are dropped.
-    auto hash = static_cast<std::uint32_t>(std::bit_cast<std::uintptr_t>(&mon) >> 4);
-    hash ^= hash >> 16;
-    hash *= 0x45d9f3bu;
-    hash ^= hash >> 16;
-    const auto offset = static_cast<int>(hash % search_period);
+    // Monsters have no persistent id, and their addresses differ between runs. Take the number the
+    // creature tracker gave the monster to spread them over the period. The number stays when the
+    // monster moves.
+    const auto offset = mon.spawn_order % search_period;
     return (to_turn<int>(calendar::turn) + offset) % search_period == 0;
 }
 
@@ -241,7 +235,9 @@ auto pick_lure_goal(const lure_goal_query& query) -> std::optional<tripoint_bub_
         food_tiles =
             query.tiles | filter(in_reach) | filter(has_wanted) | transform(&lure_tile::pos)
             | ranges::to<std::vector>();
-        ranges::sort(food_tiles, {}, [&](const auto& p) { return rl_dist(pos, p); });
+        // Keep the order of tiles at one distance: std::sort orders them differently with each
+        // standard library.
+        ranges::stable_sort(food_tiles, {}, [&](const auto& p) { return rl_dist(pos, p); });
     }
 
     if (!food_tiles.empty() && food_tiles.front() == pos) { return pos; }

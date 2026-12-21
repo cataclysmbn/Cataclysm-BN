@@ -29,6 +29,9 @@
 #include "weather/weather.h"
 
 #include <algorithm>
+#include <functional>
+#include <memory>
+#include <utility>
 
 static const activity_id ACT_NULL = activity_id::NULL_ID();
 static const activity_id ACT_BOLTCUTTING("ACT_BOLTCUTTING");
@@ -1034,6 +1037,29 @@ TEST_CASE("try_fuel_fire_feeds_a_fire_on_the_next_submap", "[activity][fire]") {
     CHECK(g->m.i_at(pos + point_west).size() == 1);
 }
 
+/// Puts a 20 minute old fire in a TEST stove that holds 3 L, 1 tile west of the avatar.
+/// The firewood source 1 tile east holds a 4.4 L TEST plank and a 250 ml TEST rag.
+/// Expects the rag to go into the stove and the plank to stay on the firewood source.
+/// Before the fix, the avatar took the plank, which did not fit, so it landed next to the stove.
+TEST_CASE(
+    "try_fuel_fire_skips_fuel_too_big_for_the_fire_container", "[activity][fire][issue_542]") {
+    const auto pos = put_avatar_on_submap_corner();
+    const auto stove = pos + point_west;
+    const auto source = pos + point_east;
+    g->m.furn_set(stove, furn_str_id("test_f_small_stove"));
+    g->m.trap_set(source, trap_str_id("tr_firewood_source").id());
+    g->m.add_item(source, item::spawn(itype_id("test_2x4")));
+    g->m.add_item(source, item::spawn(itype_id("test_rag")));
+    REQUIRE(g->m.add_field(stove, fd_fire, 1, 20_minutes));
+    auto act = player_activity(activity_id("ACT_WAIT"));
+    try_fuel_fire(act, g->u);
+
+    REQUIRE(g->m.i_at(stove).size() == 1);
+    CHECK(g->m.i_at(stove).only_item().typeId() == itype_id("test_rag"));
+    REQUIRE(g->m.i_at(source).size() == 1);
+    CHECK(g->m.i_at(source).only_item().typeId() == itype_id("test_2x4"));
+}
+
 TEST_CASE("search_surroundings_spots_a_trap_on_the_next_submap", "[activity][trap]") {
     // tr_pit has visibility 0, so the 8 perception of the avatar spots it on every roll.
     const auto trap_pos = put_avatar_on_submap_corner() + point(-2, 0);
@@ -1058,4 +1084,53 @@ TEST_CASE("clears_floating_trash_with_a_shovel", "[activity][rubble]") {
     process_activity(you);
     CHECK(g->m.furn(pos) == f_null);
     CHECK(g->m.ter(pos) == deep_water);
+}
+
+namespace {
+
+/// Runs a function on its first turn and records when it is destroyed.
+class probe_activity_actor: public activity_actor {
+public:
+    probe_activity_actor(bool& destroyed, std::function<void(player_activity&, Character&)> on_turn)
+        : destroyed(destroyed),
+          on_turn(std::move(on_turn)) {}
+    ~probe_activity_actor() override { destroyed = true; }
+
+    auto get_type() const -> activity_id override { return activity_id("ACT_MEDITATE"); }
+    void start(player_activity&, Character&) override { progress.emplace("probe", 100); }
+    void do_turn(player_activity& act, Character& who) override { on_turn(act, who); }
+    void finish(player_activity& act, Character&) override { act.set_to_null(); }
+    void serialize(JsonOut& jsout) const override { jsout.write_null(); }
+
+private:
+    bool& destroyed;
+    std::function<void(player_activity&, Character&)> on_turn;
+};
+
+} // namespace
+
+/// A running activity must stay alive until its turn ends when it resumes a suspended activity.
+TEST_CASE("resuming_a_suspended_activity_keeps_the_running_one_alive", "[activity]") {
+    clear_all_state();
+    auto& dummy = get_avatar();
+    const auto meditate = activity_id("ACT_MEDITATE");
+    auto destroyed = false;
+    auto destroyed_during_turn = false;
+    dummy.assign_activity(std::make_unique<player_activity>(
+        std::make_unique<probe_activity_actor>(destroyed, [&](player_activity& act, Character& who) {
+            act.set_to_null();
+            who.assign_activity(std::make_unique<player_activity>(meditate, 100));
+            destroyed_during_turn = destroyed;
+        })));
+    dummy.backlog.push_front(std::make_unique<player_activity>(meditate, 5000));
+
+    dummy.moves = 100;
+    dummy.activity->do_turn(dummy);
+
+    CHECK_FALSE(destroyed_during_turn);
+    CHECK(destroyed);
+    CHECK(dummy.backlog.empty());
+    CHECK(dummy.activity->id() == meditate);
+    CHECK(dummy.activity->moves_left == 5000);
+    clear_all_state();
 }

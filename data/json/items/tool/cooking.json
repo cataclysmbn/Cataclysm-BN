@@ -195,7 +195,7 @@
     "material": "steel",
     "symbol": ";",
     "color": "green",
-    "ammo": "charcoal",
+    "ammo": [ "charcoal", "coal" ],
     "sub": "hotplate",
     "initial_charges": 50,
     "max_charges": 50,

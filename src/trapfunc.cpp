@@ -643,6 +643,15 @@ static explosion_data get_basic_explosion_data()
     return data;
 }
 
+static void trigger_trap_explosion( const tripoint_bub_ms &p, const trap &tr )
+{
+    if( tr.explosion ) {
+        explosion_handler::explosion( p, tr.explosion, nullptr );
+    } else {
+        explosion_handler::explosion( p, get_basic_explosion_data(), nullptr );
+    }
+}
+
 bool trapfunc::landmine( const tripoint_bub_ms &p, Creature *c, item * )
 {
     // tiny animals are too light to trigger land mines
@@ -653,8 +662,9 @@ bool trapfunc::landmine( const tripoint_bub_ms &p, Creature *c, item * )
         c->add_msg_player_or_npc( m_bad, _( "You trigger a land mine!" ),
                                   _( "<npcname> triggers a land mine!" ) );
     }
-    explosion_handler::explosion( p, get_basic_explosion_data(), nullptr );
-    g->m.tr_at( p ).trigger_aftermath( g->m, p );
+    const trap &tr = g->m.tr_at( p );
+    trigger_trap_explosion( p, tr );
+    tr.trigger_aftermath( g->m, p );
     return true;
 }
 
@@ -664,8 +674,9 @@ bool trapfunc::boobytrap( const tripoint_bub_ms &p, Creature *c, item * )
         c->add_msg_player_or_npc( m_bad, _( "You trigger a booby trap!" ),
                                   _( "<npcname> triggers a booby trap!" ) );
     }
-    explosion_handler::explosion( p, get_basic_explosion_data(), nullptr );
-    g->m.tr_at( p ).trigger_aftermath( g->m, p );
+    const trap &tr = g->m.tr_at( p );
+    trigger_trap_explosion( p, tr );
+    tr.trigger_aftermath( g->m, p );
     return true;
 }
 

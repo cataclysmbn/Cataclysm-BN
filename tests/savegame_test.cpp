@@ -14,10 +14,15 @@
 #include "recipe.h"
 #include "state_helpers.h"
 #include "trap.h"
+#include "type_id.h"
 #include "world.h"
 #include "worldfactory.h"
 
 #include <filesystem>
+#include <istream>
+#include <iterator>
+#include <ostream>
+#include <regex>
 #include <sstream>
 #include <string>
 
@@ -138,4 +143,28 @@ TEST_CASE("drops known ledges when a save loads", "[save][trap]") {
     CHECK_FALSE(loaded.knows_trap(ledge_pos));
     CHECK(loaded.knows_trap(beartrap_pos));
     CHECK(tr_ledge.obj().can_see(ledge_pos, loaded));
+}
+
+/// A dimension reset counts a map reroll, so that the dimension generates with other seeds. The
+/// reset saves the game before it deletes the dimension data. Resets a dimension with data on disk
+/// and expects the reroll count in the saved master file, so that a game that stops without
+/// another save keeps it.
+TEST_CASE("saves_the_map_reroll_of_a_dimension_reset", "[save][dimension]") {
+    clear_all_state();
+    const auto dim = std::string("test_saved_reroll");
+    auto* const world = g->get_active_world();
+    REQUIRE(world != nullptr);
+    REQUIRE(world->write_map_omt(dim, tripoint_abs_omt(8, 8, 0), [](std::ostream& out) {
+        out << "[]";
+    }));
+    const auto rerolls = g->get_map_rerolls();
+    REQUIRE(g->reset_dimension(dimension_id(dim)));
+    REQUIRE(g->get_map_rerolls() == rerolls + 1);
+    auto master = std::string{};
+    REQUIRE(world->read_from_file(SAVE_MASTER, [&](std::istream& in) {
+        master.assign(std::istreambuf_iterator<char>(in), {});
+    }));
+    auto saved = std::smatch{};
+    REQUIRE(std::regex_search(master, saved, std::regex(R"re("map_rerolls": *(\d+))re")));
+    CHECK(std::stoi(saved[1]) == rerolls + 1);
 }

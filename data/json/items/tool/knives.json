@@ -10,8 +10,16 @@
     "volume": "250 ml",
     "price": "30 USD",
     "price_postapoc": "10 cent",
-    "bashing": 2,
-    "cutting": 12,
+    "attacks": [
+      {
+        "id": "CUT",
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "cut", "amount": 12 } ] }
+      },
+      {
+        "id": "THRUST",
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "stab", "amount": 12 } ] }
+      }
+    ],
     "material": [ "copper" ],
     "symbol": ";",
     "color": "brown",
@@ -67,8 +75,10 @@
     "volume": "10 ml",
     "price": "10 USD",
     "price_postapoc": "1 USD",
-    "to_hit": -2,
-    "cutting": 7,
+    "attacks": [
+      { "id": "CUT", "to_hit": -2, "damage": { "values": [ { "damage_type": "cut", "amount": 7 } ] } },
+      { "id": "THRUST", "to_hit": -2, "damage": { "values": [ { "damage_type": "stab", "amount": 7 } ] } }
+    ],
     "material": [ "steel", "plastic" ],
     "symbol": ";",
     "color": "brown",
@@ -94,9 +104,18 @@
     "volume": "250 ml",
     "price": "0 cent",
     "price_postapoc": "0 cent",
-    "to_hit": -1,
-    "bashing": 2,
-    "cutting": 5,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": -1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "cut", "amount": 5 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": -1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 2 }, { "damage_type": "stab", "amount": 5 } ] }
+      }
+    ],
     "material": [ "wood", "stone" ],
     "symbol": ";",
     "color": "light_gray",

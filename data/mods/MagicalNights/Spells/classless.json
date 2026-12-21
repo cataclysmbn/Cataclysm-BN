@@ -11,7 +11,7 @@
     "difficulty": 3,
     "min_damage": 1,
     "max_damage": 1,
-    "duration_increment": 1,
+    "duration_increment": "1 move",
     "effect": "spawn_item",
     "effect_str": "crystallized_mana",
     "energy_source": "MANA",
@@ -32,8 +32,8 @@
     "effect": "target_attack",
     "effect_str": "mana_fatigue",
     "max_level": 1,
-    "min_duration": 6000,
-    "max_duration": 6000,
+    "min_duration": "1 minute",
+    "max_duration": "1 minute",
     "//": "actual fatigue gained is 1/100th duration, at 6000 you get 60 fatigue."
   },
   {
@@ -54,9 +54,9 @@
     "energy_source": "MANA",
     "difficulty": 6,
     "max_level": 15,
-    "min_duration": 1300000,
-    "max_duration": 1900000,
-    "duration_increment": 40000
+    "min_duration": "13000 seconds",
+    "max_duration": "19000 seconds",
+    "duration_increment": "400 seconds"
   },
   {
     "id": "megablast",
@@ -102,7 +102,7 @@
     "difficulty": 1,
     "base_casting_time": 1000,
     "base_energy_cost": 200,
-    "duration_increment": 42
+    "duration_increment": "42 moves"
   },
   {
     "id": "blinding_flash",
@@ -123,9 +123,9 @@
     "min_range": 8,
     "max_range": 28,
     "range_increment": 1.2,
-    "min_duration": 2500,
-    "max_duration": 6000,
-    "duration_increment": 200,
+    "min_duration": "25 seconds",
+    "max_duration": "1 minute",
+    "duration_increment": "2 seconds",
     "spell_class": "NONE",
     "scale_int": true,
     "flags": [ "SOMATIC", "NO_LEGS", "NO_HANDS" ],
@@ -154,9 +154,9 @@
     "min_range": 20,
     "max_range": 45,
     "range_increment": 4,
-    "min_duration": 4000,
-    "max_duration": 10500,
-    "duration_increment": 400,
+    "min_duration": "40 seconds",
+    "max_duration": "105 seconds",
+    "duration_increment": "4 seconds",
     "spell_class": "NONE",
     "scale_int": true,
     "flags": [ "SOMATIC", "NO_HANDS" ],
@@ -182,9 +182,9 @@
     "max_level": 20,
     "base_casting_time": 500,
     "base_energy_cost": 500,
-    "min_duration": 705000,
-    "max_duration": 1605000,
-    "duration_increment": 45000
+    "min_duration": "7050 seconds",
+    "max_duration": "16050 seconds",
+    "duration_increment": "450 seconds"
   },
   {
     "id": "protection_aura",
@@ -203,9 +203,9 @@
     "flags": [ "CONCENTRATE", "VERBAL", "NO_LEGS", "NO_EXPLOSION_VFX" ],
     "base_casting_time": 650,
     "base_energy_cost": 575,
-    "min_duration": 550000,
-    "max_duration": 1450000,
-    "duration_increment": 60000
+    "min_duration": "5500 seconds",
+    "max_duration": "14500 seconds",
+    "duration_increment": "10 minutes"
   },
   {
     "id": "translocate_self",
@@ -238,9 +238,9 @@
     "max_level": 10,
     "base_casting_time": 250,
     "base_energy_cost": 300,
-    "min_duration": 6000,
-    "max_duration": 360000,
-    "duration_increment": 35400,
+    "min_duration": "1 minute",
+    "max_duration": "1 hour",
+    "duration_increment": "354 seconds",
     "min_damage": 1,
     "max_damage": 1
   },
@@ -255,9 +255,9 @@
     "effect": "target_attack",
     "effect_str": "ward_anomaly",
     "max_level": 15,
-    "min_duration": 180000,
-    "max_duration": 1080000,
-    "duration_increment": 60000,
+    "min_duration": "30 minutes",
+    "max_duration": "3 hours",
+    "duration_increment": "10 minutes",
     "min_range": 10,
     "difficulty": 6,
     "spell_class": "NONE",

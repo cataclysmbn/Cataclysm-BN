@@ -12,7 +12,7 @@
     "difficulty": 3,
     "min_damage": 4,
     "max_damage": 4,
-    "duration_increment": 1,
+    "duration_increment": "1 move",
     "effect": "spawn_item",
     "effect_str": "crystallized_mana",
     "energy_source": "MANA",

@@ -1,6 +1,7 @@
 /* Entry point and main loop for Cataclysm
  */
 
+#include <algorithm>
 #include <array>
 #include <clocale>
 #include <cstdio>
@@ -8,6 +9,7 @@
 #include <cstring>
 #include <ctime>
 #include <exception>
+#include <expected>
 #include <functional>
 #include <iostream>
 #include <locale>
@@ -16,6 +18,8 @@
 #include <string>
 #include <utility>
 #include <filesystem>
+#include <fstream>
+#include <span>
 #include <vector>
 #if defined(_WIN32)
 #   include "platform_win.h"
@@ -41,6 +45,7 @@
 #include "options.h"
 #include "output.h"
 #include "utils/path_info.h"
+#include "replay/replay.h"
 #include "rng.h"
 #include "type_id.h"
 #include "ui_manager.h"
@@ -134,7 +139,11 @@ static void signal_handler( int signal )
     if( signal == SIGINT ) {
         const int old_timeout = inp_mngr.get_timeout();
         inp_mngr.reset_timeout();
-        bool confirmed = query_yn( _( "Really Quit?  All unsaved changes will be lost." ) );
+        auto confirmed = false;
+        // Read the answer live. After "no", the recording or playback goes on.
+        replay::paused( [&] {
+            confirmed = query_yn( _( "Really Quit?  All unsaved changes will be lost." ) );
+        } );
         inp_mngr.set_timeout( old_timeout );
         ui_manager::redraw_invalidated();
         catacurses::doupdate();
@@ -208,6 +217,26 @@ auto init_sdl_platform( bool init_audio ) -> bool
 }
 #endif
 
+/// One command line option as shown by `--help`, e.g. `--seed <string>` and its description.
+struct help_entry {
+    std::string option;
+    std::string description;
+};
+
+/// A titled group of options in the `--help` output, e.g. "Map sharing".
+struct help_section {
+    std::string title;
+    std::vector<help_entry> entries;
+};
+
+/// Groups options into "Info", then options without a group, then each named group by name.
+auto help_sections( std::span<const arg_handler> first_pass_arguments,
+                    std::span<const arg_handler> second_pass_arguments ) -> std::vector<help_section>;
+
+/// Writes the options as the markdown page docs/en/dev/reference/cli_options.md.
+auto write_cli_doc( const std::vector<help_section> &sections,
+                    const std::filesystem::path &path ) -> bool;
+
 void printHelpMessage( const arg_handler *first_pass_arguments, size_t num_first_pass_arguments,
                        const arg_handler *second_pass_arguments, size_t num_second_pass_arguments );
 }  // namespace
@@ -235,6 +264,18 @@ int main( int argc, char *argv[] )
     dump_mode dmode = dump_mode::TSV;
     std::vector<std::string> opts;
     std::string world; /** if set try to load first save in this world on startup */
+    auto record_dir = std::filesystem::path{};
+    auto replay_dir = std::filesystem::path{};
+    const auto set_dir = []( std::filesystem::path & dir ) {
+        return [&dir]( int n, const char *params[] ) -> int {
+            if( n < 1 )
+            {
+                return -1;
+            }
+            dir = params[0];
+            return 1;
+        };
+    };
 
 #if defined(__ANDROID__)
     // Start the standard output logging redirector
@@ -270,7 +311,7 @@ int main( int argc, char *argv[] )
         const char *section_default = nullptr;
         const char *section_map_sharing = "Map sharing";
         const char *section_user_directory = "User directories";
-        const std::array<arg_handler, 17> first_pass_arguments = {{
+        const auto first_pass_arguments = std::array<arg_handler, 19> {{
                 {
                     "--seed", "<string of letters and or numbers>",
                     "Sets the random number generator's seed value",
@@ -362,6 +403,16 @@ int main( int argc, char *argv[] )
                         world = params[0];
                         return 1;
                     }
+                },
+                {
+                    "--record", "<directory>",
+                    "Record the session of --world to a new replay directory",
+                    section_default, set_dir( record_dir )
+                },
+                {
+                    "--replay", "<directory>",
+                    "Play back a session recorded with --record",
+                    section_default, set_dir( replay_dir )
                 },
                 {
                     "--basepath", "<path>",
@@ -626,6 +677,17 @@ int main( int argc, char *argv[] )
                 printHelpMessage( first_pass_arguments.data(), num_first_pass_arguments,
                                   second_pass_arguments.data(), num_second_pass_arguments );
                 return 0;
+            } else if( !strcmp( argv[0], "--cli-doc" ) ) {
+                if( argc < 2 ) {
+                    cata_printf( "Failed parsing parameter '%s'\n", argv[0] );
+                    return 1;
+                }
+                const auto sections = help_sections( first_pass_arguments, second_pass_arguments );
+                if( !write_cli_doc( sections, argv[1] ) ) {
+                    cata_printf( "Failed writing '%s'\n", argv[1] );
+                    return 1;
+                }
+                return 0;
             } else if( !strcmp( argv[0], "--version" ) ) {
                 cata_printf( "%s\n", getVersionString() );
                 return 0;
@@ -687,6 +749,20 @@ int main( int argc, char *argv[] )
             return 0;
         }
     }
+
+    auto started = std::expected<std::string, std::string>( world );
+    if( !record_dir.empty() && !replay_dir.empty() ) {
+        started = std::unexpected( "--record and --replay cannot be used together" );
+    } else if( !record_dir.empty() ) {
+        started = replay::record_to( record_dir, world ).transform( [&] { return world; } );
+    } else if( !replay_dir.empty() ) {
+        started = replay::play_from( replay_dir );
+    }
+    if( !started ) {
+        cata_printf( "%s\n", started.error() );
+        return 1;
+    }
+    world = *started;
 
     preload_config::load();
 
@@ -911,6 +987,7 @@ int main( int argc, char *argv[] )
 
     while( true ) {
         if( !world.empty() ) {
+            replay::start();
             if( !g->load( world ) ) {
                 break;
             }
@@ -926,6 +1003,7 @@ int main( int argc, char *argv[] )
         shared_ptr_fast<ui_adaptor> ui = g->create_or_get_main_ui_adaptor();
         options_manager::cache_balance_options();
         while( !g->do_turn() );
+        replay::stop();
     }
 
     exit_handler( -999 );
@@ -934,56 +1012,86 @@ int main( int argc, char *argv[] )
 
 namespace
 {
+auto help_sections( std::span<const arg_handler> first_pass_arguments,
+                    std::span<const arg_handler> second_pass_arguments ) -> std::vector<help_section>
+{
+    auto sections = std::vector<help_section> {
+        {
+            .title = "Info", .entries = {
+                { .option = "--help", .description = "print this message and exit" },
+                { .option = "--version", .description = "print the version and exit" },
+                { .option = "--paths", .description = "print the paths used by the game and exit" },
+                { .option = "--cli-doc <output path>", .description = "write this message as markdown to the given path and exit" },
+            }
+        },
+        { .title = "Command line parameters", .entries = {} },
+    };
+    auto groups = std::map<std::string, std::vector<help_entry>> {};
+    const auto add = [&groups]( const arg_handler & arg ) {
+        auto option = std::string( arg.flag );
+        if( arg.param_documentation ) {
+            option += std::string( " " ) + arg.param_documentation;
+        }
+        groups[arg.help_group ? arg.help_group : ""].push_back( {
+            .option = option,
+            .description = arg.documentation ? arg.documentation : "",
+        } );
+    };
+    namespace ranges = std::ranges;
+    ranges::for_each( first_pass_arguments, add );
+    ranges::for_each( second_pass_arguments, add );
+    sections[1].entries = std::move( groups[""] );
+    groups.erase( "" );
+    for( auto &[title, entries] : groups ) {
+        sections.push_back( { .title = title, .entries = std::move( entries ) } );
+    }
+    return sections;
+}
+
+auto write_cli_doc( const std::vector<help_section> &sections,
+                    const std::filesystem::path &path ) -> bool
+{
+    auto text = std::string( R"(# CLI Options
+
+> [!NOTE]
+>
+> This page is auto-generated by `--cli-doc` from `src/main.cpp` and should not be edited directly.
+
+The game executable can not only run your favorite roguelike,
+but also provides a number of command line options to help modders and developers.
+
+---
+)" );
+    for( const auto &section : sections ) {
+        text += string_format( "\n## %s\n", section.title );
+        for( const auto &entry : section.entries ) {
+            text += string_format( "\n### `%s`\n\n%s.\n", entry.option, entry.description );
+        }
+    }
+    if( path.has_parent_path() ) {
+        auto error = std::error_code {};
+        std::filesystem::create_directories( path.parent_path(), error );
+    }
+    auto file = std::ofstream( path, std::ios::binary );
+    file << text;
+    return file.good();
+}
+
 void printHelpMessage( const arg_handler *first_pass_arguments,
                        size_t num_first_pass_arguments,
                        const arg_handler *second_pass_arguments,
                        size_t num_second_pass_arguments )
 {
-
-    // Group all arguments by help_group.
-    std::multimap<std::string, const arg_handler *> help_map;
-    for( size_t i = 0; i < num_first_pass_arguments; ++i ) {
-        std::string help_group;
-        if( first_pass_arguments[i].help_group ) {
-            help_group = first_pass_arguments[i].help_group;
-        }
-        help_map.insert( std::make_pair( help_group, &first_pass_arguments[i] ) );
-    }
-    for( size_t i = 0; i < num_second_pass_arguments; ++i ) {
-        std::string help_group;
-        if( second_pass_arguments[i].help_group ) {
-            help_group = second_pass_arguments[i].help_group;
-        }
-        help_map.insert( std::make_pair( help_group, &second_pass_arguments[i] ) );
-    }
-
-    cata_printf( R"(Info:
---help
-    print this message and exit
---version
-    print the version and exit
---paths
-    print the paths used by the game and exit
-
-Command line parameters:
-)" );
-    std::string current_help_group;
-    auto it = help_map.begin();
-    auto it_end = help_map.end();
-    for( ; it != it_end; ++it ) {
-        if( it->first != current_help_group ) {
-            current_help_group = it->first;
-            cata_printf( "\n%s\n", current_help_group.c_str() );
-        }
-
-        const arg_handler *handler = it->second;
-        cata_printf( "%s", handler->flag );
-        if( handler->param_documentation ) {
-            cata_printf( " %s", handler->param_documentation );
-        }
-        cata_printf( "\n" );
-        if( handler->documentation ) {
-            cata_printf( "    %s\n", handler->documentation );
+    const auto sections = help_sections( { first_pass_arguments, num_first_pass_arguments },
+                                         { second_pass_arguments, num_second_pass_arguments } );
+    for( size_t i = 0; i < sections.size(); ++i ) {
+        // Only the "Info" and "Command line parameters" titles end with a colon.
+        cata_printf( "%s%s%s\n", i == 0 ? "" : "\n", sections[i].title, i < 2 ? ":" : "" );
+        for( const auto &entry : sections[i].entries ) {
+            cata_printf( "%s\n", entry.option );
+            if( !entry.description.empty() ) {
+                cata_printf( "    %s\n", entry.description );
+            }
         }
     }
 }

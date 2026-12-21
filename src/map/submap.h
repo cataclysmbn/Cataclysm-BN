@@ -22,6 +22,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -105,6 +106,13 @@ public:
 
     auto get_trap(const point_sm_ms& p) const -> trap_id { return trp[p.x()][p.y()]; }
 
+    auto get_ter_view() const -> std::span<const ter_id, 144> {
+        return std::span<const ter_id, 144>(&ter[0][0], 144);
+    }
+    auto get_trap_view() const -> std::span<const trap_id, 144> {
+        return std::span<const trap_id, 144>(&trp[0][0], 144);
+    }
+
     /// The effective trap at a tile: a terrain-attached trap (ter_t::trap) takes
     /// precedence over a standalone trap in the trp array. Mirrors map::tr_at().
     /// Use this (not get_trap()) when a tile may carry a terrain-attached trap,
@@ -130,7 +138,8 @@ public:
 
     void set_furn(const point_sm_ms& p, furn_id furn) {
         is_uniform = false;
-        emitter_cache = std::nullopt;
+        light_emitter_cache = std::nullopt;
+        field_emitter_cache = std::nullopt;
         frn[p.x()][p.y()] = furn;
         frn_vars[p].merge(furn->default_vars);
         if (furn != f_null) { return; }
@@ -139,7 +148,8 @@ public:
 
     void set_all_furn(const furn_id& furn) {
         std::fill_n(&frn[0][0], elements, furn);
-        emitter_cache = std::nullopt;
+        light_emitter_cache = std::nullopt;
+        field_emitter_cache = std::nullopt;
         for (auto& [pt, vars] : frn_vars) { vars.merge(furn->default_vars); }
         if (furn != f_null) { return; }
         // Reset furniture vars on clear
@@ -150,14 +160,14 @@ public:
 
     void set_ter(const point_sm_ms& p, ter_id terr) {
         is_uniform = false;
-        emitter_cache = std::nullopt;
+        light_emitter_cache = std::nullopt;
         ter[p.x()][p.y()] = terr;
         if (terr->trap != tr_null) { trap_cache.push_back(p); }
     }
 
     void set_all_ter(const ter_id& terr) {
         std::fill_n(&ter[0][0], elements, terr);
-        emitter_cache = std::nullopt;
+        light_emitter_cache = std::nullopt;
         rebuild_trap_cache();
     }
 
@@ -170,7 +180,10 @@ public:
 
     auto get_lum(const point_sm_ms& p) const -> uint8_t { return lum[p.x()][p.y()]; }
 
+    /// Tiles whose terrain or furniture emits light.
     auto static_emitter_tiles() const -> const std::vector<point_sm_ms>&;
+    /// Tiles whose furniture has the EMITTER flag and emits fields, such as heaters.
+    auto field_emitter_tiles() const -> const std::vector<point_sm_ms>&;
 
     void set_lum(const point_sm_ms& p, uint8_t luminance) {
         is_uniform = false;
@@ -286,7 +299,11 @@ public:
      *  std::nullopt = dirty (needs rebuild by scanning all tiles).
      *  Empty vector = no emitters present.
      *  Rebuilt lazily; invalidated by set_ter/set_all_ter/set_furn/set_all_furn. */
-    mutable std::optional<std::vector<point_sm_ms>> emitter_cache;
+    mutable std::optional<std::vector<point_sm_ms>> light_emitter_cache;
+    /** Positions of furniture that emits fields on this submap.
+     *  Keep it separate from light_emitter_cache: a heater emits hot air but almost no light.
+     *  std::nullopt = dirty. Rebuilt lazily; invalidated by set_furn/set_all_furn. */
+    mutable std::optional<std::vector<point_sm_ms>> field_emitter_cache;
     // Serialized as "turn_last_touched" (absolute turn number).
     // Initialized to calendar::turn_zero; legacy saves that predate
     // serialization will receive the maximum-capped catchup on first load.

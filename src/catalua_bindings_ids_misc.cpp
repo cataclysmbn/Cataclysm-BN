@@ -1,4 +1,7 @@
 #include "catalua_bindings_ids_common.h"
+#include "construction.h"
+#include "craft/construction_category.h"
+#include "craft/construction_group.h"
 #include "enchantments/enchantment_flag.h"
 #include "enchantments/enchantment_value.h"
 #include "item/fault.h"
@@ -26,4 +29,7 @@ auto cata::detail::reg_game_ids_misc( sol::state &lua ) -> void
     reg_id<enchantment_value, false>( lua );
     reg_id<enchantment_flag, false>( lua );
     reg_id<perk, false>( lua );
+    reg_id<construction, true>( lua );
+    reg_id<construction_category, true>( lua );
+    reg_id<construction_group, true>( lua );
 }

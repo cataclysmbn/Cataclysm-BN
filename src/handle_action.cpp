@@ -74,6 +74,8 @@
 #include "popup.h"
 #include "profile.h"
 #include "ranged.h"
+#include "math/rng_scope.h"
+#include "replay/replay.h"
 #include "rng.h"
 #include "safemode_ui.h"
 #include "salvage.h"
@@ -277,7 +279,7 @@ class user_turn
             auto now = std::chrono::steady_clock::now();
             std::chrono::milliseconds elapsed_ms =
                 std::chrono::duration_cast<std::chrono::milliseconds>( now - user_turn_start );
-            return elapsed_ms.count() / ( 10.0 * turn_duration );
+            return replay::value( elapsed_ms.count() / ( 10.0 * turn_duration ) );
         }
 
 };
@@ -296,6 +298,8 @@ static bool init_weather_anim( const weather_type_id &wtype, weather_printable &
 
 static void generate_weather_anim_frame( const weather_type_id &wtype, weather_printable &wPrint )
 {
+    // The number of drops depends on the size of the terrain window in the client.
+    const auto scope = rng_scope( rng_gfx_engine() );
     map &m = get_map();
     avatar &u = get_avatar();
 

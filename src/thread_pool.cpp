@@ -46,8 +46,8 @@ void cata_thread_pool::worker_loop()
     // On POSIX the signal disposition is process-wide, so this is a no-op.
     init_crash_handlers();
 
-    // Seed this worker's thread-local RNG so compute_plan() calls do not
-    // race on the main thread's global engine (P-5).
+    // Seed this worker's thread-local RNG, so that work without its own rng_scope does not race
+    // on the main thread's global engine.
     // Mix thread ID with current time for a unique-ish seed per worker.
     const unsigned int seed =
         static_cast<unsigned int>( std::hash<std::thread::id> {}( std::this_thread::get_id() ) ) ^

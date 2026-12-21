@@ -764,7 +764,9 @@ void hit_animation( const avatar &u, const tripoint_bub_ms &center, nc_color cCo
         ui_manager::redraw();
         inp_mngr.set_timeout( get_option<int>( "ANIMATION_DELAY" ) );
         // Skip input (if any), because holding down a key with nanosleep can get yourself killed
-        inp_mngr.get_input_event();
+        // Tiles with a tileset does not come here. Read the client directly, so that a replay does
+        // not record this read.
+        inp_mngr.read_input_event();
         inp_mngr.reset_timeout();
     }
 }

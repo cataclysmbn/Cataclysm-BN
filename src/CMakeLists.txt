@@ -245,12 +245,14 @@ if (TILES)
         cata_copy_windows_lavapipe_runtime(cataclysm-bn-tiles)
     endif()
 
-    if( LUA_DOCS_ON_BUILD AND DENO_BINARY )
+    if( LUA_DOCS_ON_BUILD AND NOT CMAKE_CROSSCOMPILING )
+        set(CATA_EXE_ENV ${CMAKE_COMMAND} -E env --unset=LD_LIBRARY_PATH $<TARGET_FILE:cataclysm-bn-tiles>)
         add_custom_command(
             TARGET cataclysm-bn-tiles POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E env --unset=LD_LIBRARY_PATH "CATA_EXE=$<TARGET_FILE:cataclysm-bn-tiles>" ${DENO_BINARY} task docs:gen
+            COMMAND ${CATA_EXE_ENV} --cli-doc docs/en/dev/reference/cli_options.md
+            COMMAND ${CATA_EXE_ENV} --lua-doc docs/en/mod/lua/reference/lua.md --lua-types lua_annotations.lua
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-            COMMENT "Generating Lua reference/annotations (deno task docs:gen)"
+            COMMENT "Generating CLI and Lua reference docs"
             VERBATIM
         )
     endif()

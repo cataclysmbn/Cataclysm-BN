@@ -6,6 +6,7 @@
 #include "bionics.h"
 #include "calendar.h"
 #include "cata_utility.h"
+#include "catalua/consume_callbacks.h"
 #include "character.h"
 #include "character_functions.h"
 #include "character_martial_arts.h"
@@ -535,16 +536,17 @@ class comestible_inventory_preset : public inventory_selector_preset
         comestible_inventory_preset( const player &p ) : p( p ) {
 
             append_cell( [ &p, this ]( const item * loc ) {
-                const nutrients nutr = p.compute_effective_nutrients( get_consumable_item( loc ) );
-                return good_bad_none( nutr.kcal );
+                return good_bad_none( effective_consume_values( p, get_consumable_item( loc ) ).kcal );
             }, _( "CALORIES" ) );
 
-            append_cell( [ this ]( const item * loc ) {
-                return good_bad_none( get_edible_comestible( loc ).quench );
+            append_cell( [ &p, this ]( const item * loc ) {
+                const item &food = get_consumable_item( loc );
+                return good_bad_none( p.can_eat( food ).success()
+                                      ? effective_consume_values( p, food ).thirst : 0 );
             }, _( "QUENCH" ) );
 
             append_cell( [ &p, this ]( const item * loc ) {
-                const int consume_fun = p.fun_for( get_consumable_item( loc ) ).first;
+                const int consume_fun = effective_consume_values( p, get_consumable_item( loc ) ).fun;
                 if( consume_fun < 0 && p.has_active_bionic( bio_taste_blocker ) &&
                     p.get_power_level() > units::from_kilojoule( -consume_fun ) ) {
                     return string_format( "<color_light_gray>[%d]</color>", consume_fun );
@@ -1005,6 +1007,9 @@ class read_inventory_preset final: public inventory_selector_preset
             const std::string unknown = _( "<color_dark_gray>?</color>" );
 
             append_cell( [ this, &p ]( const item * loc ) -> std::string {
+                if( !loc->is_book() ) {
+                    return std::string();
+                }
                 if( loc->type->can_use( "MA_MANUAL" ) ) {
                     return _( "martial arts" );
                 }
@@ -1029,16 +1034,25 @@ class read_inventory_preset final: public inventory_selector_preset
             }, _( "TRAINS (CURRENT)" ), unknown );
 
             append_cell( [ this ]( const item * loc ) -> std::string {
+                if( !loc->is_book() ) {
+                    return std::string();
+                }
                 const islot_book &book = get_book( loc );
                 const int unlearned = book.recipes.size() - get_known_recipes( book );
 
                 return unlearned > 0 ? std::to_string( unlearned ) : std::string();
             }, _( "RECIPES" ), unknown );
             append_cell( [ &p ]( const item * loc ) -> std::string {
+                if( !loc->is_book() ) {
+                    return std::string();
+                }
                 return good_bad_none( character_funcs::get_book_fun_for( p, *loc ) );
             }, _( "FUN" ), unknown );
 
             append_cell( [ this, &p, unknown ]( const item * loc ) -> std::string {
+                if( !loc->is_book() ) {
+                    return std::string();
+                }
                 std::vector<std::string> dummy;
 
                 // This is terrible and needs to be removed asap when this entire file is refactored
@@ -1079,10 +1093,14 @@ class read_inventory_preset final: public inventory_selector_preset
         }
 
         bool is_shown( const item *loc ) const override {
-            return loc->is_book();
+            return loc->is_book() ||
+                   ( p.is_player() && loc->type->can_use( "reveal_map" ) );
         }
 
         std::string get_denial( const item *loc ) const override {
+            if( loc->type->can_use( "reveal_map" ) ) {
+                return std::string();
+            }
             // This is terrible and needs to be removed asap when this entire file is refactored
             // to use the new avatar class
             const avatar *u = p.as_avatar();
@@ -1114,6 +1132,15 @@ class read_inventory_preset final: public inventory_selector_preset
         */
         bool sort_compare( const inventory_entry &lhs, const inventory_entry &rhs ) const override {
             const bool base_sort = inventory_selector_preset::sort_compare( lhs, rhs );
+
+            const bool lhs_book = lhs.any_item()->is_book();
+            const bool rhs_book = rhs.any_item()->is_book();
+            if( lhs_book != rhs_book ) {
+                return lhs_book;
+            }
+            if( !lhs_book ) {
+                return base_sort;
+            }
 
             // Player doesn't really interested if NPC knows about book.
             if( p.is_avatar() ) {

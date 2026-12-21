@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "color.h"
+#include "explosion.h"
 #include "magic/magic.h"
 #include "translations.h"
 #include "type_id.h"
@@ -127,12 +128,19 @@ struct trap {
     public:
         std::string looks_like;
         vehicle_handle_trap_data vehicle_data;
+        explosion_data explosion;
         std::string name() const;
         /**
          * There are special always invisible traps. See player::search_surroundings
          */
         bool is_always_invisible() const {
             return always_invisible;
+        }
+        /**
+         * Public getter for private \ref funnel_radius_mm
+         */
+        int get_funnel_radius_mm() const {
+            return funnel_radius_mm;
         }
         /**
          * How easy it is to spot the trap. Smaller values means it's easier to spot.

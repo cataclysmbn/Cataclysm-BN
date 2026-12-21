@@ -398,6 +398,12 @@
   },
   {
     "type": "ammunition_type",
+    "id": "coal",
+    "name": "coal",
+    "default": "coal_lump"
+  },
+  {
+    "type": "ammunition_type",
     "id": "cac2powder",
     "name": "powdered calcium carbide premix",
     "default": "cac2powder"

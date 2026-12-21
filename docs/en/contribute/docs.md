@@ -55,15 +55,20 @@ Open `http://localhost:3000`. The page reloads when you save a file.
 
 Add each new page to [`docs/en/SUMMARY.md`](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/docs/en/SUMMARY.md). The sidebar shows only the pages listed there.
 
+Put the page in the folder of its topic, such as `mod/json/items/` for an item JSON reference or guide. When you move or rename a page, add its old URL to `[output.html.redirect]` in `docs/book.toml`. Readers who open the old URL then go to the new page.
+
 ### Automated page generation
 
-Lua and CLI docs are generated automatically from the source code. To generate them, go to project root and run:
+Lua and CLI docs are generated from the source code. You get new copies each time `cataclysm-bn-tiles` is relinked, except in cross builds. To turn this off, set the CMake option `LUA_DOCS_ON_BUILD` to `OFF`.
+
+To generate them by hand, go to the project root and run:
 
 ```sh
-(Cataclysm-BN) $ deno task docs:gen
+(Cataclysm-BN) $ ./cataclysm-bn-tiles --cli-doc docs/en/dev/reference/cli_options.md
+(Cataclysm-BN) $ ./cataclysm-bn-tiles --lua-doc docs/en/mod/lua/reference/lua.md --lua-types lua_annotations.lua
 ```
 
-This regenerates `docs/en/mod/lua/reference/lua.md` and `lua_annotations.lua` (used for Lua IDE autocompletion).
+This regenerates `docs/en/dev/reference/cli_options.md`, `docs/en/mod/lua/reference/lua.md` and `lua_annotations.lua` (used for Lua IDE autocompletion).
 
 ## License
 

@@ -1,4 +1,5 @@
 #include "action_time_scale.h"
+#include "catalua/consume_callbacks.h"
 #include "item/active_item_cache.h"
 #include "activity_handlers.h"
 #include "avatar.h"
@@ -2370,7 +2371,8 @@ npc_action npc::address_needs( float danger )
         return npc_noop;
     }
 
-    if( one_in( 3 ) && find_corpse_to_pulp() ) {
+    // Keep pulping a found corpse, or the NPC walks back to the player before it is done
+    if( ( pulp_location || one_in( 3 ) ) && find_corpse_to_pulp() ) {
         if( !do_pulp() ) {
             move_to_next();
         }
@@ -3782,6 +3784,12 @@ bool npc::find_corpse_to_pulp()
         return false;
     }
 
+    const auto prev_attitude = get_previous_attitude();
+    const auto following_player = is_walking_with() ||
+                                  ( has_player_activity() && activity->id() == ACT_PULP &&
+                                    ( prev_attitude == NPCATT_FOLLOW || prev_attitude == NPCATT_LEAD ||
+                                      prev_attitude == NPCATT_WAIT ) );
+
     map &here = get_map();
     // Pathing with overdraw can get expensive, limit it
     int path_counter = 4;
@@ -3820,6 +3828,7 @@ bool npc::find_corpse_to_pulp()
     };
 
     const int range = 6;
+    const int npc_reach = range + follow_distance();
 
     const item *corpse = nullptr;
     if( pulp_location && square_dist( bub_pos(), *pulp_location ) <= range ) {
@@ -3831,9 +3840,12 @@ bool npc::find_corpse_to_pulp()
 
     if( corpse == nullptr ) {
         // If we're following the player, don't wander off to pulp corpses
-        const auto &around = is_walking_with() ? player_character.bub_pos() : bub_pos();
+        const auto &around = following_player ? player_character.bub_pos() : bub_pos();
         for( item *&location : here.get_active_items_in_radius( around, range,
                 special_item_type::corpse ) ) {
+            if( rl_dist( bub_pos(), location->bub_pos() ) > npc_reach ) {
+                continue;
+            }
             corpse = check_tile( location->bub_pos() );
 
             if( corpse != nullptr ) {
@@ -3847,7 +3859,9 @@ bool npc::find_corpse_to_pulp()
         }
     }
 
-    if( corpse != nullptr && corpse != old_target && is_walking_with() ) {
+    if( corpse == nullptr ) {
+        pulp_location.reset();
+    } else if( corpse != old_target && is_walking_with() ) {
         say( _( "Hold on, I want to pulp that %s." ), corpse->tname() );
     }
 
@@ -4371,8 +4385,21 @@ void npc::use_painkiller()
 // Not be unhealthy
 // Not have side effects
 // Be eaten before it rots (favor soon-to-rot perishables)
-static float rate_food( const item &it, int want_nutr, int want_quench )
+namespace
 {
+
+struct food_rating_options {
+    int want_nutr;
+    int want_quench;
+    /// Values set by Lua; they replace the item's own in the rating.
+    consume_overrides overrides;
+};
+
+} // namespace
+
+static float rate_food( const item &it, const food_rating_options &opts )
+{
+    const auto &[want_nutr, want_quench, overrides] = opts;
     const auto &food = it.get_comestible();
     if( !food ) {
         return 0.0f;
@@ -4382,8 +4409,11 @@ static float rate_food( const item &it, int want_nutr, int want_quench )
         return 0.0;
     }
 
-    int nutr = food->get_default_nutr();
-    int quench = food->quench;
+    const int nutr = overrides.kcal
+                     ? static_cast<int>( *overrides.kcal / islot_comestible::kcal_per_nutr )
+                     : food->get_default_nutr();
+    const int quench = overrides.thirst.value_or( food->quench );
+    const int fun = overrides.fun.value_or( it.get_comestible_fun() );
 
     if( nutr <= 0 && quench <= 0 ) {
         // Not food - may be salt, drugs etc.
@@ -4415,9 +4445,9 @@ static float rate_food( const item &it, int want_nutr, int want_quench )
     }
 
     float weight = std::max( 1.0, 10.0 * relative_rot );
-    if( it.get_comestible_fun() < 0 ) {
+    if( fun < 0 ) {
         // This helps to avoid eating stuff like flour
-        weight /= ( -it.get_comestible_fun() ) + 1;
+        weight /= ( -fun ) + 1;
     }
 
     if( food->healthy < 0 ) {
@@ -4466,9 +4496,14 @@ bool npc::consume_food()
     for( size_t i = 0; i < slice.size(); i++ ) {
         const item &it = *slice[i]->front();
         if( const item *food_item = it.get_food() ) {
-            float cur_weight = rate_food( *food_item, want_hunger, want_quench );
+            const auto overrides = query_consume_overrides( *this, *food_item );
+            float cur_weight = rate_food( *food_item, {
+                .want_nutr = want_hunger,
+                .want_quench = want_quench,
+                .overrides = overrides
+            } );
             // Note: will_eat is expensive, avoid calling it if possible
-            if( cur_weight > best_weight && will_eat( *food_item ).success() ) {
+            if( cur_weight > best_weight && will_eat( *food_item, false, overrides ).success() ) {
                 best_weight = cur_weight;
                 index = i;
             }

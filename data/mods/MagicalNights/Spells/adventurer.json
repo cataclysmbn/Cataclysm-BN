@@ -117,9 +117,9 @@
     "base_energy_cost": 150,
     "final_energy_cost": 100,
     "energy_increment": -10,
-    "min_duration": 1000,
-    "max_duration": 3000,
-    "duration_increment": 400,
+    "min_duration": "10 seconds",
+    "max_duration": "30 seconds",
+    "duration_increment": "4 seconds",
     "min_range": 5,
     "max_range": 10,
     "range_increment": 1,
@@ -148,9 +148,9 @@
     "casting_time_increment": -400,
     "base_energy_cost": 250,
     "min_range": 5,
-    "min_duration": 60000,
-    "max_duration": 180000,
-    "duration_increment": 8000
+    "min_duration": "10 minutes",
+    "max_duration": "30 minutes",
+    "duration_increment": "1 minute 20 seconds"
   },
   {
     "id": "survival_wooden_javelins",

@@ -455,6 +455,7 @@ monster::monster( const monster &source ) : Creature( source ),
 {
     wander_pos = source.wander_pos;
     wandf = source.wandf;
+    spawn_order = source.spawn_order;
     mounted_player = source.mounted_player;
     mounted_player_id = source.mounted_player_id;
     dragged_foe_id = source.dragged_foe_id;

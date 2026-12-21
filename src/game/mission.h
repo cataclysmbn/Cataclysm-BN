@@ -372,6 +372,7 @@ public:
     /*@{*/
     void set_target(const tripoint_abs_omt& p);
     void set_target_npc_id(const character_id& npc_id);
+    auto set_assigned_player_id(const character_id& id) -> void { player_id = id; }
     /*@}*/
 
     /** Assigns the mission to the player. */

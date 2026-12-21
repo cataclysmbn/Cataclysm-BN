@@ -163,6 +163,9 @@ void trap::load( const JsonObject &jo, const std::string & )
             vehicle_data.remove_trap = false;
         }
     }
+    if( jo.has_object( "explosion" ) ) {
+        explosion = load_explosion_data( jo.get_object( "explosion" ) );
+    }
 }
 
 std::string trap::name() const
@@ -370,6 +373,7 @@ void trap::finalize()
     }
 }
 
+extern std::vector<std::pair<trap_id, int>> trap_funnel_cache;
 void trap::finalize_all()
 {
     const auto trapfind = []( const char *id ) {
@@ -417,4 +421,11 @@ void trap::finalize_all()
     tr_drain = trapfind( "tr_drain" );
     tr_snake = trapfind( "tr_snake" );
     tr_glass_pit = trapfind( "tr_glass_pit" );
+
+    trap_funnel_cache.clear();
+    for( auto &elem : trap_factory.get_all() ) {
+        if( elem.get_funnel_radius_mm() > 0 ) { // This works but .is_funnel doesn't for some reason
+            trap_funnel_cache.emplace_back( elem.id.id(), elem.get_funnel_radius_mm() );
+        }
+    }
 }

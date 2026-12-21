@@ -140,7 +140,7 @@
     "material": "steel",
     "symbol": ";",
     "color": "dark_gray",
-    "ammo": "charcoal",
+    "ammo": [ "charcoal", "coal" ],
     "max_charges": 1000,
     "flags": [ "ALLOWS_REMOTE_USE" ]
   },

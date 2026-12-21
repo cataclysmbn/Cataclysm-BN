@@ -18,7 +18,6 @@
         { "name": "TILES",                           "value": "True",                  "type": "BOOL"   },
         { "name": "SOUND",                           "value": "True",                  "type": "BOOL"   },
         { "name": "TESTS",                           "value": "False",                 "type": "BOOL"   },
-        { "name": "JSON_FORMAT",                     "value": "ON",                    "type": "BOOL"   },
         { "name": "CMAKE_INSTALL_MESSAGE",           "value": "NEVER",                 "type": "STRING" }
       ]
     },
@@ -40,7 +39,6 @@
         { "name": "TILES",                           "value": "True",                  "type": "BOOL"   },
         { "name": "SOUND",                           "value": "True",                  "type": "BOOL"   },
         { "name": "TESTS",                           "value": "False",                 "type": "BOOL"   },
-        { "name": "JSON_FORMAT",                     "value": "ON",                    "type": "BOOL"   },
         { "name": "CMAKE_INSTALL_MESSAGE",           "value": "NEVER",                 "type": "STRING" }
       ]
     },
@@ -62,7 +60,6 @@
         { "name": "TILES",                           "value": "True",                  "type": "BOOL"   },
         { "name": "SOUND",                           "value": "True",                  "type": "BOOL"   },
         { "name": "TESTS",                           "value": "False",                 "type": "BOOL"   },
-        { "name": "JSON_FORMAT",                     "value": "ON",                    "type": "BOOL"   },
         { "name": "CMAKE_INSTALL_MESSAGE",           "value": "NEVER",                 "type": "STRING" }
       ]
     },
@@ -84,7 +81,6 @@
         { "name": "TILES",                           "value": "True",                  "type": "BOOL"   },
         { "name": "SOUND",                           "value": "True",                  "type": "BOOL"   },
         { "name": "TESTS",                           "value": "True",                  "type": "BOOL"   },
-        { "name": "JSON_FORMAT",                     "value": "OFF",                   "type": "BOOL"   },
         { "name": "CMAKE_INSTALL_MESSAGE",           "value": "NEVER",                 "type": "STRING" }
       ]
     },
@@ -106,7 +102,6 @@
         { "name": "TILES",                           "value": "True",                  "type": "BOOL"   },
         { "name": "SOUND",                           "value": "True",                  "type": "BOOL"   },
         { "name": "TESTS",                           "value": "False",                 "type": "BOOL"   },
-        { "name": "JSON_FORMAT",                     "value": "OFF",                   "type": "BOOL"   },
         { "name": "CMAKE_INSTALL_MESSAGE",           "value": "NEVER",                 "type": "STRING" },
         { "name": "USE_TRACY",                       "value": "True",                  "type": "BOOL"   },
         { "name": "TRACY_ON_DEMAND",                 "value": "True",                  "type": "BOOL"   },

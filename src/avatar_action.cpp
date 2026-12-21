@@ -1170,7 +1170,8 @@ bool avatar_action::can_fire_turret( avatar &you, const map &m, const turret_dat
     return false;
 }
 
-void avatar_action::fire_wielded_weapon( avatar &you )
+void avatar_action::fire_wielded_weapon( avatar &you,
+        std::optional<tripoint_bub_ms> initial_target )
 {
     item &weapon = you.primary_weapon();
     if( weapon.is_gunmod() ) {
@@ -1188,8 +1189,9 @@ void avatar_action::fire_wielded_weapon( avatar &you )
         return;
     }
 
-    you.assign_activity( std::make_unique<player_activity>
-                         ( aim_activity_actor::use_wielded() ), false );
+    auto actor = aim_activity_actor::use_wielded();
+    actor->initial_target = initial_target;
+    you.assign_activity( std::make_unique<player_activity>( std::move( actor ) ), false );
 }
 
 void avatar_action::fire_ranged_gear( avatar &you, item *gun )

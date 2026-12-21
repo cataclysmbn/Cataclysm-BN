@@ -7537,10 +7537,10 @@ int iuse_pocket_dimension::use( player &p, item &it, bool, const tripoint_bub_ms
         return true;
     }
     // If pocket is not initialized, initialize it on first use
-    if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ||
+    if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ||
         !it.pocket_dim->pocket_info->is_initialized ) {
         initialize_pocket( it );
-        if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ||
+        if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ||
             !it.pocket_dim->pocket_info->is_initialized ) {
             p.add_msg_if_player( m_bad, _( "Failed to initialize the pocket dimension." ) );
             return 0;
@@ -7575,7 +7575,7 @@ ret_val<bool> iuse_pocket_dimension::can_use( const Character &, const item &it,
         return ret_val<bool>::make_failure( _( "The %s doesn't have enough charges." ), it.tname() );
     }
     // Temporary pocket: refuse entry if the pocket has expired.
-    if( it.pocket_dim.has_value() && it.pocket_dim->pocket_info.has_value() ) {
+    if( it.pocket_dim && it.pocket_dim->pocket_info.has_value() ) {
         const auto &pd = *it.pocket_dim->pocket_info;
         if( pd.lifetime.has_value() && pd.last_player_exit.has_value() ) {
             if( *pd.last_player_exit + *pd.lifetime < calendar::turn ) {
@@ -7665,7 +7665,7 @@ void iuse_pocket_dimension::initialize_pocket( item &it ) const
     }
     pocket_data.bounds.boundary_overmap_terrain = oter_str_id( "pd_border" );
 
-    it.pocket_dim = pd;
+    it.pocket_dim = cata::make_value<dimension_info>( pd );
 }
 
 // Helper function to find a safe, passable position near the target
@@ -7693,7 +7693,7 @@ static tripoint_bub_ms find_safe_spawn( const tripoint_bub_ms &target )
 
 void iuse_pocket_dimension::enter_pocket( player &p, item &it ) const
 {
-    if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ) {
+    if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ) {
         return;
     }
     auto &dim_info = *it.pocket_dim;
@@ -7865,7 +7865,7 @@ auto iuse_portal_link::use( player &p, item &it, bool, const tripoint_bub_ms & )
 
 void iuse_pocket_dimension::exit_pocket( player &p, item &it ) const
 {
-    if( !it.pocket_dim.has_value() || !it.pocket_dim->pocket_info.has_value() ) {
+    if( !it.pocket_dim || !it.pocket_dim->pocket_info.has_value() ) {
         return;
     }
     auto &pd = *it.pocket_dim->pocket_info;

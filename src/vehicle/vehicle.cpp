@@ -4804,7 +4804,9 @@ auto vehicle::k_traction(float wheel_traction_area) const -> float {
 }
 
 auto vehicle::static_drag(bool actual) const -> int {
-    return extra_drag + (actual && !engine_on && !is_towed() && brake_hold ? -1500 : 0);
+    // Locked wheels on asphalt slow a vehicle by about 0.7 g (687 cm/s each second).
+    constexpr auto brake_hold_drag = -687;
+    return extra_drag + (actual && !engine_on && !is_towed() && brake_hold ? brake_hold_drag : 0);
 }
 
 auto vehicle::strain() const -> float {
@@ -7790,7 +7792,7 @@ void vehicle::item_dropper_drop_all() {
 void vehicle::set_cruise_control_speed() {
     const auto requested_min_autodrive_speed =
         string_input_popup()
-            .title(_("Minimum speed in tiles per turn? (1 tile per turn is 6.4 km/h)"))
+            .title(_("Minimum speed in tiles per turn? (1 tile/turn: 6.4 km/h, 4 mph)"))
             .text(std::to_string(min_autodrive_speed))
             .only_digits(true)
             .max_length(3)
@@ -7799,7 +7801,7 @@ void vehicle::set_cruise_control_speed() {
         requested_min_autodrive_speed > 0 ? requested_min_autodrive_speed : min_autodrive_speed;
     const auto requested_max_autodrive_speed =
         string_input_popup()
-            .title(_("Maximum speed in tiles per turn? (1 tile per turn is 6.4 km/h)"))
+            .title(_("Maximum speed in tiles per turn? (1 tile/turn: 6.4 km/h, 4 mph)"))
             .text(std::to_string(max_autodrive_speed))
             .only_digits(true)
             .max_length(3)

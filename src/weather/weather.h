@@ -111,6 +111,9 @@ struct omt_weather_override_options {
 namespace weather {
 auto is_sheltered(const map& m, const tripoint_bub_ms& p) -> bool;
 auto is_in_sunlight(const map& m, const tripoint_bub_ms& p, const weather_type_id& weather) -> bool;
+/// True if the sky is visible from `p` or from any adjacent tile, e.g. through a window or door.
+/// This is an approximation and does not trace a line of sight to the sky.
+auto can_see_sky(const map& m, const tripoint_bub_ms& p) -> bool;
 } // namespace weather
 
 auto get_shortdirstring(int angle) -> std::string;

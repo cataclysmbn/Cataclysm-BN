@@ -69,7 +69,7 @@
     "material": "steel",
     "symbol": ";",
     "color": "dark_gray",
-    "ammo": "charcoal",
+    "ammo": [ "charcoal", "coal" ],
     "qualities": [ [ "SAW_M", 2 ], [ "SAW_M_FINE", 1 ] ],
     "sub": "forge",
     "max_charges": 500,

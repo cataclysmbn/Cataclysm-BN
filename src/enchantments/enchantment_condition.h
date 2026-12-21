@@ -7,21 +7,29 @@
 #include "type_id.h"
 #include "utils/string_id.h"
 
+using cond_params = std::map<std::string, std::string>;
 
 class enchantment_condition_function {
 public:
     enchantment_condition_function() = default;
     virtual ~enchantment_condition_function() = default;
-    virtual auto check_item_condition(const item& /*it*/) const -> bool { return false; }
-    virtual auto check_item_character_condition(const Character& /*you*/, const item& /*it*/) const
+    virtual auto check_item_condition(const item& /*it*/, const cond_params& /*params*/) const
         -> bool {
         return false;
     }
-    virtual auto check_character_condition(const Character& /*you*/, const bool /*active*/) const
+    virtual auto check_item_character_condition(
+        const Character& /*you*/, const item& /*it*/, const cond_params& /*params*/) const -> bool {
+        return false;
+    }
+    virtual auto check_character_condition(
+        const Character& /*you*/, const bool /*active*/, const cond_params& /*params*/) const
         -> bool {
         return false;
     }
-    virtual auto check_generic_condition(const bool /*active*/) const -> bool { return false; }
+    virtual auto check_generic_condition(const bool /*active*/, const cond_params& /*params*/) const
+        -> bool {
+        return false;
+    }
 };
 
 class enchantment_condition_lua: public virtual enchantment_condition_function {
@@ -43,12 +51,14 @@ public:
           item_func(std::move(item)),
           item_character_func(std::move(item_character)) {}
 
-    virtual auto check_item_condition(const item& it) const -> bool override;
-    virtual auto check_item_character_condition(const Character& you, const item& it) const
+    virtual auto check_item_condition(const item& it, const cond_params& params) const
         -> bool override;
-    virtual auto check_character_condition(const Character& you, const bool active) const
+    virtual auto check_item_character_condition(
+        const Character& you, const item& it, const cond_params& params) const -> bool override;
+    virtual auto check_character_condition(
+        const Character& you, const bool active, const cond_params& params) const -> bool override;
+    virtual auto check_generic_condition(const bool active, const cond_params& params) const
         -> bool override;
-    virtual auto check_generic_condition(const bool active) const -> bool override;
 };
 
 enum enchantment_condition_type : unsigned int {
@@ -64,6 +74,7 @@ public:
     enchantment_condition() = default;
 
     void load(const JsonObject& jo, const std::string& src);
+    void check() const;
 
     static auto get_all() -> std::vector<enchantment_condition>;
 
@@ -83,6 +94,9 @@ public:
 
     // String used as key for condition_function map
     std::string condition_function;
+
+    // String map used as parameter for a condition function.
+    cond_params condition_parameters;
 
     // String used for display of enchantment conditions in item info
     translation condition_info;

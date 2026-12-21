@@ -8,10 +8,13 @@
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_utility.h"
+#include "catalua/catalua_impl.h"
+#include "catalua_sol.h"
 #include "catch/catch.hpp"
 #include "computer.h"
 #include "construction_partial.h"
 #include "coordinates.h"
+#include "cursesdef.h"
 #include "data_vars.h"
 #include "debug.h"
 #include "enums.h"
@@ -19,6 +22,7 @@
 #include "game/bodypart.h"
 #include "game_constants.h"
 #include "iexamine.h"
+#include "init.h"
 #include "item.h"
 #include "iuse_actor.h"
 #include "map/field.h"
@@ -27,16 +31,24 @@
 #include "map/mapbuffer_registry.h"
 #include "map/submap_fields.h"
 #include "map_helpers.h"
+#include "mapgen/mapgen_async.h"
 #include "mapgen/mapgen_constructor.h"
+#include "mapgen/mapgendata.h"
 #include "math/point.h"
+#include "math/rng_scope.h"
 #include "messages.h"
 #include "monster.h"
 #include "npc.h"
 #include "options.h"
 #include "options_helpers.h"
+#include "output.h"
+#include "overmap/om_direction.h"
+#include "overmap/overmapbuffer.h"
+#include "overmap/overmapbuffer_registry.h"
 #include "player_activity.h"
 #include "player_helpers.h"
 #include "projectile.h"
+#include "rng.h"
 #include "state_helpers.h"
 #include "type_id.h"
 #include "units.h"
@@ -1007,6 +1019,96 @@ TEST_CASE("gas_on_a_floor_spreads_sideways_but_not_down", "[map][field]") {
     CHECK(here.get_field_intensity(below, gas) == 0);
 }
 
+/// Warm air must stay in a room but disperse quickly under the open sky, or heaters cannot warm a
+/// room. Puts the same hot air on an open tile and on a roofed tile, then runs field processing for
+/// each submap once. Both tiles give one intensity to a neighbour. Only the open tile may also get
+/// the outdoor aging, which shows as a high age or, if the gas decayed at once, a lost intensity.
+TEST_CASE("gas_disperses_faster_only_outdoors", "[map][field]") {
+    clear_all_state();
+    auto& here = get_map();
+    // Roofs count only inside the reality bubble, and test processes can start without its load
+    // region.
+    const auto had_region = here.has_active_load_region();
+    const auto cleanup = on_out_of_scope([&]() {
+        clear_all_state();
+        if (!had_region) { here.release_active_load_region(); }
+    });
+    const auto bubble_begin = here.get_abs_sub();
+    const auto bubble_size = point_rel_sm(here.getmapsize(), here.getmapsize());
+    here.update_active_load_region(bubble_begin, bubble_begin + bubble_size);
+
+    const auto outdoor = tripoint_bub_ms(53, 53, 0);
+    const auto indoor = tripoint_bub_ms(77, 77, 0);
+    for (const auto& roof : here.points_in_radius(indoor + tripoint_rel_ms::above(), 1)) {
+        here.ter_set(roof, ter_id("t_flat_roof"));
+    }
+    here.build_map_cache(0, true);
+    REQUIRE(here.is_outside(outdoor));
+    REQUIRE_FALSE(here.is_outside(indoor));
+
+    const auto process_hot_air_at = [&](const tripoint_bub_ms& pos) {
+        REQUIRE(here.add_field(pos, fd_hot_air2, 3));
+        here.set_field_age(pos, fd_hot_air2, 1_turns);
+        auto* sm = here.get_submap_at(pos);
+        REQUIRE(sm != nullptr);
+        const auto& dim = get_avatar().get_dimension();
+        const auto abs_sm = project_to<coords::sm>(map_local_to_abs(here, pos));
+        REQUIRE(submap_loader.is_properly_requested(dim, abs_sm));
+        process_fields_in_submap(dim, *sm, abs_sm, MAPBUFFER);
+    };
+    process_hot_air_at(outdoor);
+    process_hot_air_at(indoor);
+
+    const auto speedup = fd_hot_air2.obj().outdoor_age_speedup;
+    REQUIRE(speedup > 1_minutes);
+    const auto outdoor_aged_fast =
+        here.get_field_intensity(outdoor, fd_hot_air2) < 2
+        || here.get_field_age(outdoor, fd_hot_air2) >= speedup;
+    CHECK(outdoor_aged_fast);
+    CHECK(here.get_field_intensity(indoor, fd_hot_air2) == 2);
+    CHECK(here.get_field_age(indoor, fd_hot_air2) < 1_minutes);
+}
+
+/// The list of light sources and the list of field emitters in a submap must not affect each other.
+/// They once shared a cache, so the list that was built first replaced the other one: a heater gave
+/// no heat after the lighting ran. Puts a running heater, which is too dim for the light list, and
+/// a bright lamp in a submap. Builds the two lists in each order and expects one tile in each.
+/// Then turns the heater off and expects it to leave the field emitter list.
+TEST_CASE("light_and_field_emitter_lists_are_independent", "[map][field]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+
+    auto& here = get_map();
+    const auto heater = tripoint_bub_ms(62, 62, 0);
+    const auto lamp = tripoint_bub_ms(66, 66, 0);
+    here.furn_set(heater, furn_id("f_space_heater_large_on"));
+    here.furn_set(lamp, furn_id("f_olight_nogrid"));
+
+    auto heater_local = point_sm_ms{};
+    auto lamp_local = point_sm_ms{};
+    const auto* sm = here.get_submap_at(heater, heater_local);
+    REQUIRE(sm != nullptr);
+    REQUIRE(here.get_submap_at(lamp, lamp_local) == sm);
+
+    const auto check_lights = [&]() {
+        CHECK(sm->static_emitter_tiles() == std::vector{lamp_local});
+    };
+    const auto check_fields = [&]() {
+        CHECK(sm->field_emitter_tiles() == std::vector{heater_local});
+    };
+    SECTION("light list first") {
+        check_lights();
+        check_fields();
+    }
+    SECTION("field emitter list first") {
+        check_fields();
+        check_lights();
+    }
+
+    here.furn_set(heater, furn_id("f_space_heater_large_off"));
+    CHECK(sm->field_emitter_tiles().empty());
+}
+
 TEST_CASE("auto_stair_travel_finds_remembered_stairs", "[map][stair][autotravel]") {
     clear_all_state();
     const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
@@ -1107,6 +1209,148 @@ TEST_CASE("auto_stair_travel_route_continues_with_vertical_move", "[map][stair][
     you.setpos(stairs);
     CHECK(you.get_next_auto_move_direction() == ACTION_MOVE_UP);
     you.clear_destination();
+}
+
+namespace {
+
+/// Builds a room of t_wall around `center` with walls 2 tiles away, and puts `opening` in the
+/// middle of the south wall. Returns the tile 2 tiles south of the opening, outside the room.
+auto build_room(const tripoint_bub_ms& center, const char* opening) -> tripoint_bub_ms {
+    auto& here = get_map();
+    for (const auto& wall : here.points_in_radius(center, 2)) {
+        if (square_dist(wall, center) == 2) { here.ter_set(wall, ter_id("t_wall")); }
+    }
+    here.ter_set(center + point(0, 2), ter_id(opening));
+    return center + point(0, 4);
+}
+
+/// Puts a t_floor roof over the room that build_room made around `center`, so the tiles inside are
+/// not outside.
+auto add_roof(const tripoint_bub_ms& center) -> void {
+    auto& here = get_map();
+    for (const auto& tile : here.points_in_radius(center, 2)) {
+        here.ter_set(tile + tripoint_rel_ms::above(), ter_id("t_floor"));
+    }
+    here.build_map_cache(0);
+}
+
+} // namespace
+
+/// Checks that a walker who can open doors finds a path into a room through a closed t_door_c.
+/// Build a walled room with a closed door and route from outside to the middle of the room.
+/// Expect a path that goes through the door tile.
+TEST_CASE("route_goes_through_closed_doors", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto start = build_room(center, "t_door_c");
+
+    const auto route = here.route(start, center, g->u.get_legacy_pathfinding_settings(), {});
+
+    REQUIRE_FALSE(route.empty());
+    CHECK(std::ranges::contains(route, center + point(0, 2)));
+}
+
+/// Checks that a walker does not open a door that opens only from the inside (t_door_locked has
+/// OPENCLOSE_INSIDE) when it stands outside. The test map has no roof, so every tile is outside.
+/// Build a walled room with that door and route from outside to the middle of the room. Expect no
+/// path.
+TEST_CASE("route_does_not_open_inside_only_doors_from_outside", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto start = build_room(center, "t_door_locked");
+
+    CHECK(here.route(start, center, g->u.get_legacy_pathfinding_settings(), {}).empty());
+}
+
+/// Checks that a walker opens a door that opens only from the inside (t_door_locked) when it stands
+/// inside. Build a walled room with that door and a roof, and route from the middle of the room
+/// to a tile outside. Expect a path.
+TEST_CASE("route_opens_inside_only_doors_from_inside", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto outside = build_room(center, "t_door_locked");
+    add_roof(center);
+    REQUIRE_FALSE(here.is_outside(center));
+
+    CHECK_FALSE(here.route(center, outside, g->u.get_legacy_pathfinding_settings(), {}).empty());
+}
+
+/// Checks that a walker who cannot open doors does not path through a closed t_door_c. Build a
+/// walled room with a closed door and route from outside with allow_open_doors off. Expect no
+/// path.
+TEST_CASE("route_does_not_open_doors_without_allow_open_doors", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto start = build_room(center, "t_door_c");
+    auto settings = g->u.get_legacy_pathfinding_settings();
+    settings.allow_open_doors = false;
+
+    CHECK(here.route(start, center, settings, {}).empty());
+}
+
+/// Checks that a walker does not plan a path through an opening that stays blocked after it opens
+/// it. Each opening below opens into a tile that nobody can walk through: shutters, barred windows,
+/// curtains behind a grate (t_test_curtain_grate also opens from outside), and a safe. Build a
+/// roofed room with the opening and route from the middle of the room to a tile outside, so even
+/// openings that open only from the inside count. Expect no path for each opening.
+TEST_CASE("route_does_not_enter_openings_that_stay_blocked", "[map][pathfinding]") {
+    for (const auto* opening :
+         {"t_reinforced_glass_shutter", "t_window_bars_curtains", "t_test_curtain_grate",
+          "f_safe_c"}) {
+        CAPTURE(opening);
+        clear_all_state();
+        auto& here = get_map();
+        const auto center = tripoint_bub_ms(60, 60, 0);
+        const auto is_furniture = std::string_view(opening).starts_with("f_");
+        const auto outside = build_room(center, is_furniture ? "t_floor" : opening);
+        if (is_furniture) { here.furn_set(center + point(0, 2), furn_id(opening)); }
+        add_roof(center);
+
+        CHECK(here.route(center, outside, g->u.get_legacy_pathfinding_settings(), {}).empty());
+    }
+    clear_all_state();
+}
+
+/// Checks that a walker opens a door made of furniture (f_canvas_door on a floor). Build a walled
+/// room with that door and route from outside to the middle of the room. Expect a path that goes
+/// through the door tile.
+TEST_CASE("route_goes_through_closed_furniture_doors", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto start = build_room(center, "t_floor");
+    here.furn_set(center + point(0, 2), furn_id("f_canvas_door"));
+
+    const auto route = here.route(start, center, g->u.get_legacy_pathfinding_settings(), {});
+
+    REQUIRE_FALSE(route.empty());
+    CHECK(std::ranges::contains(route, center + point(0, 2)));
+}
+
+/// Checks that a walker who can climb (climb_cost 3, as NPCs have) still does not open a door
+/// that opens only from the inside (t_door_locked) when it stands outside. Build a walled room with
+/// that door and route from outside with climb_cost 3 and no bashing. Expect no path.
+TEST_CASE(
+    "route_does_not_open_inside_only_doors_from_outside_when_climbing", "[map][pathfinding]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+    auto& here = get_map();
+    const auto center = tripoint_bub_ms(60, 60, 0);
+    const auto start = build_room(center, "t_door_locked");
+    auto settings = g->u.get_legacy_pathfinding_settings();
+    settings.climb_cost = 3;
+    settings.bash_strength = 0;
+
+    CHECK(here.route(start, center, settings, {}).empty());
 }
 
 TEST_CASE("mapbuffer_resident_lookup_uses_absolute_coordinates") {
@@ -1962,4 +2206,189 @@ TEST_CASE("displays_fire_then_toxic_gas_over_smoke", "[map][field]") {
     CHECK(fields.displayed_field_type() == fd_fire);
     REQUIRE(fields.remove_field(fd_fire));
     CHECK(fields.displayed_field_type() == fd_toxic_gas);
+}
+
+/// Curses draws a field with the symbol `*` as a random symbol, also outside a redraw, for example
+/// along a shrapnel line. Tiles does not. Turns tiles off, draws such a field east of the avatar in
+/// a curses window, and checks that the game RNG does not change, so that both clients draw the
+/// same game numbers.
+TEST_CASE("draws_a_random_field_symbol_without_changing_the_game_rng", "[map][rng]") {
+    clear_all_state();
+    const auto restore_tiles = restore_on_out_of_scope(use_tiles);
+    use_tiles = false;
+    REQUIRE_FALSE(is_draw_tiles_mode());
+    auto& here = get_map();
+    const auto pos = get_avatar().bub_pos() + point_east;
+    REQUIRE(here.add_field(pos, field_type_id("test_fd_random_symbol"), 1));
+    const auto w = catacurses::newwin(3, 3, point_zero);
+    // NOLINTNEXTLINE(cata-determinism)
+    const auto engine = rng_get_engine();
+    here.drawsq(w, pos, drawsq_params().center(pos));
+    CHECK(rng_get_engine() == engine);
+    here.remove_field(pos, field_type_id("test_fd_random_symbol"));
+}
+
+/// Tiles makes the map at the edge of the loaded area while it draws, in the presentation RNG
+/// scope of the draw. Map generation and its Lua postprocess hooks must not draw from the
+/// presentation engine, which is seeded from the clock. Adds one submap of an overmap tile 40
+/// tiles away, so that the rest of that tile generates on this thread, and a hook that draws a
+/// number. Defers the edge work for that tile, runs it in presentation scopes until the tile is
+/// made, and expects the hook to run and the presentation engine unchanged.
+TEST_CASE("makes_the_deferred_map_border_without_the_presentation_rng", "[map][rng]") {
+    clear_all_state();
+    auto& buffer = MAPBUFFER;
+    const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(40, 40, 0);
+    const auto sm_pos = project_to<coords::sm>(omt);
+    auto loader = submap_load_manager{};
+    auto handle = load_request_handle{};
+    auto& state = *DynamicDataLoader::get_instance().lua;
+    auto hooks = state.lua["game"]["hooks"].get<sol::table>();
+    const auto previous_hooks = hooks["on_mapgen_postprocess"].get<sol::object>();
+    auto hook_calls = 0;
+    auto mapgen_hooks = state.lua.create_table();
+    mapgen_hooks[1] = [&](sol::table /*params*/) {
+        rng(0, 9);
+        ++hook_calls;
+    };
+    hooks["on_mapgen_postprocess"] = mapgen_hooks;
+    refresh_mapgen_postprocess_hook_presence(state);
+    const auto cleanup = on_out_of_scope([&]() {
+        hooks["on_mapgen_postprocess"] = previous_hooks;
+        refresh_mapgen_postprocess_hook_presence(state);
+        loader.release_load(handle);
+        loader.drain_lazy_loads();
+        for (auto z = -OVERMAP_DEPTH; z <= OVERMAP_HEIGHT; ++z) {
+            buffer.unload_omt({omt.xy(), z}, false);
+        }
+    });
+    REQUIRE(add_absolute_test_submap(buffer, sm_pos, ter_id("t_fragile_floor")) != nullptr);
+    handle = loader.request_load(
+        load_request_source::lazy_border, buffer.get_dimension_id(), sm_pos.xy(),
+        sm_pos.xy() + point_rel_sm(1, 1));
+    // NOLINTNEXTLINE(cata-determinism)
+    const auto presentation = rng_gfx_engine();
+    // Each pass starts a few of the jobs, one per z-level of the tile.
+    for (auto pass = 0; pass < 100 && !buffer.lookup_submap_in_memory(sm_pos + point_east);
+         ++pass) {
+        loader.update(true);
+        REQUIRE(loader.has_deferred_lazy_border_work());
+        const auto scope = rng_scope(rng_gfx_engine());
+        loader.process_deferred_lazy_border_work();
+    }
+    REQUIRE(buffer.lookup_submap_in_memory(sm_pos + point_east) != nullptr);
+    CHECK(hook_calls > 0);
+    CHECK(rng_gfx_engine() == presentation);
+}
+
+/// The map of an overmap tile must not depend on the game RNG, because the lazy map edge makes it
+/// on a worker or while tiles draws, and the main thread makes it at another time in curses. The
+/// test tile has two mapgen variants with other floors and 20 walls at random places. Makes the
+/// tile with game engine seed 1, then with seed 2 and worker_safe set as lazy jobs ask, and checks
+/// that both maps have the same terrain.
+TEST_CASE("makes_the_same_map_for_a_tile_with_any_game_rng", "[map][rng]") {
+    clear_all_state();
+    const auto restore_mapgen = restore_on_out_of_scope(disable_mapgen);
+    disable_mapgen = false;
+    const auto restore_rng = restore_on_out_of_scope(rng_get_engine());
+    auto& buffer = MAPBUFFER;
+    const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(50, 50, 0);
+    const auto sm_pos = project_to<coords::sm>(omt);
+    auto& overmaps = get_overmapbuffer(buffer.get_dimension_id());
+    const auto old_terrain = overmaps.ter(omt);
+    const auto cleanup = on_out_of_scope([&]() {
+        buffer.unload_omt(omt, false);
+        overmaps.ter_set(omt, old_terrain);
+    });
+    overmaps.ter_set(omt, oter_id("test_random_map"));
+    const auto make = [&](const unsigned int engine_seed, const bool worker_safe) {
+        buffer.unload_omt(omt, false);
+        rng_set_engine_seed(engine_seed);
+        REQUIRE(buffer.generate_omt(omt, {.worker_safe = worker_safe, .selected_mapgen = nullptr})
+                    .is_generated());
+        auto terrain = std::vector<ter_id>{};
+        for (const auto offset : {point_zero, point_east, point_south, point_south_east}) {
+            const auto* const sm = buffer.lookup_submap_in_memory(sm_pos + offset);
+            REQUIRE(sm != nullptr);
+            for (auto x = 0; x < SEEX; ++x) {
+                for (auto y = 0; y < SEEY; ++y) { terrain.push_back(sm->get_ter({x, y})); }
+            }
+        }
+        return terrain;
+    };
+    CHECK(make(1, false) == make(2, true));
+}
+
+/// The tiles of one placement of an overmap special share its mapgen arguments, and the first
+/// tile to generate draws them. Which tile is first depends on the thread and the client. The
+/// special test_special_args has tiles A and B, and the mapgen of A has 2 parameters with 8
+/// terrains each. The test places the special in a new overmap, makes A then B, then does the same
+/// with B first. It checks that both orders give B the same arguments.
+TEST_CASE("gives_the_tiles_of_a_special_the_same_arguments_in_any_order", "[map][rng]") {
+    clear_all_state();
+    const auto restore_mapgen = restore_on_out_of_scope(disable_mapgen);
+    disable_mapgen = false;
+    auto& buffer = MAPBUFFER;
+    auto& overmaps = get_overmapbuffer(buffer.get_dimension_id());
+    const auto a = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(50, 54, 0);
+    const auto b = a + tripoint_east;
+    const auto unload = [&] {
+        buffer.unload_omt(a, false);
+        buffer.unload_omt(b, false);
+    };
+    const auto cleanup = on_out_of_scope([&]() {
+        unload();
+        overmaps.clear();
+    });
+    const auto args_of_b = [&](const tripoint_abs_omt& first, const tripoint_abs_omt& second) {
+        unload();
+        overmaps.clear();
+        REQUIRE(overmaps.place_special(
+            *overmap_special_id("test_special_args"), a, om_direction::type::north, false, true));
+        REQUIRE(buffer.generate_omt(first, {}).is_generated());
+        REQUIRE(buffer.generate_omt(second, {}).is_generated());
+        const auto* const args = overmaps.mapgen_args(b);
+        REQUIRE(args != nullptr);
+        REQUIRE(args->has_value());
+        return (*args)->map;
+    };
+    const auto a_first = args_of_b(a, b);
+    CHECK(a_first.size() == 2);
+    CHECK(args_of_b(b, a) == a_first);
+}
+
+/// A Lua postprocess hook runs right after mapgen on the main thread, or later from a queue, and
+/// the path depends on the client and the thread that makes the tile. Both runs must draw the same
+/// numbers. Adds a hook that draws a number, makes the test tile once with the hook run at once
+/// and once with the hook queued and run after, and checks that both draws are equal.
+TEST_CASE("gives_a_postprocess_hook_the_same_numbers_on_either_path", "[map][rng][lua]") {
+    clear_all_state();
+    const auto restore_mapgen = restore_on_out_of_scope(disable_mapgen);
+    disable_mapgen = false;
+    auto& buffer = MAPBUFFER;
+    const auto omt = project_to<coords::omt>(get_avatar().abs_pos()) + tripoint_rel_omt(52, 50, 0);
+    auto& overmaps = get_overmapbuffer(buffer.get_dimension_id());
+    const auto old_terrain = overmaps.ter(omt);
+    auto& state = *DynamicDataLoader::get_instance().lua;
+    auto hooks = state.lua["game"]["hooks"].get<sol::table>();
+    const auto previous_hooks = hooks["on_mapgen_postprocess"].get<sol::object>();
+    auto draws = std::vector<int>{};
+    auto mapgen_hooks = state.lua.create_table();
+    mapgen_hooks[1] = [&](sol::table /*params*/) { draws.push_back(rng(0, 1000000000)); };
+    hooks["on_mapgen_postprocess"] = mapgen_hooks;
+    refresh_mapgen_postprocess_hook_presence(state);
+    const auto cleanup = on_out_of_scope([&]() {
+        hooks["on_mapgen_postprocess"] = previous_hooks;
+        refresh_mapgen_postprocess_hook_presence(state);
+        buffer.unload_omt(omt, false);
+        overmaps.ter_set(omt, old_terrain);
+    });
+    overmaps.ter_set(omt, oter_id("test_random_map"));
+    REQUIRE(buffer.generate_omt(omt, {.defer_postprocess_hooks = false, .selected_mapgen = nullptr})
+                .is_generated());
+    buffer.unload_omt(omt, false);
+    REQUIRE(buffer.generate_omt(omt, {.defer_postprocess_hooks = true, .selected_mapgen = nullptr})
+                .is_generated());
+    run_deferred_mapgen_hooks();
+    REQUIRE(draws.size() == 2);
+    CHECK(draws[0] == draws[1]);
 }

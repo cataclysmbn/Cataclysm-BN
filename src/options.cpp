@@ -621,6 +621,7 @@ void options_manager::add_external( const std::string &sNameIn, const std::strin
             thisOpt.iMax = INT_MAX;
             thisOpt.iDefault = 0;
             thisOpt.iSet = 0;
+            thisOpt.format = "%i";
             break;
         case cOpt::CVT_FLOAT:
             thisOpt.fMin = -FLT_MAX;
@@ -1882,9 +1883,21 @@ void options_manager::add_options_interface()
          false
        );
 
+    add( "RETARGET_MODE", interface, translate_marker( "Initial aim target" ),
+    translate_marker( "Choose where to put the crosshair when you start aiming." ), {
+        { "CLOSEST", translate_marker( "Closest target" ) },
+        { "LAST", translate_marker( "Last target" ) },
+    },
+    "LAST" );
+
     add( "AIM_AFTER_FIRING", interface, translate_marker( "Reaim after firing" ),
          translate_marker( "If true, after firing automatically aim again if targets are available." ),
          true
+       );
+
+    add( "CLEAR_NUMERIC_INPUT", interface, translate_marker( "Clear numeric option input fields" ),
+         translate_marker( "If true, numeric option input fields open empty instead of displaying the current value." ),
+         false
        );
 
     add( "QUERY_DISASSEMBLE", interface, translate_marker( "Query on disassembly while butchering" ),
@@ -2603,6 +2616,9 @@ void options_manager::add_options_debug()
          translate_marker( "If true, will show additional warnings for JSON data correctness." ),
          true
        );
+    add( "STRICT_UNIT_CHECKS", debug, translate_marker( "String Unit Checks" ),
+         translate_marker( "If true, unit check errors will be verbose instead of silent. but written to log" ),
+         false );
 
     add( "MIGRATION_CHECKS", debug, translate_marker( "Migration checks" ),
          translate_marker( "If true, the game will report any migrated items in itemgroups. This will not function with certain mods that depend on migrations" ),
@@ -3914,7 +3930,7 @@ std::string options_manager::show( bool ingame, const bool world_options_only,
                     const std::string opt_val = string_input_popup()
                                                 .title( current_opt.getMenuText() )
                                                 .width( 10 )
-                                                .text( old_opt_val )
+                                                .text( ::get_option<bool>( "CLEAR_NUMERIC_INPUT" ) ? "" : old_opt_val )
                                                 .only_digits( is_int )
                                                 .query_string();
                     if( !opt_val.empty() && opt_val != old_opt_val ) {

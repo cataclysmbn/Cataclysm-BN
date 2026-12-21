@@ -822,7 +822,7 @@ void faction_manager::display() const
                     npc_to_get = omb.find_npc( elem );
                 }
             } );
-            if( !npc_to_get ) {
+            if( !npc_to_get || !npc_to_get->is_player_ally() ) {
                 continue;
             }
             npc *npc_to_add = npc_to_get.get();

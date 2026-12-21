@@ -57,6 +57,74 @@ local linkify_types = function(str_, blockquote)
   return ret
 end
 
+--- Joins markdown blocks with blank lines, skipping empty ones, so the page needs no reformatting by dprint.
+---@param blocks (string|nil)[]
+local join_blocks = function(blocks)
+  local kept = {}
+  for _, block in ipairs(blocks) do
+    if block ~= "" then table.insert(kept, block) end
+  end
+  return table.concat(kept, "\n\n")
+end
+
+--- Formats prose the way dprint does outside code spans: runs of spaces become one space and `*word*` becomes `_word_`.
+---@param line string
+local fmt_prose = function(line)
+  local parts = {}
+  local is_code = false
+  for part in string.gmatch(line .. "`", "([^`]*)`") do
+    if not is_code then
+      part = string.gsub(part, "%s+", " ")
+      part = string.gsub(part, "%*([^%*%s][^%*]-)%*", "_%1_")
+    end
+    table.insert(parts, part)
+    is_code = not is_code
+  end
+  return table.concat(parts, "`")
+end
+
+--- Quotes comment lines the way dprint formats them. A text line right after a list item continues that item,
+--- a line ending in two spaces gets a `\` hard break when its paragraph goes on, `*` items become `-` items,
+--- and an empty quote line separates text, lists and code fences.
+---@param text string
+local fmt_quote = function(text)
+  local lines = {}
+  local kinds = {}
+  local in_fence = false
+  for line in string.gmatch(text, "[^\n]+") do
+    local is_fence_line = string.match(line, "^%s*```") ~= nil
+    local kind = "text"
+    if in_fence or is_fence_line then
+      kind = "code"
+    elseif string.match(line, "^[%*%-] ") then
+      kind = "item"
+    elseif kinds[#kinds] == "item" or kinds[#kinds] == "continuation" then
+      kind = "continuation"
+    end
+    if is_fence_line then in_fence = not in_fence end
+    table.insert(lines, line)
+    table.insert(kinds, kind)
+  end
+  ---@param kind string
+  local group = function(kind) return kind == "continuation" and "item" or kind end
+  local continues = { text = "text", item = "continuation", continuation = "continuation" }
+  local out = {}
+  for i, line in ipairs(lines) do
+    local kind = kinds[i]
+    if i > 1 and group(kind) ~= group(kinds[i - 1]) then table.insert(out, ">") end
+    if kind == "code" then
+      table.insert(out, "> " .. line)
+    else
+      local body = kind == "item" and string.sub(line, 3) or line
+      local content = fmt_prose(string.gsub(string.gsub(body, "^%s+", ""), "%s+$", ""))
+      local prefix = ({ text = "", item = "- ", continuation = "  " })[kind]
+      local hard_break = kinds[i + 1] == continues[kind] and string.match(line, "  $") ~= nil
+      table.insert(out, "> " .. prefix .. content .. (hard_break and "\\" or ""))
+    end
+  end
+  return table.concat(out, "\n")
+end
+
 ---@param arg_list string[]
 ---@param meta string?
 local fmt_arg_list = function(arg_list, meta)
@@ -88,37 +156,26 @@ local fmt_one_constructor =
 ---@param typename string
 ---@param ctors string[][]
 local fmt_constructors = function(typename, ctors)
-  if #ctors == 0 then
-    return "  No constructors.\n"
-  else
-    local ret = ""
-    for k, v in pairs(ctors) do
-      ret = ret .. "* " .. fmt_one_constructor(typename, v) .. "  \n"
-    end
-    return ret
+  if #ctors == 0 then return "No constructors." end
+  local lines = {}
+  for _, v in pairs(ctors) do
+    table.insert(lines, "- " .. fmt_one_constructor(typename, v))
   end
+  return table.concat(lines, "\n")
 end
 
 ---@param typename string?
 ---@param member LuaDocVariableMember
 local function fmt_one_member_var(typename, member)
-  local ret = ""
-  local lua_rv = map_cpp_type_to_lua(member.vartype, true)
-  if member.hasval then
-    ret = ret .. (" 🇨 Constant --> <code>%s</code>"):format(linkify_types(lua_rv, false))
-    ret = ret .. " = `" .. tostring(member.varval) .. "`"
-  else
-    ret = ret .. (" 🇻 Variable --> <code>%s</code>"):format(linkify_types(lua_rv, false))
-  end
-  ret = ret .. "  \n"
-  return ret
+  local lua_rv = linkify_types(map_cpp_type_to_lua(member.vartype, true), false)
+  if member.hasval then return ("🇨 Constant --> <code>%s</code> = `%s`"):format(lua_rv, tostring(member.varval)) end
+  return ("🇻 Variable --> <code>%s</code>"):format(lua_rv)
 end
 
 ---@param typename string?
 ---@param member LuaDocFunctionMember
 local function fmt_one_member_func(typename, member)
-  local ret = ""
-  local name, state
+  local lines = {}
   for _, overload in pairs(member.overloads) do
     local is_method = typename ~= nil and overload.args[1] == typename
     local lua_rv = map_cpp_type_to_lua(overload.retval, true)
@@ -134,13 +191,10 @@ local function fmt_one_member_func(typename, member)
     local sigStr = sigFmt:format(fmt_arg_list(lua_args, member.comment), lua_rv)
     sigStr = linkify_types(sigStr, false)
 
-    if is_method then
-      ret = ret .. (" 🇲 Method --> <code>%s</code>  \n"):format(sigStr)
-    else
-      ret = ret .. (" 🇫 Function --> <code>%s</code>  \n"):format(sigStr)
-    end
+    local kind = is_method and "🇲 Method" or "🇫 Function"
+    table.insert(lines, ("%s --> <code>%s</code>"):format(kind, sigStr))
   end
-  return ret
+  return table.concat(lines, "\\\n")
 end
 
 --- Renders a LuaLS `@class`/`@field`/`@alias` doc line as readable markdown, so option table shapes show up in the reference.
@@ -168,13 +222,14 @@ end
 ---@param typename string?
 ---@param member LuaDocMember
 local fmt_one_member = function(typename, member)
-  local ret = ("#### %s {%s}\n"):format(member.name, slug_for(typename, member.name))
+  local heading = ("#### %s {%s}"):format(member.name, slug_for(typename, member.name))
+  local signature
   if member.type == "var" then
     ---@cast member LuaDocVariableMember
-    ret = ret .. fmt_one_member_var(typename, member)
+    signature = fmt_one_member_var(typename, member)
   elseif member.type == "func" then
     ---@cast member LuaDocFunctionMember
-    ret = ret .. fmt_one_member_func(typename, member)
+    signature = fmt_one_member_func(typename, member)
   else
     error("  Unknown member type " .. tostring(member.type))
   end
@@ -190,24 +245,24 @@ local fmt_one_member = function(typename, member)
         if is_luals_metadata_line(m) then
           local formatted = fmt_luals_metadata_line(m)
           if formatted == nil then return nil end
-          return "> " .. linkify_types(formatted, true)
+          return linkify_types(formatted, true)
         end
-        return "> " .. linkify_types(m, true)
+        return linkify_types(m, true)
       end
     )
-    ret = ret .. com
+    return join_blocks({ heading, signature, fmt_quote(com) })
   end
 
-  return ret
+  return join_blocks({ heading, signature })
 end
 
 ---@param typename string?
 ---@param members LuaDocMember[]
 local fmt_members = function(typename, members)
   if #members == 0 then
-    return "  No members.\n"
+    return "No members."
   else
-    local ret = ""
+    local blocks = {}
 
     ---@param a { k: string|integer, v: LuaDocMember }
     ---@param b { k: string|integer, v: LuaDocMember }
@@ -226,33 +281,30 @@ local fmt_members = function(typename, members)
     end
 
     for _, it in pairs(members_sorted) do
-      if not is_hidden(it.v) then ret = ret .. fmt_one_member(typename, it.v) .. "\n" end
+      if not is_hidden(it.v) then table.insert(blocks, fmt_one_member(typename, it.v)) end
     end
-    return ret
+    return join_blocks(blocks)
   end
 end
 
 ---@param typename string
 ---@param bases string[]
 local fmt_bases = function(typename, bases)
-  if #bases == 0 then
-    return "  No base classes.\n"
-  else
-    local ret = ""
-    for k, v in pairs(bases) do
-      ret = ret .. "- `" .. v .. "`\n"
-    end
-    return ret
+  if #bases == 0 then return "No base classes." end
+  local lines = {}
+  for _, v in pairs(bases) do
+    table.insert(lines, "- `" .. v .. "`")
   end
+  return table.concat(lines, "\n")
 end
 
 ---@param typename string
 ---@param entries table<string, integer>
 local fmt_enum_entries = function(typename, entries)
   if next(entries) == nil then
-    return "  No entries.\n"
+    return "No entries."
   else
-    local ret = ""
+    local lines = {}
 
     local entries_filtered = {}
     for k, v in pairs(entries) do
@@ -267,19 +319,21 @@ local fmt_enum_entries = function(typename, entries)
       function(a, b) return a.v < b.v end
     )
     for _, it in pairs(entries_sorted) do
-      ret = ret .. "- `" .. tostring(it.k) .. "` = `" .. tostring(it.v) .. "`\n"
+      table.insert(lines, "- `" .. tostring(it.k) .. "` = `" .. tostring(it.v) .. "`")
     end
-    return ret
+    return table.concat(lines, "\n")
   end
 end
 
 doc_gen_func.impl = function()
-  local ret = [[# Lua API reference
+  local blocks = {
+    [[
+# Lua API reference
 
 > [!NOTE]
 >
 > This page is auto-generated from [`data/raw/generate_docs.lua`][generate_docs]
-and should not be edited directly.
+> and should not be edited directly.
 
 > [!WARNING]
 >
@@ -288,34 +342,35 @@ and should not be edited directly.
 > Members where this behaviour is intended to be used are marked as 🇲 Methods<br/>
 > Their signature documentation hides the first argument to reflect that
 >
-> * Call 🇫 Function members with a `.`
-> * Call 🇲 Method members with a `:`
+> - Call 🇫 Function members with a `.`
+> - Call 🇲 Method members with a `:`
 >
 > Alternatively, you can still call 🇲 Methods with a `.`, from the class type or the variable itself
 > but a value of the given type must be passed as the first parameter (that is hidden)
 >
 > All of these do the same thing:
-> * ```
+>
+> - ```
 >   print(Angle.from_radians(3):to_degrees())
 >   ```
-> * ```
+> - ```
 >   print(Angle.to_degrees(Angle.from_radians(3)))
 >   ```
-> * ```
+> - ```
 >   local a = Angle.from_radians(3)
 >   print(a:to_degrees())
 >   ```
-> * ```
+> - ```
 >   local a = Angle.from_radians(3)
 >   print(a.to_degrees(a))
 >   ```
-> * ```
+> - ```
 >   local a = Angle.from_radians(3)
 >   print(Angle.to_degrees(a))
 >   ```
 
-[generate_docs]: https://github.com/cataclysmbn/Cataclysm-BN/blob/main/data/raw/generate_docs.lua
-]]
+[generate_docs]: https://github.com/cataclysmbn/Cataclysm-BN/blob/main/data/raw/generate_docs.lua]],
+  }
 
   local dt = catadoc
 
@@ -326,68 +381,46 @@ and should not be edited directly.
     local typename = tostring(it.k)
     local dt_type = it.v
     local type_comment = dt_type.type_comment
-    ret = ret .. ("## %s {%s}\n"):format(typename, slug_for(typename))
+    local comment = type_comment
+      and string_concat_matches(
+        type_comment,
+        "[^\r\n]+",
+        "\n",
+        ---@param m string
+        function(m) return linkify_types(m, true) .. "  " end
+      )
 
-    if type_comment then
-      ret = ret
-        .. string_concat_matches(
-          type_comment,
-          "[^\r\n]+",
-          "  \n",
-          ---@param m string
-          function(m) return "> " .. linkify_types(m, true) end
-        )
-        .. "\n"
-    end
-
-    local bases = dt_type["#bases"]
-    local ctors = dt_type["#construct"]
-    local members = dt_type["#member"]
-
-    ret = ret
-      .. ("### Bases {#sol::%s::@bases}\n"):format(typename)
-      .. fmt_bases(typename, bases)
-      .. "\n"
-      .. ("### Constructors {#sol::%s::@ctors}\n"):format(typename)
-      .. fmt_constructors(typename, ctors)
-      .. "\n"
-      .. ("### Members {#sol::%s::@members}\n"):format(typename)
-      .. fmt_members(typename, members)
-      .. "\n"
+    table.insert(blocks, ("## %s {%s}"):format(typename, slug_for(typename)))
+    table.insert(blocks, comment and fmt_quote(comment))
+    table.insert(blocks, ("### Bases {#sol::%s::@bases}"):format(typename))
+    table.insert(blocks, fmt_bases(typename, dt_type["#bases"]))
+    table.insert(blocks, ("### Constructors {#sol::%s::@ctors}"):format(typename))
+    table.insert(blocks, fmt_constructors(typename, dt_type["#construct"]))
+    table.insert(blocks, ("### Members {#sol::%s::@members}"):format(typename))
+    table.insert(blocks, fmt_members(typename, dt_type["#member"]))
   end
 
-  ret = ret .. "# Enums\n\n"
+  table.insert(blocks, "# Enums")
 
-  local enums_table = dt["#enums"]
-
-  local enums_sorted = sort_by(wrapped(enums_table))
+  local enums_sorted = sort_by(wrapped(dt["#enums"]))
   for _, it in pairs(enums_sorted) do
     local typename = tostring(it.k)
-    local dt_type = it.v
-    ret = ret .. ("## %s {%s}\n"):format(typename, slug_for(typename))
-
-    local entries = dt_type["entries"]
-
-    ret = ret .. "### Entries\n" .. fmt_enum_entries(typename, entries) .. "\n"
+    table.insert(blocks, ("## %s {%s}"):format(typename, slug_for(typename)))
+    table.insert(blocks, "### Entries")
+    table.insert(blocks, fmt_enum_entries(typename, it.v["entries"]))
   end
 
-  ret = ret .. "# Libraries\n\n"
+  table.insert(blocks, "# Libraries")
 
-  local libs_table = dt["#libs"]
-
-  local libs_sorted = sort_by(wrapped(libs_table))
+  local libs_sorted = sort_by(wrapped(dt["#libs"]))
   for _, it in pairs(libs_sorted) do
     local typename = tostring(it.k)
     local dt_lib = it.v
-    local lib_comment = dt_lib.lib_comment
-    ret = ret .. ("## %s {%s}\n"):format(typename, slug_for(typename))
-
-    if lib_comment then ret = ret .. lib_comment .. "\n" end
-
-    local members = dt_lib["#member"]
-
-    ret = ret .. "### Members\n" .. fmt_members(nil, members) .. "\n"
+    table.insert(blocks, ("## %s {%s}"):format(typename, slug_for(typename)))
+    table.insert(blocks, dt_lib.lib_comment)
+    table.insert(blocks, "### Members")
+    table.insert(blocks, fmt_members(nil, dt_lib["#member"]))
   end
 
-  return ret
+  return join_blocks(blocks) .. "\n"
 end

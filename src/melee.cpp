@@ -25,6 +25,7 @@
 #include "game_constants.h"
 #include "game_inventory.h"
 #include "item.h"
+#include "item/stomach.h"
 #include "item_contents.h"
 #include "itype.h"
 #include "iuse.h"
@@ -142,6 +143,8 @@ static const enchantment_value_id
 ench_val_ITEM_ARMOR_PENETRATION_STAB( "ITEM_ARMOR_PENETRATION_STAB" );
 static const enchantment_value_id
 ench_val_MELEE_ARMOR_PENETRATION_STAB( "MELEE_ARMOR_PENETRATION_STAB" );
+static const enchantment_value_id
+ench_val_REACH_RANGE_ARMED( "REACH_RANGE_ARMED" );
 
 static const enchantment_value_id ench_val_MELEE_HIT( "MELEE_HIT" );
 
@@ -1356,13 +1359,29 @@ bool Character::handle_melee_wear( item &shield, float wear_multiplier )
     return true;
 }
 
+skill_id attack_statblock::melee_skill() const
+{
+    float high = INT_MIN;
+    skill_id res = skill_id::NULL_ID();
+    for( const auto dt : damage ) {
+        const skill_id &sk  = skill_by_dt( dt.type );
+        if( sk ) {
+            high = std::max( dt.amount, high );
+            res = sk;
+        }
+    }
+    return res;
+}
+
 float Character::get_hit_weapon( const item &weap, const attack_statblock &attack ) const
 {
     /** @EFFECT_UNARMED improves hit chance for unarmed weapons */
     /** @EFFECT_BASHING improves hit chance for bashing weapons */
     /** @EFFECT_CUTTING improves hit chance for cutting weapons */
     /** @EFFECT_STABBING improves hit chance for piercing weapons */
-    auto skill = get_skill_level( weap.melee_skill() );
+    auto skill = ( !is_armed() ||
+                   weap.has_flag( flag_UNARMED_WEAPON ) ) ? get_skill_level( skill_unarmed ) : get_skill_level(
+                     attack.melee_skill() );
 
     // CQB bionic acts as a lower bound providing item uses a weapon skill
     if( skill < BIO_CQB_LEVEL && has_active_bionic( bio_cqb ) ) {
@@ -1445,23 +1464,39 @@ void melee::roll_all_damage( const Character &c, bool crit, damage_instance &di,
     }
 }
 
-static void melee_train( Character &p, int lo, int hi, const item &weap )
+static void melee_train( Character &p, int lo, int hi, const item &weap,
+                         const attack_statblock &attack )
 {
     player &u = *p.as_player();
     u.practice( skill_melee, std::ceil( rng( lo, hi ) / 2.0 ), hi );
 
     // allocate XP proportional to damage stats
     // Pure unarmed needs a special case because it has 0 weapon damage
-    int cut = weap.damage_melee( DT_CUT );
-    int stab = weap.damage_melee( DT_STAB );
-    int bash = weap.damage_melee( DT_BASH ) + ( weap.is_null() ? 1 : 0 );
-
-    float total = std::max( cut + stab + bash, 1 );
+    int cut = 0;
+    int stab = 0;
+    int bash = weap.is_null() ? 1 : 0;
 
     // Unarmed may deal cut, stab, and bash damage depending on the weapon
     if( weap.is_unarmed_weapon() ) {
         u.practice( skill_unarmed, std::ceil( 1 * rng( lo, hi ) ), hi );
     } else {
+        for( const auto dt : attack.damage ) {
+            switch( dt.type ) {
+                case DT_BASH:
+                    bash += dt.amount;
+                    break;
+                case DT_STAB:
+                    stab += dt.amount;
+                    break;
+                case DT_CUT:
+                    cut += dt.amount;
+                    break;
+                default:
+                    break;
+            }
+        }
+        float total = std::max( cut + stab + bash, 1 );
+
         u.practice( skill_cutting, std::ceil( cut / total * rng( lo, hi ) ), hi );
         u.practice( skill_stabbing, std::ceil( stab / total * rng( lo, hi ) ), hi );
         u.practice( skill_bashing, std::ceil( bash / total * rng( lo, hi ) ), hi );
@@ -1578,7 +1613,7 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
 
         // Practice melee and relevant weapon skill (if any) except when using CQB bionic
         if( !has_active_bionic( bio_cqb ) ) {
-            melee_train( *this, 2, 5, cur_weapon );
+            melee_train( *this, 2, 5, cur_weapon, attack );
         }
 
         // Cap stumble penalty, heavy weapons are quite weak already
@@ -1723,7 +1758,7 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
 
             // Practice melee and relevant weapon skill (if any) except when using CQB bionic
             if( !has_active_bionic( bio_cqb ) ) {
-                melee_train( *this, 5, 10, use_weapon ? cur_weapon : null_item_reference() );
+                melee_train( *this, 5, 10, use_weapon ? cur_weapon : null_item_reference(), attack );
             }
 
             if( dam >= 5 && has_artifact_with( AEP_SAP_LIFE ) ) {
@@ -1940,7 +1975,7 @@ double Character::crit_chance( float roll_hit, float target_dodge, const item &w
     /** @EFFECT_CUTTING increases critical chance with cutting weapons */
     /** @EFFECT_STABBING increases critical chance with piercing weapons */
     /** @EFFECT_UNARMED increases critical chance with unarmed weapons */
-    int sk = get_skill_level( weap.melee_skill() );
+    int sk = get_skill_level( attack.melee_skill() );
     if( has_active_bionic( bio_cqb ) ) {
         sk = std::max( sk, BIO_CQB_LEVEL );
     }
@@ -3401,7 +3436,7 @@ std::string melee_message( const ma_technique &tec, Character &p, const dealt_da
             translate_marker( "You slash %s" ),
             translate_marker( "You mutilate %s" ),
             translate_marker( "You maim %s" ),
-            translate_marker( "You stab %s" ),
+            translate_marker( "You hack into %s" ),
             translate_marker( "You slice %s" ),
             translate_marker( "You cut %s" ),
             translate_marker( "You nick %s" )
@@ -3413,7 +3448,7 @@ std::string melee_message( const ma_technique &tec, Character &p, const dealt_da
             translate_marker( "<npcname> slashes %s" ),
             translate_marker( "<npcname> mutilates %s" ),
             translate_marker( "<npcname> maims %s" ),
-            translate_marker( "<npcname> stabs %s" ),
+            translate_marker( "<npcname> hacks into %s" ),
             translate_marker( "<npcname> slices %s" ),
             translate_marker( "<npcname> cuts %s" ),
             translate_marker( "<npcname> nicks %s" )
@@ -3814,10 +3849,11 @@ float melee::melee_hit_range( float accuracy )
     return normal_roll( accuracy * accuracy_roll_stddev, accuracy_roll_stddev * accuracy_roll_stddev );
 }
 
-float melee::hit_chance( float accuracy )
+double melee::hit_chance( double to_hit, double dodge )
 {
-    return 0.5 * ( 1 + erf( -( accuracy * accuracy_roll_stddev ) / ( accuracy_roll_stddev *
-                            M_SQRT2 ) ) );
+    const double sd = accuracy_roll_stddev;
+    const double mean = to_hit * sd;
+    return 0.5 * std::erfc( ( dodge - mean ) / ( sd * M_SQRT2 ) );
 }
 
 melee_statistic_data melee::get_stats()
@@ -3839,17 +3875,26 @@ double expected_damage( const Character &c, const item &weapon, const attack_sta
 double melee::expected_damage( const Character &c, const item &weapon,
                                const attack_statblock &attack, const monster &target )
 {
-    float to_hit = c.get_melee_hit( weapon, attack );
-    float hit_difference = to_hit - target.get_dodge();
-    float chance = hit_chance( hit_difference );
+    double melee_hit = c.get_melee_hit( weapon, attack );
+    double chance = hit_chance( melee_hit, target.get_dodge() );
     resistances resists = target.resists();
 
-    // TODO: Proper calculation here
-    // TODO: Crits
-    float reduced_damage_sum = std::accumulate( attack.damage.begin(), attack.damage.end(),
+    damage_instance calced_attack;
+    damage_instance calced_crit_attack;
+    roll_all_damage( c, false, calced_attack, true, weapon, attack );
+    roll_all_damage( c, true, calced_crit_attack, true, weapon, attack );
+    // The mean melee hit is 5x melee hit
+    // This is the chance of rolling a crit.
+    float crit_chance = c.crit_chance( melee_hit * accuracy_roll_stddev,
+                                       target.get_dodge() * accuracy_roll_stddev, weapon, attack );
+    calced_attack.mult_damage( 1 - crit_chance, true );
+    calced_crit_attack.mult_damage( crit_chance, true );
+    calced_attack.add( calced_crit_attack );
+    float reduced_damage_sum = std::accumulate( calced_attack.begin(), calced_attack.end(),
     0.0, [&resists]( double acc, const damage_unit & du ) {
         return acc + std::max( 0.0f, du.amount - resists.get_effective_resist( du ) );
     } );
+
 
     float capped_near_hp = std::min( 2.0f + 1.1f * target.get_hp(), reduced_damage_sum );
 
@@ -3884,16 +3929,23 @@ const attack_statblock &melee::pick_attack( const Character &c, const item &weap
     }
 
     double best_dmg = 0.0;
-    const attack_statblock *best_attack = nullptr;
+    const attack_statblock *best_attack = &default_attack( weapon );
+    // Subtract out character enchantment range
+    // Otherwise there would be lots of errors
+    int range = rl_dist( c.bub_pos(), target.bub_pos() ) -
+                c.bonus_from_enchantments( 0, ench_val_REACH_RANGE_ARMED );
+    bool needs_swapped_range = best_attack->min_range > range || best_attack->max_range < range;
     for( const auto &pr : weapon.type->attacks ) {
-        double attack_dmg = melee::expected_damage( c, weapon, pr.second, target );
-        if( attack_dmg > best_dmg ) {
-            best_dmg = attack_dmg;
-            best_attack = &pr.second;
+        if( range >= pr.second.min_range && range <= pr.second.max_range ) {
+            double attack_dmg = melee::expected_damage( c, weapon, pr.second, target );
+            if( attack_dmg > best_dmg || needs_swapped_range ) {
+                best_dmg = attack_dmg;
+                best_attack = &pr.second;
+                needs_swapped_range = false;
+            }
         }
     }
 
-    assert( best_attack != nullptr );
     return *best_attack;
 }
 

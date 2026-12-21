@@ -6,6 +6,7 @@
 #include "catacharset.h"
 #include "character.h"
 #include "color.h"
+#include "coordinates.h"
 #include "craft_command.h"
 #include "crafting.h"
 #include "creature.h"
@@ -22,6 +23,7 @@
 #include "inventory.h"
 #include "item.h"
 #include "json.h"
+#include "magic/magic_time_reader.h"
 #include "map/field.h"
 #include "map/map.h"
 #include "math/line.h"
@@ -355,9 +357,9 @@ void spell_type::load(const JsonObject& jo, const std::string&) {
     optional(jo, was_loaded, "dot_increment", dot_increment, 0.0f);
     optional(jo, was_loaded, "max_dot", max_dot, 0);
 
-    optional(jo, was_loaded, "min_duration", min_duration, 0);
-    optional(jo, was_loaded, "duration_increment", duration_increment, 0.0f);
-    optional(jo, was_loaded, "max_duration", max_duration, 0);
+    optional(jo, was_loaded, "min_duration", min_duration, magic_time_reader(), 0);
+    optional(jo, was_loaded, "duration_increment", duration_increment, magic_time_reader(), 0);
+    optional(jo, was_loaded, "max_duration", max_duration, magic_time_reader(), 0);
 
     optional(jo, was_loaded, "min_pierce", min_pierce, 0);
     optional(jo, was_loaded, "pierce_increment", pierce_increment, 0.0f);
@@ -1102,6 +1104,23 @@ auto spell::energy_source() const -> energy_type { return type->energy_source; }
 
 auto spell::is_target_in_range(const Creature& caster, const tripoint_bub_ms& p) const -> bool {
     return rl_dist(caster.bub_pos(), p) <= range();
+}
+
+std::set<tripoint_bub_ms> spell::get_aoe_tiles(tripoint_bub_ms source, tripoint_bub_ms target) {
+    std::string effect_str = effect();
+    if (effect_str == "target_attack" || effect_str == "projectile_attack"
+        || effect_str == "ter_transform") {
+        return spell_effect::
+            spell_effect_blast(*this, source, target, aoe(), has_flag(spell_flag::IGNORE_WALLS));
+    } else if (effect_str == "cone_attack") {
+        return spell_effect::
+            spell_effect_cone(*this, source, target, aoe(), has_flag(spell_flag::IGNORE_WALLS));
+    } else if (effect_str == "line_attack") {
+        return spell_effect::
+            spell_effect_line(*this, source, target, aoe(), has_flag(spell_flag::IGNORE_WALLS));
+    } else {
+        return {};
+    }
 }
 
 auto spell::is_valid_target(valid_target t) const -> bool { return type->valid_targets[t]; }
