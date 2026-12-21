@@ -86,7 +86,7 @@
     "method": "json",
     "om_terrain": "furniture_roof",
     "object": {
-      "fill_ter": "t_flat_roof",
+      "fill_ter": "t_floor",
       "rows": [
         "                        ",
         " ---------------------- ",
@@ -107,14 +107,22 @@
         " -...............----5- ",
         " -...............-      ",
         " -...............-      ",
-        " -........##D###.-      ",
-        " -........#__vv#.-      ",
-        " -........#v_pp#.-      ",
-        " -........#p>vp#.-      ",
-        " ---------######--      "
+        " -........||D|||.-      ",
+        " -........|__vv|.-      ",
+        " -........|v_pp|.-      ",
+        " -........|p>vp|.-      ",
+        " ---------||||||--      "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { "#": "t_wall_w", "p": "t_floor", "v": "t_floor", ">": "t_ladder_down", "D": "t_door_locked" },
+      "terrain": {
+        ".": "t_flat_roof",
+        " ": "t_open_air",
+        "-": "t_gutter",
+        "5": "t_gutter_drop",
+        "|": "t_wall_w",
+        "_": "t_floor",
+        ">": "t_ladder_down",
+        "D": "t_door_locked"
+      },
       "furniture": { "v": "f_floor_lamp", "p": "f_rack_coat" },
       "place_nested": [
         {

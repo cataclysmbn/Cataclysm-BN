@@ -2018,7 +2018,7 @@
       [ { "id": "GLARE", "level": 2 } ]
     ],
     "components": [ [ [ "steel_standard", 2, "LIST" ] ], [ [ "chain", 1 ] ], [ [ "rope_natural_short", 2, "LIST" ] ] ],
-    "pre_note": "Must be adjacent to a brick, concrete, stone or plastered wooden wall that is itself adjacent to a garage gate in order to open said gate.",
+    "pre_note": "Must be adjacent to a brick, concrete, stone, wooden, log, simple metal, junk metal or plastered wooden wall that is itself adjacent to a garage gate in order to open said gate.",
     "pre_special": "check_empty",
     "post_terrain": "t_gates_mech_control"
   },

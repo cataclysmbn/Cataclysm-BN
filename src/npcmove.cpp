@@ -2371,7 +2371,8 @@ npc_action npc::address_needs( float danger )
         return npc_noop;
     }
 
-    if( one_in( 3 ) && find_corpse_to_pulp() ) {
+    // Keep pulping a found corpse, or the NPC walks back to the player before it is done
+    if( ( pulp_location || one_in( 3 ) ) && find_corpse_to_pulp() ) {
         if( !do_pulp() ) {
             move_to_next();
         }
@@ -3783,6 +3784,12 @@ bool npc::find_corpse_to_pulp()
         return false;
     }
 
+    const auto prev_attitude = get_previous_attitude();
+    const auto following_player = is_walking_with() ||
+                                  ( has_player_activity() && activity->id() == ACT_PULP &&
+                                    ( prev_attitude == NPCATT_FOLLOW || prev_attitude == NPCATT_LEAD ||
+                                      prev_attitude == NPCATT_WAIT ) );
+
     map &here = get_map();
     // Pathing with overdraw can get expensive, limit it
     int path_counter = 4;
@@ -3821,6 +3828,7 @@ bool npc::find_corpse_to_pulp()
     };
 
     const int range = 6;
+    const int npc_reach = range + follow_distance();
 
     const item *corpse = nullptr;
     if( pulp_location && square_dist( bub_pos(), *pulp_location ) <= range ) {
@@ -3832,9 +3840,12 @@ bool npc::find_corpse_to_pulp()
 
     if( corpse == nullptr ) {
         // If we're following the player, don't wander off to pulp corpses
-        const auto &around = is_walking_with() ? player_character.bub_pos() : bub_pos();
+        const auto &around = following_player ? player_character.bub_pos() : bub_pos();
         for( item *&location : here.get_active_items_in_radius( around, range,
                 special_item_type::corpse ) ) {
+            if( rl_dist( bub_pos(), location->bub_pos() ) > npc_reach ) {
+                continue;
+            }
             corpse = check_tile( location->bub_pos() );
 
             if( corpse != nullptr ) {
@@ -3848,7 +3859,9 @@ bool npc::find_corpse_to_pulp()
         }
     }
 
-    if( corpse != nullptr && corpse != old_target && is_walking_with() ) {
+    if( corpse == nullptr ) {
+        pulp_location.reset();
+    } else if( corpse != old_target && is_walking_with() ) {
         say( _( "Hold on, I want to pulp that %s." ), corpse->tname() );
     }
 

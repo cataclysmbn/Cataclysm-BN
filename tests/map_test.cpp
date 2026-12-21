@@ -1019,6 +1019,96 @@ TEST_CASE("gas_on_a_floor_spreads_sideways_but_not_down", "[map][field]") {
     CHECK(here.get_field_intensity(below, gas) == 0);
 }
 
+/// Warm air must stay in a room but disperse quickly under the open sky, or heaters cannot warm a
+/// room. Puts the same hot air on an open tile and on a roofed tile, then runs field processing for
+/// each submap once. Both tiles give one intensity to a neighbour. Only the open tile may also get
+/// the outdoor aging, which shows as a high age or, if the gas decayed at once, a lost intensity.
+TEST_CASE("gas_disperses_faster_only_outdoors", "[map][field]") {
+    clear_all_state();
+    auto& here = get_map();
+    // Roofs count only inside the reality bubble, and test processes can start without its load
+    // region.
+    const auto had_region = here.has_active_load_region();
+    const auto cleanup = on_out_of_scope([&]() {
+        clear_all_state();
+        if (!had_region) { here.release_active_load_region(); }
+    });
+    const auto bubble_begin = here.get_abs_sub();
+    const auto bubble_size = point_rel_sm(here.getmapsize(), here.getmapsize());
+    here.update_active_load_region(bubble_begin, bubble_begin + bubble_size);
+
+    const auto outdoor = tripoint_bub_ms(53, 53, 0);
+    const auto indoor = tripoint_bub_ms(77, 77, 0);
+    for (const auto& roof : here.points_in_radius(indoor + tripoint_rel_ms::above(), 1)) {
+        here.ter_set(roof, ter_id("t_flat_roof"));
+    }
+    here.build_map_cache(0, true);
+    REQUIRE(here.is_outside(outdoor));
+    REQUIRE_FALSE(here.is_outside(indoor));
+
+    const auto process_hot_air_at = [&](const tripoint_bub_ms& pos) {
+        REQUIRE(here.add_field(pos, fd_hot_air2, 3));
+        here.set_field_age(pos, fd_hot_air2, 1_turns);
+        auto* sm = here.get_submap_at(pos);
+        REQUIRE(sm != nullptr);
+        const auto& dim = get_avatar().get_dimension();
+        const auto abs_sm = project_to<coords::sm>(map_local_to_abs(here, pos));
+        REQUIRE(submap_loader.is_properly_requested(dim, abs_sm));
+        process_fields_in_submap(dim, *sm, abs_sm, MAPBUFFER);
+    };
+    process_hot_air_at(outdoor);
+    process_hot_air_at(indoor);
+
+    const auto speedup = fd_hot_air2.obj().outdoor_age_speedup;
+    REQUIRE(speedup > 1_minutes);
+    const auto outdoor_aged_fast =
+        here.get_field_intensity(outdoor, fd_hot_air2) < 2
+        || here.get_field_age(outdoor, fd_hot_air2) >= speedup;
+    CHECK(outdoor_aged_fast);
+    CHECK(here.get_field_intensity(indoor, fd_hot_air2) == 2);
+    CHECK(here.get_field_age(indoor, fd_hot_air2) < 1_minutes);
+}
+
+/// The list of light sources and the list of field emitters in a submap must not affect each other.
+/// They once shared a cache, so the list that was built first replaced the other one: a heater gave
+/// no heat after the lighting ran. Puts a running heater, which is too dim for the light list, and
+/// a bright lamp in a submap. Builds the two lists in each order and expects one tile in each.
+/// Then turns the heater off and expects it to leave the field emitter list.
+TEST_CASE("light_and_field_emitter_lists_are_independent", "[map][field]") {
+    clear_all_state();
+    const auto cleanup = on_out_of_scope([]() { clear_all_state(); });
+
+    auto& here = get_map();
+    const auto heater = tripoint_bub_ms(62, 62, 0);
+    const auto lamp = tripoint_bub_ms(66, 66, 0);
+    here.furn_set(heater, furn_id("f_space_heater_large_on"));
+    here.furn_set(lamp, furn_id("f_olight_nogrid"));
+
+    auto heater_local = point_sm_ms{};
+    auto lamp_local = point_sm_ms{};
+    const auto* sm = here.get_submap_at(heater, heater_local);
+    REQUIRE(sm != nullptr);
+    REQUIRE(here.get_submap_at(lamp, lamp_local) == sm);
+
+    const auto check_lights = [&]() {
+        CHECK(sm->static_emitter_tiles() == std::vector{lamp_local});
+    };
+    const auto check_fields = [&]() {
+        CHECK(sm->field_emitter_tiles() == std::vector{heater_local});
+    };
+    SECTION("light list first") {
+        check_lights();
+        check_fields();
+    }
+    SECTION("field emitter list first") {
+        check_fields();
+        check_lights();
+    }
+
+    here.furn_set(heater, furn_id("f_space_heater_large_off"));
+    CHECK(sm->field_emitter_tiles().empty());
+}
+
 TEST_CASE("auto_stair_travel_finds_remembered_stairs", "[map][stair][autotravel]") {
     clear_all_state();
     const auto cleanup = on_out_of_scope([]() { clear_all_state(); });

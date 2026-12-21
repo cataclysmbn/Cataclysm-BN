@@ -2,7 +2,7 @@
   {
     "id": "mon_zombie_nurse",
     "type": "MONSTER",
-    "name": { "str": "nurse" },
+    "name": { "str": "zombie nurse" },
     "description": "Instead of one of its forearms, this zombie has a muscular tube ending in a stinger that is moist with stringy slime.  It is single-mindedly focused on using just that one limb to fight.",
     "default_faction": "zombie",
     "bodytype": "human",
@@ -32,7 +32,7 @@
   {
     "id": "mon_zombie_surgeon",
     "type": "MONSTER",
-    "name": { "str": "surgeon" },
+    "name": { "str": "zombie surgeon" },
     "description": "A dripping stinger where one hand would be, a set of razor-like claws in place of the other one.  This zombie's cold, focused eyes look down at you from above a \"mask\" of melded flesh.",
     "default_faction": "zombie",
     "bodytype": "human",

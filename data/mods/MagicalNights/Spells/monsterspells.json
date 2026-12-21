@@ -31,8 +31,8 @@
     "min_aoe": 5,
     "max_aoe": 5,
     "sound_description": "\"It's a trap!\"",
-    "min_duration": 30000,
-    "max_duration": 30000,
+    "min_duration": "5 minutes",
+    "max_duration": "5 minutes",
     "sound_type": "speech",
     "effect": "summon",
     "effect_str": "mon_bear"
@@ -75,9 +75,9 @@
     "field_chance": 10,
     "min_field_intensity": 1,
     "max_field_intensity": 1,
-    "min_duration": 1000,
-    "max_duration": 6000,
-    "duration_increment": 1000,
+    "min_duration": "10 seconds",
+    "max_duration": "1 minute",
+    "duration_increment": "10 seconds",
     "min_aoe": 1,
     "max_aoe": 2,
     "aoe_increment": 0.2

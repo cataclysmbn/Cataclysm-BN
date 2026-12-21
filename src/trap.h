@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "color.h"
+#include "explosion.h"
 #include "magic/magic.h"
 #include "translations.h"
 #include "type_id.h"
@@ -127,6 +128,7 @@ struct trap {
     public:
         std::string looks_like;
         vehicle_handle_trap_data vehicle_data;
+        explosion_data explosion;
         std::string name() const;
         /**
          * There are special always invisible traps. See player::search_surroundings

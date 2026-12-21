@@ -171,9 +171,18 @@
     "volume": "750 ml",
     "price": "240 USD",
     "price_postapoc": "20 USD",
-    "to_hit": 1,
-    "bashing": 3,
-    "cutting": 16,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "cut", "amount": 16 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 1,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 3 }, { "damage_type": "stab", "amount": 16 } ] }
+      }
+    ],
     "material": [ "silver" ],
     "symbol": "/",
     "looks_like": "knife_butcher",
@@ -204,9 +213,18 @@
     "volume": "2 L",
     "price": "1500 USD",
     "price_postapoc": "75 USD",
-    "to_hit": 2,
-    "bashing": 10,
-    "cutting": 32,
+    "attacks": [
+      {
+        "id": "CUT",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 }, { "damage_type": "cut", "amount": 32 } ] }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": { "values": [ { "damage_type": "bash", "amount": 10 }, { "damage_type": "stab", "amount": 32 } ] }
+      }
+    ],
     "material": [ "steel", "gold" ],
     "symbol": "/",
     "looks_like": "arming_sword",
@@ -266,12 +284,23 @@
     ],
     "attacks": [
       {
-        "id": "SLASH",
+        "id": "CUT",
         "to_hit": 2,
         "damage": {
           "values": [
             { "damage_type": "bash", "amount": 10 },
             { "damage_type": "cut", "amount": 32 },
+            { "damage_type": "light", "amount": 11 }
+          ]
+        }
+      },
+      {
+        "id": "THRUST",
+        "to_hit": 2,
+        "damage": {
+          "values": [
+            { "damage_type": "bash", "amount": 10 },
+            { "damage_type": "stab", "amount": 32 },
             { "damage_type": "light", "amount": 11 }
           ]
         }
@@ -1729,9 +1758,6 @@
     "//": "Arguably it being restored instead of untainted means it should count as a post-cata item, but the original was pre-cata.",
     "price": "90000 USD",
     "price_postapoc": "150 USD",
-    "to_hit": 2,
-    "bashing": 16,
-    "cutting": 37,
     "attacks": [
       {
         "id": "CUT",
@@ -1961,7 +1987,6 @@
     "volume": "3 L",
     "price": "45000 USD",
     "price_postapoc": "120 USD",
-    "to_hit": 2,
     "attacks": [
       {
         "id": "CUT",

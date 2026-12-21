@@ -33,6 +33,7 @@ local ALL_ORES = {
     ORE_GOLD
 }
 local FUEL_PER_ORE = 16
+local COAL_PER_ORE = 4
 local ORE_TO_RESULT = {
     [ORE_IRON:str()] = RES_STEEL_LUMP,
     [ORE_COPPER:str()] = RES_COPPER,
@@ -43,7 +44,7 @@ local ORE_TO_RESULT = {
 }
 
 local MSG_NO_ORES = locale.gettext("The smelter does not have suitable metal to smelt.")
-local MSG_CONFIRM_FIRE = locale.gettext("Smelting %s ores will require %s charcoal. \n\n Continue?")
+local MSG_CONFIRM_FIRE = locale.gettext("Smelting %s ores will require %s charcoal or %s coal. \n\n Continue?")
 local MSG_REMAINING_TIME = locale.gettext("Smelting will be finished in about %s hours.")
 local MSG_RETRIEVE = locale.gettext("You retrieve the materials from the smelter.")
 
@@ -74,7 +75,7 @@ local function store_ores(map, pos, ores)
 end
 
 
--- Query ores and charcoal and confirm then start process
+-- Query ores and fuel and confirm then start process
 ---@param params ExamineParams
 local examine_empty = function(params)
     ---@type Item[]
@@ -95,7 +96,7 @@ local examine_empty = function(params)
         return
     end
 
-    local confirm = ui.query_yn(string.format(MSG_CONFIRM_FIRE, #metal_items, #metal_items * FUEL_PER_ORE))
+    local confirm = ui.query_yn(string.format(MSG_CONFIRM_FIRE, #metal_items, #metal_items * FUEL_PER_ORE, #metal_items * COAL_PER_ORE))
     if not confirm then return end
 
     local accept = params.user:consume_requirement(REQ_FUEL, { count = #metal_items, range = 1 })
@@ -139,7 +140,11 @@ local examine_full = function(params)
             local ore_amount = tonumber(ore_amount_str)
             if ore_amount and ore_amount > 0 then
               local res_type = ORE_TO_RESULT[ore_type_str]
-              map:create_item_at(params.pos, res_type, ore_amount)
+              if res_type ~= RES_STEEL_LUMP then
+                  map:create_item_at(params.pos, res_type, ore_amount * 250)
+              else
+                  map:create_item_at(params.pos, res_type, ore_amount)
+              end
               map:erase_furn_var_at(params.pos, var_ore_key)
             end
         end

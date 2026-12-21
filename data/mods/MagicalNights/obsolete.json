@@ -35,9 +35,9 @@
     "max_level": 22,
     "base_casting_time": 600,
     "base_energy_cost": 450,
-    "min_duration": 2864000,
-    "max_duration": 6912000,
-    "duration_increment": 184000
+    "min_duration": "28640 seconds",
+    "max_duration": "69120 seconds",
+    "duration_increment": "30 minutes 40 seconds"
   },
   {
     "id": "acid_resistance_greater",
@@ -58,7 +58,7 @@
     "max_level": 1,
     "base_casting_time": 300,
     "base_energy_cost": 250,
-    "min_duration": 1800000
+    "min_duration": "5 hours"
   },
   {
     "type": "GENERIC",
