@@ -281,7 +281,7 @@ class Item_group : public Item_spawn_data
 
         const Type type;
         auto operator==( const Item_group &rhs ) const -> bool { return this == &rhs; }
-        auto operator<( const Item_group &rhs ) const -> bool { return std::less<>{}( this, &rhs ); }
+        auto operator<( const Item_group &rhs ) const -> bool { return std::less<> {}( this, &rhs ); }
         /**
          * Item data to create item from and probability
          * that items should be created.
