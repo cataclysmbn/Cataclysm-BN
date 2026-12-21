@@ -696,3 +696,113 @@ TEST_CASE("npc_climbs_fence_without_roof", "[npc]") {
     }
     CHECK((npc_.bub_pos() == fence) == !roofed);
 }
+/// Checks that a follower pulps a zombie corpse 6 tiles from the player in 30 turns (issue #193).
+/// If the follower looks for corpses on only one turn in three, it walks back to the player on the
+/// other turns. Then it walks back and forth and pulps almost nothing. The follower starts next to
+/// the player.
+TEST_CASE("follower_finishes_pulping_a_corpse_away_from_the_player", "[npc]") {
+    clear_all_state();
+    build_test_map(ter_id("t_floor"));
+    g->faction_manager_ptr->create_if_needed();
+    auto& you = get_avatar();
+    g->place_player(tripoint_bub_ms(60, 60, 0));
+    set_time(calendar::turn_zero + 12_hours);
+    auto& follower = spawn_npc(you.bub_pos() + point_east, "test_talker");
+    // Clear random traits, because a near-sighted follower cannot see the corpse
+    clear_character(follower);
+    follower.set_fac(faction_id("your_followers"));
+    follower.set_attitude(NPCATT_FOLLOW);
+    REQUIRE(follower.rules.has_flag(ally_rule::allow_pulp));
+    const auto corpse_pos = you.bub_pos() + point(6, 0);
+    get_map().add_item(corpse_pos, item::make_corpse(mtype_id("mon_zombie")));
+    auto& corpse = get_map().i_at(corpse_pos).only_item();
+    REQUIRE(corpse.can_revive());
+    g->m.build_map_cache(0);
+    REQUIRE(follower.sees(corpse_pos));
+
+    for (auto turn = 0; turn < 30 && corpse.can_revive(); ++turn) {
+        follower.set_moves(100);
+        follower.move();
+        calendar::turn += 1_turns;
+    }
+    CAPTURE(follower.bub_pos());
+    CHECK_FALSE(corpse.can_revive());
+}
+TEST_CASE("follower_stops_pulping_after_the_player_leaves", "[npc]") {
+    clear_all_state();
+    build_test_map(ter_id("t_floor"));
+    g->faction_manager_ptr->create_if_needed();
+    auto& you = get_avatar();
+    g->place_player(tripoint_bub_ms(60, 60, 0));
+    set_time(calendar::turn_zero + 12_hours);
+    auto& follower = spawn_npc(you.bub_pos() + point_east, "test_talker");
+    clear_character(follower);
+    follower.set_fac(faction_id("your_followers"));
+    follower.set_attitude(NPCATT_FOLLOW);
+    auto& here = get_map();
+    const auto first_pos = you.bub_pos() + point(4, 0);
+    const auto second_pos = you.bub_pos() + point(5, 0);
+    here.add_item(first_pos, item::make_corpse(mtype_id("mon_zombie")));
+    here.add_item(second_pos, item::make_corpse(mtype_id("mon_zombie")));
+    const auto first_abs = map_local_to_abs(here, first_pos);
+    const auto second_abs = map_local_to_abs(here, second_pos);
+    g->m.build_map_cache(0);
+    REQUIRE(follower.sees(first_pos));
+
+    const auto is_damaged = [&](const tripoint_abs_ms& pos) {
+        for (item* it : here.i_at(abs_to_bub(pos))) {
+            if (it->damage() > 0) { return true; }
+        }
+        return false;
+    };
+    auto pulping_started = false;
+    for (auto turn = 0; turn < 100 && !pulping_started; ++turn) {
+        follower.set_moves(100);
+        follower.move();
+        calendar::turn += 1_turns;
+        pulping_started = is_damaged(first_abs) || is_damaged(second_abs);
+    }
+    REQUIRE(pulping_started);
+
+    you.setpos(map_local_to_abs(here, tripoint_bub_ms(20, 20, 0)));
+    for (auto turn = 0; turn < 200; ++turn) {
+        follower.set_moves(100);
+        follower.move();
+        calendar::turn += 1_turns;
+    }
+
+    const auto still_revives = [&](const tripoint_abs_ms& pos) {
+        for (item* it : here.i_at(abs_to_bub(pos))) {
+            if (it->can_revive()) { return true; }
+        }
+        return false;
+    };
+    const auto revivable =
+        static_cast<int>(still_revives(first_abs)) + static_cast<int>(still_revives(second_abs));
+    CAPTURE(follower.abs_pos());
+    CAPTURE(you.abs_pos());
+    CHECK(revivable == 1);
+    CHECK(rl_dist(follower.bub_pos(), you.bub_pos()) <= 6);
+}
+TEST_CASE("follower_pulp_leash_limits_corpse_distance", "[npc]") {
+    clear_all_state();
+    build_test_map(ter_id("t_floor"));
+    g->faction_manager_ptr->create_if_needed();
+    auto& you = get_avatar();
+    g->place_player(tripoint_bub_ms(60, 60, 0));
+    set_time(calendar::turn_zero + 12_hours);
+    auto& follower = spawn_npc(you.bub_pos() + point_east, "test_talker");
+    clear_character(follower);
+    follower.set_fac(faction_id("your_followers"));
+    follower.set_attitude(NPCATT_FOLLOW);
+    REQUIRE(follower.rules.has_flag(ally_rule::allow_pulp));
+    const auto corpse_pos = you.bub_pos() + point(6, 0);
+    get_map().add_item(corpse_pos, item::make_corpse(mtype_id("mon_zombie")));
+    g->m.build_map_cache(0);
+
+    follower.setpos(you.bub_pos() + point(-10, 0));
+    CHECK_FALSE(follower.find_corpse_to_pulp());
+
+    follower.setpos(corpse_pos - point(5, 0));
+    CHECK(follower.find_corpse_to_pulp());
+}
