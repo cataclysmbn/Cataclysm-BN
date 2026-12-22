@@ -89,7 +89,7 @@
       },
       {
         "id": "LESSON_HIT_MONSTER",
-        "text": "Hitting a monster will stun it briefly, allowing you to escape or get in another attack.  Your dexterity and melee skills are used to determine whether an attack hits, while strength affects damage."
+        "text": "Hitting a monster will damage it.  Your dexterity is used to determine whether an attack hits, your strength determines damage, and melee skills improve both accuracy and damage."
       },
       {
         "id": "LESSON_PAIN",
