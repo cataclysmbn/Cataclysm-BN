@@ -1,6 +1,4 @@
-<!-- for small, obvious fixes (e.g docs), it's okay to ignore this template.
-warning: PRs with AI-generated summary will be closed. see https://docs.cataclysmbn.org/contribute/contributing/#ai-assisted-pull-requests
--->
+<!-- warning: PRs with AI-generated summary will be closed. And one of the largest tells for that is this template not being filled out. See https://docs.cataclysmbn.org/contribute/contributing/#ai-assisted-pull-requests -->
 
 ## Purpose of change (The Why)
 
