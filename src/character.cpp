@@ -365,6 +365,7 @@ static const trait_id trait_WEBBED( "WEBBED" );
 
 static const std::string flag_PLOWABLE( "PLOWABLE" );
 static const std::string iuse_TOGGLE_UPS_CHARGING( "TOGGLE_UPS_CHARGING" );
+static const std::string iuse_RELIC( "RELIC" );
 
 static const mtype_id mon_player_blob( "mon_player_blob" );
 static const mtype_id mon_shadow_snake( "mon_shadow_snake" );
@@ -8856,6 +8857,11 @@ bool Character::invoke_item( item *used, const std::string &method, const tripoi
         iuse::toggle_ups_charging( this->as_player(), used, false, pt );
         return true;
     }
+    if( method == iuse_RELIC ) {
+        int charges_used = iuse::relic( this->as_player(), used, false, pt );
+        return consume_charges( *used, charges_used );
+    }
+
     item *actually_used = used->get_usable_item( method );
     if( actually_used == nullptr ) {
         debugmsg( "Tried to invoke a method %s on item %s, which doesn't have this method",

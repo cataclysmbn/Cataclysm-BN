@@ -178,6 +178,17 @@ template <typename W, typename T> struct weighted_list {
             total_weight -= first->weight;
             return objects.erase( first );
         }
+        void erase( T to_erase ) {
+            invalidate_precalc();
+            int pos = 0;
+            for( const auto &[obj, weight] : objects ) {
+                if( obj == to_erase ) {
+                    objects.erase( objects.begin() + pos );
+                } else {
+                    pos++;
+                }
+            }
+        }
         size_t size() const noexcept {
             return objects.size();
         }
@@ -292,4 +303,21 @@ void load_weighted_list( const JsonValue &jsv, weighted_list<W, T> &list, W defa
     }
 }
 
+namespace reader_detail
+{
+template<typename T>
+struct handler<weighted_int_list<T>> {
+    void clear( weighted_int_list<T> &container ) const {
+        container.clear();
+    }
+    void insert( weighted_int_list<T> &container, const std::pair<T, int> &data ) const {
+        container.add( data.first, data.second );
+    }
+    void erase( weighted_int_list<T> &container, const T &data ) const {
+        container.erase( data );
+    }
+    static constexpr bool is_container = true;
+    static constexpr bool is_indexable_container = false;
+};
+} // namespace reader_detail
 
