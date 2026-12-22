@@ -1185,4 +1185,28 @@
       { "itype": "relic_baseline_chiral_vambrace", "weight": 100 },
     ],
   },
+  {
+    "type": "relicgen",
+    "id": "small_relic",
+    // No power cost; Everything is mixed or weak effect
+    "min_power": 0,
+    "max_power": 0,
+    // No name prefixes / postfixes; Dont make it look odd
+    "itypes": [
+      { "itype": "small_relic", "weight": 100 }
+    ],
+    "effects": [
+      {
+        "min_count": 1,
+        "max_count": 2,
+        "effects": [
+          { "weight": 1, "cost": 0, "enchantments": "SMALL_RELIC_FORCEFIELD" },
+          { "weight": 1, "cost": 0, "enchantments": "SMALL_RELIC_PAIN" },
+          { "weight": 1, "cost": 0, "enchantments": "SMALL_RELIC_SOCIALABLE" },
+          { "weight": 1, "cost": 0, "enchantments": "SMALL_RELIC_KNOWLEDGE" },
+          { "weight": 1, "cost": 0, "enchantments": "SMALL_RELIC_WILLPOWER" },
+        ],
+      },
+    ],
+  },
 ]

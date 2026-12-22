@@ -1,4 +1,5 @@
 [
+  // This section is for all old AEP effects
   // UNPORTED: Extinguish & BAD_WEATHER.
   {
     "type": "enchantment",
@@ -260,5 +261,49 @@
     // This is empty, deal with it
     "type": "enchantment",
     "id": "AEP_NULL",
+  },
+  // Small relic passive effects
+  {
+    "type": "enchantment",
+    "id": "SMALL_RELIC_FORCEFIELD",
+    // 5% chance to block bullets randomly
+    // But all damage done to the player does 1 more damage
+    "values": [
+      { "value": "FORCEFIELD_BULLET", "add": 5 },
+      { "value": "ARMOR", "add": 1 },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "SMALL_RELIC_PAIN",
+    // Lower percieved pain by 10 as if you always had some painkillers
+    // Makes pain take slightly longer to fade though
+    "values": [
+      { "value": "PERCEIVED_PAIN_MOD", "add": -10 },
+      { "value": "PAIN_LOSS", "multiply": -0.05 },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "SMALL_RELIC_SOCIALABLE",
+    // Counterbalance lies in no intimidation
+    "values": [
+      { "value": "LIE", "add": 1 },
+      { "value": "PERSUADE", "add": 2 },
+      { "value": "INTIMIDATE", "add": -1 },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "SMALL_RELIC_KNOWLEDGE",
+    // Gain EXP 5% faster, no counterbalance as stacking this is essentially pointless
+    "values": [{ "value": "SKILL_EXP", "multiply": 0.05 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "SMALL_RELIC_WILLPOWER",
+    // Higher == Better; But the base value is negative. So multiply by neg still.
+    // Once again slightly weak, once could abuse it but...
+    "values": [{ "value": "ADDICTION_TIME_PER_INTENSITY", "multiply": -0.1 }],
   },
 ]
