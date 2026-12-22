@@ -307,7 +307,10 @@ void tutorial_game::per_turn()
     } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_12 ) {
         add_message( tut_lesson::LESSON_CONSTRUCTION );
     } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_13 ) {
-        g->u.set_pain( 20 );
+        if( !tutorials_seen[tut_lesson::LESSON_PAIN] ) {
+            g->u.set_pain( 20 );
+        }
+        add_message( tut_lesson::LESSON_PAIN );
     } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_14 ) {
         add_message( tut_lesson::LESSON_THROWING );
     } else if( here.tr_at( g->u.bub_pos() ).id == tr_tutorial_15 ) {
