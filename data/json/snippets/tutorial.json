@@ -169,7 +169,7 @@
       },
       {
         "id": "LESSON_HOLSTERS_ACTIVATE",
-        "text": "You can put the <color_light_cyan>steel spear</color> in the <color_light_cyan>spear strap</color> to free your hands.  Press <color_yellow>'a'</color> to open the <color_light_cyan>Use item</color> menu, then select the spear strap, then select the spear, and finally press <color_yellow>Enter</color> to confirm.\n\nTo continue the tutorial, please put the <color_light_cyan>steel spear</color> in the <color_light_cyan>spear strap</color> and move down the corridor."
+        "text": "You can put the <color_light_cyan>steel spear</color> in the <color_light_cyan>spear strap</color> to free your hands.  Press <color_yellow>'a'</color> to open the <color_light_cyan>Use item</color> menu, then select the spear strap, then select the spear, and finally press <color_yellow>Enter</color> to confirm.\n\nAlternatively, you can also use <color_yellow>'r'</color> to enter the reload menu and select the spear strap.\n\nTo continue the tutorial, please put the <color_light_cyan>steel spear</color> in the <color_light_cyan>spear strap</color> and move down the corridor."
       },
       {
         "id": "LESSON_INVENTORY",
