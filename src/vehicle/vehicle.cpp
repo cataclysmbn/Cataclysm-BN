@@ -3968,9 +3968,8 @@ auto vehicle::ground_acceleration(const bool fueled, int at_vel_in_vmi, const bo
     if (!(engine_on || skidding)) { return 0; }
     int target_cmps = std::max(at_vel_in_vmi, std::max(447, max_velocity(fueled) / 4));
     double weight = to_kilogram(total_mass());
-    if (is_towing()) {
-        vehicle* other_veh = tow_data.get_towed();
-        if (other_veh) { weight = weight + to_kilogram(other_veh->total_mass()); }
+    if (vehicle* other_veh = tow_data.get_other_vehicle()) {
+        weight = weight + to_kilogram(other_veh->total_mass());
     }
     int engine_power_ratio = (ideal ? ideal_engine_power() : total_power_w(fueled)) / weight;
     int accel_at_vel = 100 * 100 * engine_power_ratio / target_cmps;
@@ -3993,9 +3992,8 @@ auto vehicle::water_acceleration(const bool fueled, int at_vel_in_vmi, const boo
     if (!(engine_on || skidding)) { return 0; }
     int target_cmps = std::max(at_vel_in_vmi, std::max(447, max_water_velocity(fueled) / 4));
     double weight = to_kilogram(total_mass());
-    if (is_towing()) {
-        vehicle* other_veh = tow_data.get_towed();
-        if (other_veh) { weight = weight + to_kilogram(other_veh->total_mass()); }
+    if (vehicle* other_veh = tow_data.get_other_vehicle()) {
+        weight = weight + to_kilogram(other_veh->total_mass());
     }
     int engine_power_ratio = (ideal ? ideal_engine_power() : total_power_w(fueled)) / weight;
     int accel_at_vel = 100 * 100 * engine_power_ratio / target_cmps;
@@ -4806,7 +4804,10 @@ auto vehicle::k_traction(float wheel_traction_area) const -> float {
 auto vehicle::static_drag(bool actual) const -> int {
     // Locked wheels on asphalt slow a vehicle by about 0.7 g (687 cm/s each second).
     constexpr auto brake_hold_drag = -687;
-    return extra_drag + (actual && !engine_on && !is_towed() && brake_hold ? brake_hold_drag : 0);
+    return extra_drag
+           + (actual && !engine_on && !tow_data.get_other_vehicle() && brake_hold
+                  ? brake_hold_drag
+                  : 0);
 }
 
 auto vehicle::strain() const -> float {
@@ -6419,63 +6420,85 @@ void vehicle::refresh_pivot() const {
 }
 
 void vehicle::do_towing_move() {
-    if (!no_towing_slack() || velocity <= 0) { return; }
-    bool invalidate = false;
-    if (!tow_data.get_towed()) {
-        debugmsg("tried to do towing move, but no towed vehicle!");
-        invalidate = true;
+    vehicle* other_veh = tow_data.get_other_vehicle();
+    if (!other_veh) {
+        debugmsg("tried to do towing move, but no other vehicle!");
+        invalidate_towing();
+        return;
     }
+    const auto& player_character = get_player_character();
+    vehicle* leader = tow_data.get_towed() ? this : other_veh;
+    if (other_veh->player_in_control(player_character)) {
+        leader = other_veh;
+    } else if (player_in_control(player_character)) {
+        leader = this;
+    } else if (velocity == 0 && other_veh->velocity != 0) {
+        leader = other_veh;
+    } else if (other_veh->velocity == 0) {
+        leader = this;
+    }
+    leader->tow_move(leader == this ? *other_veh : *this);
+}
+
+void vehicle::tow_move(vehicle& towed_veh) {
+    if (velocity == 0) { return; }
+    bool invalidate = false;
     const int tow_index = get_tow_part();
     if (tow_index == -1) {
         debugmsg("tried to do towing move, but no tow part");
         invalidate = true;
     }
-    vehicle* towed_veh = tow_data.get_towed();
-    if (!towed_veh) {
-        debugmsg("tried to do towing move, but towed vehicle dosnt exist.");
-        invalidate_towing();
-        return;
-    }
-    const int other_tow_index = towed_veh->get_tow_part();
+    const int other_tow_index = towed_veh.get_tow_part();
     if (other_tow_index == -1) {
         debugmsg("tried to do towing move but towed vehicle has no towing part");
         invalidate = true;
     }
-    if (towed_veh->bub_ms_location().z() != bub_ms_location().z()) {
+    if (towed_veh.bub_ms_location().z() != bub_ms_location().z()) {
         // how the hellicopter did this happen?
         // yes, this can happen when towing over a bridge (see #47293)
         invalidate = true;
-        add_msg(m_info, _("A towing cable snaps off of %s."), tow_data.get_towed()->disp_name());
+        add_msg(m_info, _("A towing cable snaps off of %s."), towed_veh.disp_name());
     }
     if (invalidate) {
         invalidate_towing(true);
         return;
     }
     const auto tower_tow_point = abs_part_location(tow_index);
-    const auto towed_tow_point = towed_veh->abs_part_location(other_tow_index);
+    const auto towed_tow_point = towed_veh.abs_part_location(other_tow_index);
+    if (rl_dist(towed_tow_point, tower_tow_point) < 8) { return; }
+    const auto towards_follower = (towed_tow_point - tower_tow_point).xy().raw();
+    const auto facing = move.dir();
+    const int motion_sign = velocity < 0 ? -1 : 1;
+    const auto motion = point(
+        static_cast<int>(std::lround(units::cos(facing))) * motion_sign,
+        static_cast<int>(std::lround(units::sin(facing))) * motion_sign);
+    if (motion.x * towards_follower.x + motion.y * towards_follower.y >= 0) { return; }
     // same as above, but where the pulling vehicle is pulling from
-    units::angle towing_veh_angle = towed_veh->get_angle_from_targ(tower_tow_point);
-    const bool reverse = towed_veh->tow_data.tow_direction == TOW_BACK;
-    int accel_y = 0;
+    units::angle towing_veh_angle = towed_veh.get_angle_from_targ(tower_tow_point);
+    const bool reverse = towed_veh.tow_data.tow_direction == TOW_BACK;
+    if (reverse) {
+        towing_veh_angle = towing_veh_angle > 0_degrees ? towing_veh_angle - 180_degrees
+                                                        : towing_veh_angle + 180_degrees;
+    }
     auto vehpos = abs_ms_location();
-    int turn_x = get_turn_from_angle(towing_veh_angle, vehpos, tower_tow_point, reverse);
-    if (rl_dist(towed_tow_point, tower_tow_point) < 6) { accel_y = reverse ? -1 : 1; }
-    if (towed_veh->velocity <= velocity && rl_dist(towed_tow_point, tower_tow_point) >= 7) {
-        accel_y = reverse ? 1 : -1;
-    }
-    if (rl_dist(towed_tow_point, tower_tow_point) >= 12) {
-        towed_veh->velocity = velocity * 1.8;
-        if (reverse) { towed_veh->velocity = -towed_veh->velocity; }
+    int turn_x = get_turn_from_angle(towing_veh_angle, vehpos, tower_tow_point, false);
+    turn_x = clamp(turn_x, -1, 1);
+    const int tow_speed = std::abs(velocity);
+    const auto towards_leader = (tower_tow_point - towed_tow_point).xy().raw();
+    const auto follower_facing = towed_veh.face.dir();
+    const auto facing_vec = point(static_cast<int>(std::lround(units::cos(follower_facing))),
+                                  static_cast<int>(std::lround(units::sin(follower_facing))));
+    const int pull_sign =
+        facing_vec.x * towards_leader.x + facing_vec.y * towards_leader.y >= 0 ? 1 : -1;
+    towed_veh.velocity =
+        pull_sign * (rl_dist(towed_tow_point, tower_tow_point) >= 12 ? tow_speed * 1.8 : tow_speed);
+    if (towed_veh.tow_data.tow_direction == TOW_FRONT
+        || towed_veh.tow_data.tow_direction == TOW_BACK) {
+        const int steer =
+            pull_sign < 0 && !::get_option<bool>("REVERSE_STEERING") ? -turn_x : turn_x;
+        towed_veh.selfdrive(point(steer, 0));
     } else {
-        towed_veh->velocity = reverse ? -velocity : velocity;
-    }
-    if (towed_veh->tow_data.tow_direction == TOW_FRONT) {
-        towed_veh->selfdrive(point(turn_x, accel_y));
-    } else if (towed_veh->tow_data.tow_direction == TOW_BACK) {
-        accel_y = 10;
-        towed_veh->selfdrive(point(turn_x, accel_y));
-    } else {
-        towed_veh->skidding = true;
+        towed_veh.skidding = true;
         const auto tower_tow_local = abs_to_bub(tower_tow_point);
         std::vector<tripoint_bub_ms> lineto = line_to(abs_to_bub(towed_tow_point), tower_tow_local);
         tripoint_bub_ms nearby_destination;
@@ -6486,12 +6509,13 @@ void vehicle::do_towing_move() {
         }
         const int destination_delta_x = tower_tow_local.x() - nearby_destination.x();
         const int destination_delta_y = tower_tow_local.y() - nearby_destination.y();
-        const int destination_delta_z = towed_veh->bub_ms_location().z();
+        const int destination_delta_z = towed_veh.bub_ms_location().z();
         const tripoint_rel_ms move_destination(
             clamp(destination_delta_x, -1, 1), clamp(destination_delta_y, -1, 1),
             clamp(destination_delta_z, -1, 1));
-        g->m.move_vehicle(*towed_veh, move_destination, towed_veh->face);
-        towed_veh->move = tileray(point_rel_ms(destination_delta_x, destination_delta_y));
+        g->m.move_vehicle(towed_veh, move_destination, towed_veh.face);
+        towed_veh.move = tileray(point_rel_ms(destination_delta_x, destination_delta_y));
+        towed_veh.velocity = 0;
     }
 }
 
@@ -6589,15 +6613,21 @@ auto towing_data::set_towing(vehicle* tower_veh, vehicle* towed_veh) -> bool {
     return true;
 }
 
+auto towing_data::get_other_vehicle() const -> vehicle* {
+    return towing ? towing : towed_by;
+}
+
+void towing_data::clear_towing_symmetric(vehicle* self) {
+    if (towing && towing->tow_data.towed_by == self) { towing->tow_data.towed_by = nullptr; }
+    if (towed_by && towed_by->tow_data.towing == self) { towed_by->tow_data.towing = nullptr; }
+    clear_towing();
+    if (self) { self->skidding = false; }
+}
+
 void vehicle::invalidate_towing(bool first_vehicle) {
-    if (!is_towing() && !is_towed()) { return; }
-    vehicle* other_veh = nullptr;
-    if (is_towing()) {
-        other_veh = tow_data.get_towed();
-    } else if (is_towed()) {
-        other_veh = tow_data.get_towed_by();
-    }
-    if (other_veh && first_vehicle) { other_veh->invalidate_towing(); }
+    vehicle* other_veh = tow_data.get_other_vehicle();
+    if (!other_veh && get_tow_part() < 0) { return; }
+    if (other_veh && first_vehicle) { other_veh->invalidate_towing(false); }
     for (const vpart_reference& vp : get_all_parts()) {
         const size_t p = vp.part_index();
         if (vp.part().removed) { continue; }
@@ -6612,7 +6642,7 @@ void vehicle::invalidate_towing(bool first_vehicle) {
             break;
         }
     }
-    tow_data.clear_towing();
+    tow_data.clear_towing_symmetric( this );
 }
 
 // to be called on the towed vehicle
@@ -6644,35 +6674,6 @@ auto vehicle::tow_cable_too_far() const -> bool {
         return false;
     }
     return rl_dist(towing_point, towed_point) >= 25;
-}
-
-// the towing cable only starts pulling at a certain distance between the vehicles
-// to be called on the towing vehicle
-auto vehicle::no_towing_slack() const -> bool {
-    if (!tow_data.get_towed()) { return false; }
-    int index = get_tow_part();
-    if (index == -1) {
-        debugmsg("towing data exists but no towing part");
-        return false;
-    }
-    auto towing_point = abs_part_location(index);
-    if (!tow_data.get_towed()->tow_data.get_towed_by()) {
-        debugmsg(
-            "vehicle %s has data for a towed vehicle, but that towed vehicle does not have %s listed as tower",
-            disp_name(), disp_name());
-        return false;
-    }
-    int other_index = tow_data.get_towed()->get_tow_part();
-    if (other_index == -1) {
-        debugmsg("towing data exists but no towing part");
-        return false;
-    }
-    auto towed_point = tow_data.get_towed()->abs_part_location(other_index);
-    if (towing_point == tripoint_abs_ms::zero() || towed_point == tripoint_abs_ms::zero()) {
-        debugmsg("towing data exists but no towing part");
-        return false;
-    }
-    return rl_dist(towing_point, towed_point) >= 8;
 }
 
 void vehicle::remove_remote_part(int part_num) {
@@ -6711,14 +6712,13 @@ void vehicle::shed_loose_parts() {
     while (!loose_parts.empty()) {
         const int elem = loose_parts.front();
         if (part_flag(elem, "POWER_TRANSFER")) { remove_remote_part(elem); }
-        if (is_towing() || is_towed()) {
-            vehicle* other_veh = is_towing() ? tow_data.get_towed() : tow_data.get_towed_by();
-            if (other_veh) {
+        if (vehicle* other_veh = tow_data.get_other_vehicle()) {
+            const int other_tow_part = other_veh->get_tow_part();
+            if (other_tow_part >= 0) {
                 other_veh->remove_part(
-                    other_veh->part_with_feature(other_veh->get_tow_part(), "TOW_CABLE", true));
-                other_veh->tow_data.clear_towing();
+                    other_veh->part_with_feature(other_tow_part, "TOW_CABLE", true));
             }
-            tow_data.clear_towing();
+            tow_data.clear_towing_symmetric( this );
         }
         auto part = &parts[elem];
         if (!magic) {

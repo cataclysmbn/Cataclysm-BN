@@ -80,7 +80,7 @@ auto impulse_to_damage(float impulse) -> float { return impulse * imp_conv_const
 // Convert damage back to impulse Ns
 auto damage_to_impulse(float damage) -> float { return damage * imp_conv_const_inv; }
 
-auto vehicle::slowdown(int at_velocity) const -> int {
+auto vehicle::slowdown(int at_velocity, int tow_depth) const -> int {
     double mps = cmps_to_mps(std::abs(at_velocity));
 
     // slowdown due to air resistance is proportional to square of speed
@@ -103,15 +103,21 @@ auto vehicle::slowdown(int at_velocity) const -> int {
     }
     double accel_slowdown = f_total_drag / to_kilogram(total_mass());
     float slowdown = mps_to_cmps(accel_slowdown);
-    if (is_towing()) {
-        vehicle* other_veh = tow_data.get_towed();
-        if (other_veh) { slowdown += other_veh->slowdown(at_velocity); }
-    }
     if (slowdown < 0) { debugmsg("vehicle %s has negative drag slowdown %d\n", name, slowdown); }
     add_msg(m_debug, "%s at %d cm/s, f_drag %3.2f, drag accel %.1f cm/s - extra drag %d", name,
             at_velocity, f_total_drag, slowdown, static_drag());
     // plows slow rolling vehicles, but not falling or floating vehicles
     if (!(is_falling || is_floating || is_flying)) { slowdown -= static_drag(); }
+    slowdown = std::max(1.0f, slowdown);
+    if (tow_depth == 0) {
+        if (vehicle* other_veh = tow_data.get_other_vehicle()) {
+            const auto my_mass = to_kilogram(total_mass());
+            const auto other_mass = to_kilogram(other_veh->total_mass());
+            slowdown = static_cast<float>(
+                (slowdown * my_mass + other_veh->slowdown(at_velocity, tow_depth + 1) * other_mass)
+                / (my_mass + other_mass));
+        }
+    }
 
     return std::max(1.0f, slowdown);
 }
@@ -153,10 +159,10 @@ void vehicle::thrust(int thd, int z) {
         && !(has_part(VPFLAG_PROPELLER) || has_part(VPFLAG_ROTOR))) {
         accel = 0;
     }
-    if (accel < 89 && velocity > 0 && is_towing()) {
+    if (accel < 89 && velocity > 0 && tow_data.get_other_vehicle()) {
         if (pl_ctrl) {
             add_msg(_("The %s struggles to pull the %s on this surface!"), name,
-                    tow_data.get_towed()->name);
+                    tow_data.get_other_vehicle()->name);
         }
         return;
     }

@@ -1541,13 +1541,19 @@ auto map::move_vehicle(vehicle& veh, const tripoint_rel_ms& dp, const tileray& f
             }
         }
     }
-    if (veh.is_towing()) {
+    if (vehicle* other_veh = veh.tow_data.get_other_vehicle();
+        other_veh && veh.tow_data.tow_processed_at != calendar::turn) {
+        veh.tow_data.tow_processed_at = calendar::turn;
+        other_veh->tow_data.tow_processed_at = calendar::turn;
         veh.do_towing_move();
-        // veh.do_towing_move() may cancel towing, so we need to recheck is_towing here
-        if (veh.is_towing() && veh.tow_data.get_towed()->tow_cable_too_far()) {
-            add_msg(m_info, _("A towing cable snaps off of %s."),
-                    veh.tow_data.get_towed()->disp_name());
-            veh.tow_data.get_towed()->invalidate_towing(true);
+        vehicle* towed = veh.tow_data.get_towed() ? veh.tow_data.get_towed()
+                          : (veh.tow_data.get_towed_by() ? &veh : nullptr);
+        if (towed) {
+            vehicle* tower = towed->tow_data.get_towed_by();
+            if (tower && tower->tow_data.get_towed() == towed && towed->tow_cable_too_far()) {
+                add_msg(m_info, _("A towing cable snaps off of %s."), towed->disp_name());
+                towed->invalidate_towing(true);
+            }
         }
     }
     for (vehicle* colveh : passthrough) { g->m.add_vehicle_to_cache(colveh); }

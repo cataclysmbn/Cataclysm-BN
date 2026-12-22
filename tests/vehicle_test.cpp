@@ -28,6 +28,7 @@
 #include "vehicle/vpart_range.h"
 
 #include <algorithm>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -912,5 +913,259 @@ TEST_CASE("autodrives_flying_vehicle_over_open_air", "[vehicle][autodrive]") {
             }
         }
         CHECK(veh_ptr->do_autodrive(you) == autodrive_result::abort);
+    }
+}
+
+namespace {
+
+struct tow_pair {
+    vehicle* tower;
+    vehicle* towed;
+};
+
+auto make_tow_pair(const tripoint_bub_ms& origin, const vproto_id& proto = vproto_id("bicycle"))
+    -> tow_pair {
+    auto& here = get_map();
+    auto* tower = here.add_vehicle(proto, origin, 0_degrees, 100, 0);
+    auto* towed = here.add_vehicle(proto, origin + point(-10, 0), 0_degrees, 100, 0);
+    REQUIRE(tower != nullptr);
+    REQUIRE(towed != nullptr);
+    for (vehicle* veh : {tower, towed}) {
+        REQUIRE(veh->install_part(tripoint_mnt_veh::zero(), vpart_id("hd_tow_cable"), true) >= 0);
+        here.add_vehicle_to_cache(veh);
+    }
+    return {.tower = tower, .towed = towed};
+}
+
+} // namespace
+
+TEST_CASE("invalidating a tow link clears both vehicles", "[vehicle]") {
+    clear_all_state();
+    const auto pair = make_tow_pair(tripoint_bub_ms(60, 60, 0));
+    REQUIRE(pair.tower->tow_data.set_towing(pair.tower, pair.towed));
+    REQUIRE(pair.tower->tow_data.get_towed() == pair.towed);
+    REQUIRE(pair.towed->tow_data.get_towed_by() == pair.tower);
+
+    pair.towed->tow_data.clear_towing();
+    REQUIRE(pair.tower->tow_data.get_towed() == pair.towed);
+    REQUIRE(pair.towed->tow_data.get_towed_by() == nullptr);
+    pair.tower->skidding = true;
+
+    pair.tower->invalidate_towing(true);
+    CHECK(pair.tower->tow_data.get_other_vehicle() == nullptr);
+    CHECK(pair.towed->tow_data.get_other_vehicle() == nullptr);
+    CHECK(pair.tower->get_tow_part() < 0);
+    CHECK(pair.towed->get_tow_part() < 0);
+    CHECK_FALSE(pair.tower->skidding);
+}
+
+TEST_CASE("saving a towed vehicle whose tower lost its cable does not crash", "[vehicle]") {
+    clear_all_state();
+    const auto pair = make_tow_pair(tripoint_bub_ms(60, 60, 0));
+    REQUIRE(pair.tower->tow_data.set_towing(pair.tower, pair.towed));
+    const auto tower_tow_part = pair.tower->get_tow_part();
+    REQUIRE(tower_tow_part >= 0);
+    const auto tower_cable_part = pair.tower->part_with_feature(tower_tow_part, "TOW_CABLE", true);
+    REQUIRE(tower_cable_part >= 0);
+    pair.tower->remove_part(tower_cable_part);
+    REQUIRE(pair.tower->get_tow_part() < 0);
+    REQUIRE(pair.towed->tow_data.get_towed_by() == pair.tower);
+
+    auto out = std::ostringstream();
+    {
+        auto json = JsonOut(out);
+        CHECK_NOTHROW(pair.towed->serialize(json));
+    }
+
+    auto in_stream = std::istringstream(out.str());
+    auto in = JsonIn(in_stream);
+    auto jo = in.get_object();
+    jo.allow_omitted_members();
+    auto tow_point = tripoint_bub_ms();
+    jo.read("other_tow_point", tow_point);
+    CHECK(tow_point == tripoint_bub_ms::zero());
+}
+
+TEST_CASE("validate_linked_vehicles rebuilds a tow link from the saved point", "[vehicle]") {
+    clear_all_state();
+    const auto pair = make_tow_pair(tripoint_bub_ms(60, 60, 0));
+    REQUIRE(pair.tower->tow_data.set_towing(pair.tower, pair.towed));
+    const auto saved_point = pair.tower->bub_part_location(pair.tower->get_tow_part());
+    pair.tower->tow_data.clear_towing();
+    pair.towed->tow_data.clear_towing();
+    pair.towed->tow_data.other_towing_point = saved_point;
+
+    g->validate_linked_vehicles();
+
+    CHECK(pair.tower->tow_data.get_towed() == pair.towed);
+    CHECK(pair.towed->tow_data.get_towed_by() == pair.tower);
+    CHECK(pair.towed->tow_data.other_towing_point == tripoint_bub_ms::zero());
+}
+
+TEST_CASE("clearing a tow link keeps an unrelated link", "[vehicle]") {
+    clear_all_state();
+    const auto pair = make_tow_pair(tripoint_bub_ms(60, 60, 0));
+    auto& here = get_map();
+    auto* third =
+        here.add_vehicle(vproto_id("bicycle"), tripoint_bub_ms(80, 60, 0), 0_degrees, 100, 0);
+    REQUIRE(third != nullptr);
+    REQUIRE(third->install_part(tripoint_mnt_veh::zero(), vpart_id("hd_tow_cable"), true) >= 0);
+    here.add_vehicle_to_cache(third);
+
+    REQUIRE(pair.tower->tow_data.set_towing(pair.tower, pair.towed));
+    REQUIRE(third->tow_data.set_towing(third, pair.towed));
+    REQUIRE(pair.tower->tow_data.get_towed() == pair.towed);
+    REQUIRE(pair.towed->tow_data.get_towed_by() == third);
+
+    pair.tower->tow_data.clear_towing_symmetric(pair.tower);
+
+    CHECK(pair.tower->tow_data.get_other_vehicle() == nullptr);
+    CHECK(pair.towed->tow_data.get_towed_by() == third);
+    CHECK(third->tow_data.get_towed() == pair.towed);
+}
+
+TEST_CASE("towing mass slows acceleration from either end", "[vehicle]") {
+    clear_all_state();
+    const auto pair = make_tow_pair(tripoint_bub_ms(60, 60, 0), vproto_id("car"));
+    pair.tower->engine_on = true;
+    pair.towed->engine_on = true;
+    const auto tower_alone = pair.tower->ground_acceleration(true, 0);
+    const auto towed_alone = pair.towed->ground_acceleration(true, 0);
+    REQUIRE(tower_alone > 0);
+    REQUIRE(towed_alone > 0);
+    REQUIRE(pair.tower->tow_data.set_towing(pair.tower, pair.towed));
+    CHECK(pair.tower->ground_acceleration(true, 0) < tower_alone);
+    CHECK(pair.towed->ground_acceleration(true, 0) < towed_alone);
+}
+
+namespace {
+
+auto end_mount(vehicle& veh, bool front) -> tripoint_mnt_veh {
+    auto result =
+        front ? tripoint_mnt_veh(std::numeric_limits<int>::min(), 0, 0)
+              : tripoint_mnt_veh(std::numeric_limits<int>::max(), 0, 0);
+    for (const vpart_reference& vp : veh.get_all_parts()) {
+        if (vp.part().removed) { continue; }
+        const auto mnt = vp.mount();
+        if (front ? mnt.x() > result.x() : mnt.x() < result.x()) { result = mnt; }
+    }
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("towing steers a rear-hitched vehicle toward alignment", "[vehicle]") {
+    clear_all_state();
+    build_test_map(ter_id("t_floor"));
+    auto& here = get_map();
+    g->place_player(tripoint_bub_ms(80, 60, 0));
+    set_time(calendar::turn_zero + 12_hours);
+
+    auto* van =
+        here.add_vehicle(vproto_id("security_van"), tripoint_bub_ms(40, 60, 0), 0_degrees, 100, 0);
+    auto* car =
+        here.add_vehicle(vproto_id("electric_car"), tripoint_bub_ms(62, 52, 0), 0_degrees, 100, 0);
+    REQUIRE(van != nullptr);
+    REQUIRE(car != nullptr);
+    REQUIRE(van->install_part(end_mount(*van, true), vpart_id("hd_tow_cable"), true) >= 0);
+    REQUIRE(car->install_part(end_mount(*car, false), vpart_id("hd_tow_cable"), true) >= 0);
+    here.add_vehicle_to_cache(van);
+    here.add_vehicle_to_cache(car);
+    REQUIRE(van->tow_data.set_towing(van, car));
+    REQUIRE(car->tow_data.tow_direction == TOW_BACK);
+
+    van->velocity = -100;
+    van->do_towing_move();
+
+    const auto signed_turn_degrees = [](units::angle turn) {
+        const auto degrees = units::to_degrees(turn);
+        return degrees > 180.0 ? degrees - 360.0 : degrees;
+    };
+    CHECK(car->velocity < 0);
+    CHECK(signed_turn_degrees(car->turn_dir) < 0.0);
+    CHECK(signed_turn_degrees(car->turn_dir) >= -45.0);
+}
+
+TEST_CASE("tow outcome does not depend on attach order", "[vehicle]") {
+    clear_all_state();
+    const auto pair = make_tow_pair(tripoint_bub_ms(60, 60, 0));
+
+    SECTION("tower connected first") {
+        REQUIRE(pair.tower->tow_data.set_towing(pair.tower, pair.towed));
+        pair.tower->velocity = 100;
+        pair.tower->do_towing_move();
+        CHECK(pair.towed->velocity > 0);
+    }
+    SECTION("towed connected first") {
+        REQUIRE(pair.towed->tow_data.set_towing(pair.towed, pair.tower));
+        pair.tower->velocity = 100;
+        pair.tower->do_towing_move();
+        CHECK(pair.towed->velocity > 0);
+    }
+}
+
+TEST_CASE("side-hitched tow drags the follower toward the leader", "[vehicle]") {
+    clear_all_state();
+    auto& here = get_map();
+    auto* tower =
+        here.add_vehicle(vproto_id("bicycle"), tripoint_bub_ms(60, 60, 0), 0_degrees, 100, 0);
+    auto* towed =
+        here.add_vehicle(vproto_id("electric_car"), tripoint_bub_ms(50, 60, 0), 0_degrees, 100, 0);
+    REQUIRE(tower != nullptr);
+    REQUIRE(towed != nullptr);
+    REQUIRE(tower->install_part(tripoint_mnt_veh::zero(), vpart_id("hd_tow_cable"), true) >= 0);
+    REQUIRE(towed->install_part(tripoint_mnt_veh::zero(), vpart_id("hd_tow_cable"), true) >= 0);
+    here.add_vehicle_to_cache(tower);
+    here.add_vehicle_to_cache(towed);
+    REQUIRE(tower->tow_data.set_towing(tower, towed));
+    REQUIRE(towed->tow_data.tow_direction == TOW_SIDE);
+
+    const auto towed_before = towed->abs_ms_location();
+    tower->velocity = 100;
+    tower->do_towing_move();
+
+    CHECK(towed->velocity == 0);
+    CHECK(towed->skidding);
+    CHECK(towed->abs_ms_location() != towed_before);
+}
+
+TEST_CASE("linking a tow cable releases the parking brake on both vehicles", "[vehicle]") {
+    clear_all_state();
+    const auto pair = make_tow_pair(tripoint_bub_ms(60, 60, 0));
+    const auto tower_alone = pair.tower->slowdown(100);
+    const auto towed_alone = pair.towed->slowdown(100);
+    REQUIRE(pair.tower->tow_data.set_towing(pair.tower, pair.towed));
+    CHECK(pair.tower->slowdown(100) < tower_alone);
+    CHECK(pair.towed->slowdown(100) < towed_alone);
+}
+
+TEST_CASE("towing pulls the other vehicle only when the cable is taut", "[vehicle]") {
+    clear_all_state();
+    const auto pair = make_tow_pair(tripoint_bub_ms(60, 60, 0));
+    REQUIRE(pair.tower->tow_data.set_towing(pair.tower, pair.towed));
+
+    SECTION("the tower driving away pulls the towed vehicle") {
+        pair.tower->velocity = 100;
+        pair.towed->velocity = 0;
+        pair.tower->do_towing_move();
+        CHECK(pair.towed->velocity > 0);
+    }
+    SECTION("the towed vehicle reversing away pulls the tower") {
+        pair.tower->velocity = 0;
+        pair.towed->velocity = -100;
+        pair.towed->do_towing_move();
+        CHECK(pair.tower->velocity < 0);
+    }
+    SECTION("no pull when the tower drives toward the towed vehicle") {
+        pair.tower->velocity = -100;
+        pair.towed->velocity = 0;
+        pair.tower->do_towing_move();
+        CHECK(pair.towed->velocity == 0);
+    }
+    SECTION("no pull when the towed vehicle drives toward the tower") {
+        pair.tower->velocity = 0;
+        pair.towed->velocity = 100;
+        pair.towed->do_towing_move();
+        CHECK(pair.tower->velocity == 0);
     }
 }

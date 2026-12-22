@@ -3607,13 +3607,16 @@ void game::validate_linked_vehicles()
 {
     for( auto &veh : m.get_vehicles() ) {
         vehicle *v = veh.v;
-        if( v->tow_data.other_towing_point != tripoint_bub_ms::zero() ) {
-            vehicle *other_v = veh_pointer_or_null( m.veh_at( v->tow_data.other_towing_point ) );
-            if( other_v ) {
-                // the other vehicle is towing us.
-                v->tow_data.set_towing( other_v, v );
-                v->tow_data.other_towing_point = tripoint_bub_ms::zero();
-            }
+        if( v->tow_data.other_towing_point == tripoint_bub_ms::zero() ) {
+            continue;
+        }
+        vehicle *other_v = veh_pointer_or_null( m.veh_at( v->tow_data.other_towing_point ) );
+        v->tow_data.other_towing_point = tripoint_bub_ms::zero();
+        if( other_v && other_v != v && v->get_tow_part() >= 0 &&
+            other_v->get_tow_part() >= 0 && !v->tow_data.get_other_vehicle() &&
+            !other_v->tow_data.get_other_vehicle() ) {
+            // the other vehicle is towing us.
+            v->tow_data.set_towing( other_v, v );
         }
     }
 }

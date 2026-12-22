@@ -3536,7 +3536,10 @@ void vehicle::serialize( JsonOut &json ) const
     if( is_towed() ) {
         vehicle *tower = tow_data.get_towed_by();
         if( tower ) {
-            other_tow_temp_point = tower->bub_part_location( tower->get_tow_part() );
+            const int tower_tow_part = tower->get_tow_part();
+            if( tower_tow_part >= 0 ) {
+                other_tow_temp_point = tower->bub_part_location( tower_tow_part );
+            }
         }
     }
     json.member( "other_tow_point", other_tow_temp_point );
