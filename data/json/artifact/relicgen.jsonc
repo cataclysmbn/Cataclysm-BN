@@ -1193,7 +1193,7 @@
     "max_power": 0,
     // No name prefixes / postfixes; Dont make it look odd
     "itypes": [
-      { "itype": "small_relic", "weight": 100 }
+      { "itype": "small_relic", "weight": 100 },
     ],
     "effects": [
       {
