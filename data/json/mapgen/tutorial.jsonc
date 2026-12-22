@@ -74,7 +74,7 @@
         "Ŕ": { "item": "uzi", "chance": 100 },
         "Ŗ": { "item": "uzimag", "chance": 100 },
         "Ř": { "item": "9mm", "chance": 100 },
-        "$": [{ "item": "backpack", "chance": 100 }, { "item": "grenade", "chance": 100 }],
+        "$": { "item": "backpack", "chance": 100 },
         "@": [
           { "item": "light_disposable_cell", "chance": 100 },
           { "item": "flashlight", "chance": 100 },
