@@ -440,13 +440,16 @@ void enchantment::serialize(JsonOut& jsout) const {
     jsout.start_array();
     for (enchantment_value ench_val : enchantment_value::get_all()) {
         enchantment_value_id ench_val_id = ench_val.id;
-        auto val_add = get_value_add(ench_val_id);
-        auto val_mult = get_value_multiply(ench_val_id);
-        if (val_add == 0 && val_mult == 0.0) { continue; }
+        auto val_add = values_add.contains(ench_val_id) ? values_add.at(ench_val_id) : 0;
+        auto val_mult =
+            values_multiply.contains(ench_val_id) ? values_multiply.at(ench_val_id) : 0.0;
+        auto val_max = values_max.contains(ench_val_id) ? values_max.at(ench_val_id) : 0;
+        if (val_add == 0 && val_mult == 0.0 && val_max == 0) { continue; }
         jsout.start_object();
         jsout.member("value", ench_val_id.str());
         if (val_add != 0) { jsout.member("add", val_add); }
         if (val_mult != 0) { jsout.member("multiply", val_mult); }
+        if (val_max != 0) { jsout.member("max", val_max); }
         jsout.end_object();
     }
     for (const auto& [ench_val_id, effectors] : complex_values_add) {

@@ -71,7 +71,7 @@ void relicgen::set_relicdata( item &it ) const
     while( effect_added ) {
         effect_added = false;
         for( int i = 0; i < effects.size(); i++ ) {
-            if( remaining_iterations[i] >= 0 ) {
+            if( remaining_iterations[i] > 0 ) {
                 relicgen_part part = *effects[i].effects.pick();
                 used_power += part.cost;
                 if( power < used_power ) {
