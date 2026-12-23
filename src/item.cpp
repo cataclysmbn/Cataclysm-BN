@@ -1155,8 +1155,11 @@ bool item::stacks_with( const item &rhs, bool check_components, bool skip_type_c
     if( !skip_type_check && type != rhs.type ) {
         return false;
     }
-    if( is_relic( true ) && rhs.is_relic( true ) && !( *relic_data == *rhs.relic_data ) ) {
-        return false;
+    if( is_relic( true ) ) {
+        if( !rhs.is_relic( true ) ) {
+            return false;
+        }
+        return *relic_data == *rhs.relic_data;
     }
     if( is_money() && charges != 0 && rhs.charges != 0 ) {
         // Dealing with nonempty cash cards
