@@ -109,7 +109,7 @@ class relic
 
         int charges_per_activation = 1;
         // activating an artifact overrides all spell casting costs
-        int moves = 0;
+        int moves = 100;
     public:
         bool operator==( const relic &rhs ) const;
 
