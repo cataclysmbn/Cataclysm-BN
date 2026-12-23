@@ -69,7 +69,8 @@
         "           5-.............................................-5            "
       ],
       "palettes": [ "roof_palette" ],
-      "terrain": { "W": "t_brick_wall", "_": "t_thconc_floor", "l": "t_thconc_floor_olight", "+": "t_door_metal_locked" }
+      "terrain": { "W": "t_brick_wall", "_": "t_thconc_floor", "l": "t_thconc_floor", "+": "t_door_metal_locked" },
+      "furniture": { "l": "f_olight_nogrid" }
     }
   },
   {
