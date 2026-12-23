@@ -4805,9 +4805,9 @@ auto vehicle::static_drag(bool actual) const -> int {
     // Locked wheels on asphalt slow a vehicle by about 0.7 g (687 cm/s each second).
     constexpr auto brake_hold_drag = -687;
     return extra_drag
-           + (actual && !engine_on && !tow_data.get_other_vehicle() && brake_hold
-                  ? brake_hold_drag
-                  : 0);
+         + (actual && !engine_on && !tow_data.get_other_vehicle() && brake_hold
+                ? brake_hold_drag
+                : 0);
 }
 
 auto vehicle::strain() const -> float {
@@ -6469,16 +6469,18 @@ void vehicle::tow_move(vehicle& towed_veh) {
     const auto towards_follower = (towed_tow_point - tower_tow_point).xy().raw();
     const auto facing = move.dir();
     const int motion_sign = velocity < 0 ? -1 : 1;
-    const auto motion = point(
-        static_cast<int>(std::lround(units::cos(facing))) * motion_sign,
-        static_cast<int>(std::lround(units::sin(facing))) * motion_sign);
+    const auto motion =
+        point(static_cast<int>(std::lround(units::cos(facing))) * motion_sign,
+              static_cast<int>(std::lround(units::sin(facing))) * motion_sign);
     if (motion.x * towards_follower.x + motion.y * towards_follower.y >= 0) { return; }
     // same as above, but where the pulling vehicle is pulling from
     units::angle towing_veh_angle = towed_veh.get_angle_from_targ(tower_tow_point);
     const bool reverse = towed_veh.tow_data.tow_direction == TOW_BACK;
     if (reverse) {
-        towing_veh_angle = towing_veh_angle > 0_degrees ? towing_veh_angle - 180_degrees
-                                                        : towing_veh_angle + 180_degrees;
+        towing_veh_angle =
+            towing_veh_angle > 0_degrees
+                ? towing_veh_angle - 180_degrees
+                : towing_veh_angle + 180_degrees;
     }
     auto vehpos = abs_ms_location();
     int turn_x = get_turn_from_angle(towing_veh_angle, vehpos, tower_tow_point, false);
@@ -6486,8 +6488,9 @@ void vehicle::tow_move(vehicle& towed_veh) {
     const int tow_speed = std::abs(velocity);
     const auto towards_leader = (tower_tow_point - towed_tow_point).xy().raw();
     const auto follower_facing = towed_veh.face.dir();
-    const auto facing_vec = point(static_cast<int>(std::lround(units::cos(follower_facing))),
-                                  static_cast<int>(std::lround(units::sin(follower_facing))));
+    const auto facing_vec =
+        point(static_cast<int>(std::lround(units::cos(follower_facing))),
+              static_cast<int>(std::lround(units::sin(follower_facing))));
     const int pull_sign =
         facing_vec.x * towards_leader.x + facing_vec.y * towards_leader.y >= 0 ? 1 : -1;
     towed_veh.velocity =
@@ -6613,9 +6616,7 @@ auto towing_data::set_towing(vehicle* tower_veh, vehicle* towed_veh) -> bool {
     return true;
 }
 
-auto towing_data::get_other_vehicle() const -> vehicle* {
-    return towing ? towing : towed_by;
-}
+auto towing_data::get_other_vehicle() const -> vehicle* { return towing ? towing : towed_by; }
 
 void towing_data::clear_towing_symmetric(vehicle* self) {
     if (towing && towing->tow_data.towed_by == self) { towing->tow_data.towed_by = nullptr; }
@@ -6642,7 +6643,7 @@ void vehicle::invalidate_towing(bool first_vehicle) {
             break;
         }
     }
-    tow_data.clear_towing_symmetric( this );
+    tow_data.clear_towing_symmetric(this);
 }
 
 // to be called on the towed vehicle
@@ -6718,7 +6719,7 @@ void vehicle::shed_loose_parts() {
                 other_veh->remove_part(
                     other_veh->part_with_feature(other_tow_part, "TOW_CABLE", true));
             }
-            tow_data.clear_towing_symmetric( this );
+            tow_data.clear_towing_symmetric(this);
         }
         auto part = &parts[elem];
         if (!magic) {

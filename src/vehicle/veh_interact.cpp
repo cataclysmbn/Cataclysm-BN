@@ -3226,7 +3226,7 @@ void veh_interact::complete_vehicle(Character& who) {
                     other_veh->remove_part(
                         other_veh->part_with_feature(other_tow_part, "TOW_CABLE", true));
                 }
-                veh->tow_data.clear_towing_symmetric( veh );
+                veh->tow_data.clear_towing_symmetric(veh);
             }
             bool broken = veh->part(vehicle_part).is_broken();
 

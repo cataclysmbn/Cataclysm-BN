@@ -1546,8 +1546,10 @@ auto map::move_vehicle(vehicle& veh, const tripoint_rel_ms& dp, const tileray& f
         veh.tow_data.tow_processed_at = calendar::turn;
         other_veh->tow_data.tow_processed_at = calendar::turn;
         veh.do_towing_move();
-        vehicle* towed = veh.tow_data.get_towed() ? veh.tow_data.get_towed()
-                          : (veh.tow_data.get_towed_by() ? &veh : nullptr);
+        vehicle* towed =
+            veh.tow_data.get_towed()
+                ? veh.tow_data.get_towed()
+                : (veh.tow_data.get_towed_by() ? &veh : nullptr);
         if (towed) {
             vehicle* tower = towed->tow_data.get_towed_by();
             if (tower && tower->tow_data.get_towed() == towed && towed->tow_cable_too_far()) {
