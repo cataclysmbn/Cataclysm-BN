@@ -425,8 +425,8 @@
         ".......,,,..,,,....$.....oO       fff       x#.$",
         ".......,,,..,,,....$..u..o5 666|  hhh   E||||#.$",
         ".......,,,..,,,....$.....##|||||        y|S8t#.$",
-        ".......,,,..,,,....$&....^#d  E|RRR|     +___o.$",
-        ".......,,,..,,,....$``````o@@  ||||| VV y|_BB#.$",
+        ".......,,,..,,,....$&....^#d  E|RRR|     +¨¨¨o.$",
+        ".......,,,..,,,....$``````o@@  ||||| VV y|¨BB#.$",
         ".......,,,..,,,,...$`~~~~`o@@      + ||+|||||#.$",
         ".......,,,,..,,,...$`~~~~`#d    RRR| |ü    @@#.$",
         "........,,,..,,,...$`~~~~`####oo####*#d  h  d#.$",
@@ -436,13 +436,12 @@
         "........,,,..,,,...$``````.....................$",
         "........,,,..,,,...$$$$$$$$$$$$$$$$$$$$$$$$$$$$$"
       ],
-      "palettes": [ "standard_domestic_palette", "standard_domestic_landscaping_palette", "standard_domestic_lino_bathroom" ],
+      "palettes": [ "standard_domestic_palette", "standard_domestic_landscaping_palette", "parameterized_linoleum_color_bathroom" ],
       "terrain": {
         "$": "t_region_shrub_decorative",
         "]": "t_region_groundcover",
         "&": "t_water_pump",
         "~": "t_water_pool_outdoors",
-        "_": { "param": "linoleum_color_bathroom", "fallback": "t_linoleum_gray" },
         ",": "t_region_soil",
         "Ŧ": "t_splitrail_fence"
       },
