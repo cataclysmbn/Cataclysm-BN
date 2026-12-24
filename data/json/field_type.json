@@ -792,7 +792,8 @@
         "color": "magenta",
         "sym": "9",
         "dangerous": true,
-        "light_emitted": 0.01,
+        "light_emitted": 10,
+        "light_color": "#8ad0ff",
         "effects": [
           {
             "effect_id": "onfire",
@@ -806,7 +807,8 @@
       {
         "name": "glowing plasma",
         "color": "pink",
-        "light_emitted": 4,
+        "light_emitted": 30,
+        "light_color": "#5fb0ff",
         "effects": [
           {
             "effect_id": "onfire",
@@ -820,7 +822,8 @@
       {
         "name": "glaring plasma",
         "color": "white",
-        "light_emitted": 20,
+        "light_emitted": 80,
+        "light_color": "#458aff",
         "effects": [
           {
             "effect_id": "onfire",
@@ -845,9 +848,9 @@
     "type": "field_type",
     "legacy_enum_id": 25,
     "intensity_levels": [
-      { "name": "faint glimmer", "color": "blue", "sym": "9" },
-      { "name": "beam of light", "color": "light_blue" },
-      { "name": "intense beam of light", "color": "white" }
+      { "name": "faint glimmer", "color": "blue", "sym": "9", "light_emitted": 5, "light_color": "#5050ff" },
+      { "name": "beam of light", "color": "light_blue", "light_emitted": 10 },
+      { "name": "intense beam of light", "color": "white", "light_emitted": 15 }
     ],
     "description_affix": "illuminated_by",
     "priority": 4,

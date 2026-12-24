@@ -9,7 +9,6 @@
     "type": "enchantment",
     "id": "ENCH_SHADOW_CLOUD",
     "conditions": [ "ACTIVE" ],
-    "ench_effects": [ { "effect": "invisibility", "intensity": 1 } ],
     "emitter": "emit_shadow_field"
   },
   {

@@ -212,13 +212,7 @@
     "qualities": [ { "id": "SCREW", "level": 1 } ],
     "components": [
       [ [ "adhesive", 1, "LIST" ] ],
-      [
-        [ "canister_empty", 1 ],
-        [ "scrap", 3 ],
-        [ "steel_chunk", 1 ],
-        [ "clay_canister", 1 ],
-        [ "can_food_unsealed", 1 ]
-      ],
+      [ [ "steel_tiny", 1, "LIST" ], [ "material_aluminium_ingot", 1 ], [ "can_medium_unsealed", 1 ] ],
       [
         [ "bearing", 50 ],
         [ "scrap", 10 ],
@@ -233,9 +227,9 @@
         [ "shrapnel", 40 ]
       ],
       [
-        [ "military_explosive", 75, "LIST" ],
-        [ "stable_explosive", 75, "LIST" ],
-        [ "volatile_explosive", 75, "LIST" ]
+        [ "military_explosive", 30, "LIST" ],
+        [ "stable_explosive", 30, "LIST" ],
+        [ "volatile_explosive", 30, "LIST" ]
       ],
       [ [ "impact_fuze", 1 ], [ "delay_fuze", 1 ], [ "fuse", 1 ] ]
     ]

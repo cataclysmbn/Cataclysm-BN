@@ -2,57 +2,37 @@
   {
     "type": "palette",
     "id": "roof_palette",
+    "//": "Symbols that cannot be used here: _ + | O Q α β γ δ l W",
     "terrain": {
       ">": "t_stairs_down",
       "v": "t_ladder_down",
       ".": "t_flat_roof",
       " ": "t_open_air",
       "o": "t_glass_roof",
-      "_": "t_floor",
-      "2": "t_gutter",
       "-": "t_gutter",
-      "3": "t_gutter",
       "4": "t_gutter_downspout",
-      "|": "t_gutter",
       "5": "t_gutter_drop",
       "#": "t_grate",
-      "&": "t_null",
-      ":": "t_null",
-      "X": "t_null",
-      "=": "t_null",
-      "A": "t_null",
-      "b": "t_null",
-      "c": "t_null",
-      "t": "t_null",
-      "r": "t_null",
-      "L": "t_null",
-      "C": "t_null",
-      "Y": "t_null",
-      "y": "t_null"
+      "K": "t_radio_tower"
     },
     "furniture": {
       "&": "f_roof_turbine_vent",
+      "M": "f_solar_unit",
       "N": "f_TV_antenna",
       ":": "f_cellphone_booster",
+      "D": "f_satellite",
       "X": "f_small_satelitte_dish",
       "~": "f_chimney",
       "=": "f_vent_pipe",
       "A": "f_air_conditioner",
-      "b": "f_bench",
-      "c": "f_counter",
-      "t": "f_table",
-      "r": "f_rack",
-      "L": "f_locker",
-      "C": [ "f_crate_c", "f_cardboard_box" ],
-      "Y": "f_stool",
-      "s": "f_sofa",
-      "S": "f_sink",
-      "e": "f_oven",
-      "F": "f_fridge",
       "Я": "f_standing_tank",
-      "y": [ "f_indoor_plant_y", "f_indoor_plant" ]
+      "¥": "f_standing_tank_plumbed"
     },
+    "liquids": { "¥": { "liquid": "water_clean", "amount": [ 0, 100 ] } },
     "nested": {
+      "U": { "chunks": [ "roof_2x2_infrastructure" ] },
+      "R": { "chunks": [ "roof_2x2_infrastructure_1" ] },
+      "Z": { "chunks": [ "roof_2x2_infrastructure_2" ] },
       "7": {
         "chunks": [
           [ "null", 20 ],
@@ -71,7 +51,6 @@
           [ "roof_6x6_survivor", 20 ]
         ]
       }
-    },
-    "toilets": { "T": {  } }
+    }
   }
 ]

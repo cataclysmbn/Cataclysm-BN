@@ -21,10 +21,9 @@
     "min_range": 8,
     "max_range": 23,
     "range_increment": 1.5,
-    "//": "duration is in moves, aka 100ths of a second",
-    "min_duration": 120000,
-    "max_duration": 360000,
-    "duration_increment": 8000
+    "min_duration": "20 minutes",
+    "max_duration": "1 hour",
+    "duration_increment": "1 minute 20 seconds"
   },
   {
     "id": "holy_blade",
@@ -42,9 +41,9 @@
     "effect_str": "animist_broadsword",
     "base_casting_time": 350,
     "base_energy_cost": 375,
-    "min_duration": 480000,
-    "max_duration": 660000,
-    "duration_increment": 12000,
+    "min_duration": "1 hour 20 minutes",
+    "max_duration": "1 hour 50 minutes",
+    "duration_increment": "2 minutes",
     "difficulty": 5,
     "max_level": 15,
     "spell_class": "ANIMIST",
@@ -70,9 +69,9 @@
     "max_level": 15,
     "base_casting_time": 350,
     "base_energy_cost": 375,
-    "min_duration": 480000,
-    "max_duration": 660000,
-    "duration_increment": 12000
+    "min_duration": "1 hour 20 minutes",
+    "max_duration": "1 hour 50 minutes",
+    "duration_increment": "2 minutes"
   },
   {
     "id": "smite",
@@ -163,9 +162,9 @@
     "max_aoe": 2,
     "scale_int": true,
     "flags": [ "SOMATIC", "NO_HANDS", "CONCENTRATE", "NO_EXPLOSION_VFX" ],
-    "min_duration": 240000,
-    "max_duration": 420000,
-    "duration_increment": 9000
+    "min_duration": "40 minutes",
+    "max_duration": "1 hour 10 minutes",
+    "duration_increment": "1 minute 30 seconds"
   },
   {
     "id": "summon_skeleton",
@@ -191,9 +190,9 @@
     "max_aoe": 2,
     "scale_int": true,
     "flags": [ "SOMATIC", "NO_HANDS", "CONCENTRATE", "NO_EXPLOSION_VFX" ],
-    "min_duration": 240000,
-    "max_duration": 420000,
-    "duration_increment": 9000
+    "min_duration": "40 minutes",
+    "max_duration": "1 hour 10 minutes",
+    "duration_increment": "1 minute 30 seconds"
   },
   {
     "id": "summon_decayed_pouncer",
@@ -219,9 +218,9 @@
     "max_aoe": 2,
     "scale_int": true,
     "flags": [ "SOMATIC", "NO_HANDS", "CONCENTRATE", "NO_EXPLOSION_VFX" ],
-    "min_duration": 240000,
-    "max_duration": 420000,
-    "duration_increment": 9000
+    "min_duration": "40 minutes",
+    "max_duration": "1 hour 10 minutes",
+    "duration_increment": "1 minute 30 seconds"
   },
   {
     "id": "necrotic_gaze",
@@ -258,9 +257,9 @@
     "effect_str": "rune_animist",
     "base_casting_time": 5000,
     "base_energy_cost": 5,
-    "min_duration": 1,
-    "max_duration": 2,
-    "duration_increment": 1,
+    "min_duration": "1 move",
+    "max_duration": "2 moves",
+    "duration_increment": "1 move",
     "difficulty": 0,
     "max_level": 0,
     "spell_class": "ANIMIST",
@@ -292,9 +291,9 @@
     "min_range": 6,
     "max_range": 14,
     "range_increment": 0.3,
-    "min_duration": 50000,
-    "max_duration": 129550,
-    "duration_increment": 4000
+    "min_duration": "8 minutes 20 seconds",
+    "max_duration": "21 minutes 35 seconds 50 moves",
+    "duration_increment": "40 seconds"
   },
   {
     "id": "summon_decaying_boneclub",
@@ -310,9 +309,9 @@
     "max_level": 15,
     "min_damage": 1,
     "max_damage": 1,
-    "min_duration": 52500,
-    "max_duration": 142500,
-    "duration_increment": 6000,
+    "min_duration": "525 seconds",
+    "max_duration": "1425 seconds",
+    "duration_increment": "1 minute",
     "spell_class": "ANIMIST",
     "base_casting_time": 400,
     "base_energy_cost": 6,

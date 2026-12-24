@@ -52,6 +52,7 @@ class player;
 #include "recipe.h"
 #include "craft/recipe_dictionary.h"
 #include "relic.h"
+#include "relicgen.h"
 #include "requirements.h"
 #include "skill.h"
 #include "utils/string_formatter.h"
@@ -1161,6 +1162,7 @@ void Item_factory::init()
     add_iuse( "RADIO_MOD", &iuse::radio_mod );
     add_iuse( "RADIO_OFF", &iuse::radio_off );
     add_iuse( "RADIO_ON", &iuse::radio_on );
+    add_iuse( "RELIC", &iuse::relic );
     add_iuse( "REMOTEVEH", &iuse::remoteveh );
     add_iuse( "REMOVE_ALL_MODS", &iuse::remove_all_mods );
     add_iuse( "REPORT_GRID_CHARGE", &iuse::report_grid_charge );
@@ -2878,17 +2880,42 @@ void Item_factory::load_basic_info( const JsonObject &jo, itype &def, const std:
     }
 
     if( jo.has_member( "attacks" ) ) {
-        def.attacks.clear();
-        // TODO: Implement "proportional" and "relative"
+        // DEFAULT is what is defined automatically from `bash` and such
+        // It needs to go
+        def.attacks.erase( "DEFAULT" );
         JsonArray jarr = jo.get_array( "attacks" );
         for( JsonObject jo : jarr ) {
             std::string id = jo.get_string( "id" );
             attack_statblock att = def.attacks[id];
-            att.to_hit = jo.get_int( "to_hit", att.to_hit );
-            JsonObject damage = jo.get_object( "damage" );
-            att.damage = load_damage_instance_inherit( damage, att.damage );
-            optional( jo, def.was_loaded, "min_range", att.min_range, 0 );
-            optional( jo, def.was_loaded, "max_range", att.max_range, INT_MAX );
+            bool loaded = !att.damage.empty();
+            optional( jo, loaded, "to_hit", att.to_hit, att.to_hit );
+            if( att.damage.empty() || jo.has_object( "damage" ) ) {
+                JsonObject damage = jo.get_object( "damage" );
+                att.damage = load_damage_instance( damage );
+            }
+            if( jo.has_object( "relative" ) ) {
+                JsonObject rel = jo.get_object( "relative" );
+                rel.allow_omitted_members();
+                if( rel.has_object( "damage" ) ) {
+                    att.damage.add( load_damage_instance( rel.get_object( "damage" ) ) );
+                }
+            }
+            if( jo.has_object( "proportional" ) ) {
+                JsonObject rel = jo.get_object( "proportional" );
+                rel.allow_omitted_members();
+                if( rel.has_object( "damage" ) ) {
+                    JsonObject jo2 = rel.get_object( "damage" );
+                    JsonArray vals = jo2.get_array( "values" );
+                    for( JsonObject val : vals ) {
+                        damage_type dt = dt_by_name( val.get_string( "damage_type" ) );
+                        // TODO: make this cleaner and support armor penetration and such
+                        att.damage.add_damage( dt, floor( att.damage.type_damage( dt ) * ( val.get_float( "amount" ) -
+                                                          1 ) ) );
+                    }
+                }
+            }
+            optional( jo, loaded, "min_range", att.min_range, 0 );
+            optional( jo, loaded, "max_range", att.max_range, INT_MAX );
             def.attacks[id] = att;
         }
     }
@@ -3523,6 +3550,23 @@ auto load_item_vars( std::vector<ItemFn> &xs, const JsonObject &obj ) -> bool
     return result;
 }
 
+bool load_relicgen( std::vector<ItemFn> &xs, const JsonObject &obj )
+{
+    const bool result = obj.has_object( "relic" );
+    if( result ) {
+        const JsonObject &jo = obj.get_object( "relic" );
+        relicgen_id relicgen = relicgen_id( jo.get_string( "relicgen" ) );
+        bool name_result = jo.get_bool( "randomize_name", false );
+        xs.emplace_back( [relicgen, name_result]( detached_ptr<item> &&it ) {
+            if( name_result ) {
+                relicgen->name_relic( *it );
+            }
+            relicgen->set_relicdata( *it );
+            return std::move( it );
+        } );
+    }
+    return result;
+}
 } // namespace
 
 void Item_factory::add_entry( Item_group &ig, const JsonObject &obj )
@@ -3570,6 +3614,7 @@ void Item_factory::add_entry( Item_group &ig, const JsonObject &obj )
     use_modifier |= load_sub_ref( modifier.contents, obj, "contents", ig );
     use_modifier |= load_active( modifier.postprocess_fns, obj );
     use_modifier |= load_item_vars( modifier.postprocess_fns, obj );
+    use_modifier |= load_relicgen( modifier.postprocess_fns, obj );
 
     std::vector<std::string> custom_flags;
     use_modifier |= load_string( custom_flags, obj, "custom-flags" );

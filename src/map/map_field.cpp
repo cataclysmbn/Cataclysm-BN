@@ -1651,9 +1651,16 @@ auto process_fields_in_submap(
                             }
                         });
                     }
-                    // Outdoor age speedup (simplified — skip wind/shelter check).
+                    // Gas disperses faster outdoors (simplified - no wind).
+                    // map::is_outside() is only reliable inside the bubble.
+                    // Elsewhere always use the fast rate: nobody is there to notice,
+                    // and emitters soon refill the room on return.
                     const auto outdoor_speedup = cur_fd_type.outdoor_age_speedup;
-                    if (outdoor_speedup > 0_turns) { cur.mod_field_age(outdoor_speedup); }
+                    if (outdoor_speedup > 0_turns
+                        && (!in_bubble
+                            || map.is_outside(abs_to_bub(project_combine(pos, local))))) {
+                        cur.mod_field_age(outdoor_speedup);
+                    }
                 }
             }
 

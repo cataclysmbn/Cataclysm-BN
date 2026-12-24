@@ -25,7 +25,7 @@
 const data_vars::data_set submap::EMPTY_VARS{};
 
 auto submap::static_emitter_tiles() const -> const std::vector<point_sm_ms>& {
-    if (!emitter_cache.has_value()) {
+    if (!light_emitter_cache.has_value()) {
         ZoneScopedN("submap_rebuild_static_emitter_cache");
         auto emitters = std::vector<point_sm_ms>{};
         for (const auto sm_ms : submap_tiles()) {
@@ -36,9 +36,22 @@ auto submap::static_emitter_tiles() const -> const std::vector<point_sm_ms>& {
                 emitters.push_back(sm_ms);
             }
         }
-        emitter_cache = std::move(emitters);
+        light_emitter_cache = std::move(emitters);
     }
-    return *emitter_cache;
+    return *light_emitter_cache;
+}
+
+auto submap::field_emitter_tiles() const -> const std::vector<point_sm_ms>& {
+    if (!field_emitter_cache.has_value()) {
+        ZoneScopedN("submap_rebuild_field_emitter_cache");
+        auto emitters = std::vector<point_sm_ms>{};
+        std::ranges::
+            copy_if(submap_tiles(), std::back_inserter(emitters), [this](const point_sm_ms& p) {
+                return get_furn(p)->has_flag("EMITTER");
+            });
+        field_emitter_cache = std::move(emitters);
+    }
+    return *field_emitter_cache;
 }
 
 template <int sx, int sy>
@@ -71,7 +84,8 @@ void submap::swap(submap& first, submap& second) {
     std::swap(first.field_count, second.field_count);
     std::swap(first.trap_cache, second.trap_cache);
     std::swap(first.field_cache, second.field_cache);
-    std::swap(first.emitter_cache, second.emitter_cache);
+    std::swap(first.light_emitter_cache, second.light_emitter_cache);
+    std::swap(first.field_emitter_cache, second.field_emitter_cache);
     std::swap(first.last_touched, second.last_touched);
     std::swap(first.last_actualized, second.last_actualized);
     std::swap(first.spawns, second.spawns);
@@ -395,7 +409,8 @@ void submap::rotate(int turns) {
     // Rebuild position caches from scratch now that all arrays are in their final state.
     rebuild_trap_cache();
     field_cache.clear();
-    emitter_cache = std::nullopt;
+    light_emitter_cache = std::nullopt;
+    field_emitter_cache = std::nullopt;
     std::ranges::for_each(
         std::views::iota(0, SEEX * SEEY) | std::views::transform([](int i) -> point_sm_ms {
             return {i % SEEX, i / SEEX};

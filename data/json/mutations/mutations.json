@@ -7147,7 +7147,8 @@
     "starting_trait": true,
     "random_starting_trait": false,
     "valid": false,
-    "purifiable": false
+    "purifiable": false,
+    "cancels": [ "WAYFARER_SELF" ]
   },
   {
     "type": "mutation",
@@ -7158,7 +7159,8 @@
     "starting_trait": true,
     "random_starting_trait": false,
     "valid": false,
-    "purifiable": false
+    "purifiable": false,
+    "cancels": [ "WAYFARER" ]
   },
   {
     "type": "mutation",

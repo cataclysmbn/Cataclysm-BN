@@ -6,6 +6,7 @@
 #include "catch/catch.hpp"
 #include "character_functions.h"
 #include "craft/recipe_dictionary.h"
+#include "examine_item_menu.h"
 #include "flag.h"
 #include "game.h"
 #include "game/bodypart.h"
@@ -502,4 +503,17 @@ TEST_CASE("Losing book during reading", "[reading][book]") {
         REQUIRE(!veh->add_item(part, std::move(det)));
         destroyed_book_test_helper(u, &western);
     }
+}
+
+TEST_CASE("maps are rated readable by the examine menu", "[reading][map]") {
+    clear_all_state();
+    avatar dummy;
+
+    detached_ptr<item> roadmap = item::spawn("roadmap");
+    CHECK(examine_item_menu::rate_action_read(dummy, *roadmap)
+          == examine_item_menu::hint_rating::good);
+
+    detached_ptr<item> rock = item::spawn("rock");
+    CHECK(
+        examine_item_menu::rate_action_read(dummy, *rock) == examine_item_menu::hint_rating::cant);
 }

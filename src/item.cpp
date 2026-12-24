@@ -1155,8 +1155,11 @@ bool item::stacks_with( const item &rhs, bool check_components, bool skip_type_c
     if( !skip_type_check && type != rhs.type ) {
         return false;
     }
-    if( is_relic( true ) && rhs.is_relic( true ) && !( *relic_data == *rhs.relic_data ) ) {
-        return false;
+    if( is_relic( true ) ) {
+        if( !rhs.is_relic( true ) ) {
+            return false;
+        }
+        return *relic_data == *rhs.relic_data;
     }
     if( is_money() && charges != 0 && rhs.charges != 0 ) {
         // Dealing with nonempty cash cards
@@ -9066,10 +9069,11 @@ void item::gun_cycle_mode()
 
 bool item::has_use() const
 {
-    return type->has_use() || !get_flag_injected_use_methods().empty();
+    // Fast path
+    return type->has_use() || !get_injected_use_methods().empty();
 }
 
-auto item::get_flag_injected_use_methods() const -> std::map<std::string, use_function>
+auto item::get_injected_use_methods() const -> std::map<std::string, use_function>
 {
     auto result = std::map<std::string, use_function> {};
     auto candidate_flags = item_tags;
@@ -9095,6 +9099,10 @@ auto item::get_flag_injected_use_methods() const -> std::map<std::string, use_fu
             continue;
         }
         result[f->use_method()] = item_controller->usage_from_string( f->use_method() );
+    }
+    if( ( relic_data && !relic_data->get_spells().empty() ) ||
+        ( type->relic_data && !type->relic_data->get_spells().empty() ) ) {
+        result["RELIC"] = item_controller->usage_from_string( "RELIC" );
     }
     return result;
 }

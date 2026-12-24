@@ -1,15 +1,19 @@
 #pragma once
 
 #include <map>
+#include <utility>
 #include <vector>
+#include "character_id.h"
 #include "game/bodypart.h"
 #include "calendar.h"
 #include "debug.h"
 #include "json.h"
 #include "reader_detail.h"
+#include "options.h"
 #include "translations.h"
 #include "units.h"
 #include "units/speed.h"
+#include "weighted_list.h"
 
 /*
  * Template vodoo:
@@ -340,7 +344,8 @@ class unit_reader : public generic_typed_reader<unit_reader<T, permits_legacy>>
             if constexpr( permits_legacy ) {
                 if( legacy_scale != T{} && jin.test_int() ) {
                     T ret = jin.get_int() * legacy_scale;
-                    jin.warn( "Legacy unit values used, support will be removed eventually.", 0, true );
+                    jin.warn( "Legacy unit values used, support will be removed eventually.", 0,
+                              !get_option<bool>( "STRICT_UNIT_CHECKS" ) );
                     return ret;
                 }
             }
@@ -487,4 +492,46 @@ class bodypart_reader : public generic_typed_reader<bodypart_reader>
         }
 };
 
+/**
+ * Loads weightedpairs from json
+ */
+template<typename T, typename ReaderType>
+class weighted_int_list_reader : public
+    generic_typed_reader<weighted_int_list_reader<T, ReaderType>>
+{
+    private:
+        const std::string value_id;
+        const std::string weight_id;
+        ReaderType reader;
+    public:
+        weighted_int_list_reader( ReaderType reader,
+                                  const std::string value_id = "val", const std::string weight_id = "weight" )
+            : value_id( value_id ), weight_id( weight_id ), reader( reader ) {}
+        std::pair<T, int> get_next( JsonIn &jin ) const {
+            if( jin.test_object() ) {
+                JsonObject jo = jin.get_object();
+                T res;
+                if( !reader( jo, value_id, res, false ) ) {
+                    jo.throw_error( "Could not read mandatory value %s in weighted list.", value_id );
+                }
+                return std::make_pair( res, jo.get_int( "weight", 1 ) );
+                // TODO: Make this array compatible
+                // } else if( jin.test_array() ) {
+                //     JsonArray jarr = jin.get_array();
+                //     T res;
+                //     jarr.read_next( res );
+                //     return std::make_pair( res, jarr.next_int() );
+            } else {
+                jin.error( "Weighted list must be either an object." );
+            }
+        }
+        void erase_next( JsonIn &jin, weighted_int_list<T> &container ) const {
+            T res;
+            if( jin.read( res ) ) {
+                reader_detail::handler<weighted_int_list<T>>().erase( container, res );
+            } else {
+                jin.error( "Could not read value to erase. Use only the value, not the weight when erasing here." );
+            }
+        }
+};
 

@@ -293,17 +293,71 @@
     "proportional": { "weight": 0.6, "price": 2, "price_postapoc": 2 }
   },
   {
+    "id": "react_spiked_shield",
+    "type": "SPELL",
+    "name": { "str": "Spiked Shield Effect" },
+    "description": "On-hit effect for spiked shield.",
+    "effect": "target_attack",
+    "valid_targets": [ "hostile" ],
+    "flags": [ "NO_EXPLOSION_VFX", "SILENT", "RANDOM_DAMAGE" ],
+    "damage_type": "stab",
+    "min_damage": 4,
+    "max_damage": 12,
+    "min_range": 2,
+    "max_range": 2
+  },
+  {
     "id": "shield_spiked",
     "copy-from": "shield_banded",
     "looks_like": "shield_banded",
     "type": "ARMOR",
     "name": { "str": "spiked shield" },
-    "description": "A metal reinforced shield with spikes jutting out of it.  Can be used as a melee weapon if need be.",
+    "description": "A metal reinforced shield with spikes jutting out of it.  Can be used as a melee weapon if need be, or to give attackers a nasty surprise.",
     "weight": "3500 g",
     "price": "100 USD",
     "price_postapoc": "12 USD",
     "cutting": 8,
+    "relic_data": {
+      "passive_effects": [
+        {
+          "conditions": [ "WORN" ],
+          "hit_me_effect": [
+            {
+              "id": "react_spiked_shield",
+              "once_in": 5,
+              "message": "%2$s catches themselves on the spikes!",
+              "npc_message": "%2$s catches themselves on %1$s's spikes!"
+            }
+          ]
+        },
+        {
+          "conditions": [ "WIELD" ],
+          "hit_me_effect": [
+            {
+              "id": "react_spiked_shield",
+              "once_in": 5,
+              "message": "%2$s catches themselves on the spikes!",
+              "npc_message": "%2$s catches themselves on %1$s's spikes!"
+            }
+          ]
+        }
+      ]
+    },
     "extend": { "flags": [ "STAB" ] }
+  },
+  {
+    "id": "react_spiked_shield_large",
+    "type": "SPELL",
+    "name": { "str": "Large Spiked Shield Effect" },
+    "description": "On-hit effect for large spiked shield.",
+    "effect": "target_attack",
+    "valid_targets": [ "hostile" ],
+    "flags": [ "NO_EXPLOSION_VFX", "SILENT", "RANDOM_DAMAGE" ],
+    "damage_type": "stab",
+    "min_damage": 5,
+    "max_damage": 15,
+    "min_range": 2,
+    "max_range": 2
   },
   {
     "id": "shield_spiked_large",
@@ -311,7 +365,7 @@
     "looks_like": "shield_banded_large",
     "type": "ARMOR",
     "name": { "str": "large spiked shield" },
-    "description": "A large metal reinforced shield with spikes jutting out of it.  Can be used as a melee weapon if need be.",
+    "description": "A large metal reinforced shield with spikes jutting out of it.  Can be used as a melee weapon if need be, or to give attackers a nasty surprise.",
     "volume": "5 L",
     "weight": "5500 g",
     "price": "120 USD",
@@ -320,6 +374,32 @@
     "bashing": 10,
     "cutting": 10,
     "encumbrance": 30,
+    "relic_data": {
+      "passive_effects": [
+        {
+          "conditions": [ "WORN" ],
+          "hit_me_effect": [
+            {
+              "id": "react_spiked_shield_large",
+              "once_in": 3,
+              "message": "%2$s catches themselves on the spikes!",
+              "npc_message": "%2$s catches themselves on %1$s's spikes!"
+            }
+          ]
+        },
+        {
+          "conditions": [ "WIELD" ],
+          "hit_me_effect": [
+            {
+              "id": "react_spiked_shield_large",
+              "once_in": 3,
+              "message": "%2$s catches themselves on the spikes!",
+              "npc_message": "%2$s catches themselves on %1$s's spikes!"
+            }
+          ]
+        }
+      ]
+    },
     "techniques": [ "WBLOCK_3" ]
   },
   {

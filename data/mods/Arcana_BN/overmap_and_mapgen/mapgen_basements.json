@@ -697,7 +697,7 @@
       "terrain": { "p": "t_carpet_red", "G": "t_door_bar_locked" },
       "mapping": {
         ".": { "items": { "item": "subway", "chance": 5 } },
-        "a": { "furniture": "f_slab", "item": { "item": "etched_skull" } },
+        "a": { "furniture": "f_slab", "artifact": { "relic_type": "etched_skull" } },
         "c": {
           "items": [ { "item": "dresser", "chance": 15 }, { "item": "creepy", "chance": 5 } ],
           "b": { "furniture": "f_brazier", "items": { "item": "cult_sacrifice", "chance": 100 } }

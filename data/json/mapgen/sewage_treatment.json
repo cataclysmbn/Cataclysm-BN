@@ -286,7 +286,7 @@
         "                         -...................-  ",
         "                         -...................-  ",
         "                         -.................HHH  ",
-        "                         -.................B>H  ",
+        "                         -.................BvH  ",
         "                         -.................HHH  ",
         "                         -...................-  ",
         "                         -...................-  ",
@@ -326,8 +326,17 @@
         "                                                ",
         "                                                "
       ],
-      "palettes": [ "roof_palette" ],
-      "terrain": { ">": "t_ladder_down", "X": "t_radio_tower", "H": "t_sconc_wall", "B": "t_door_metal_pickable" },
+      "terrain": {
+        "v": "t_ladder_down",
+        ".": "t_flat_roof",
+        " ": "t_open_air",
+        "-": "t_gutter",
+        "5": "t_gutter_drop",
+        "X": "t_radio_tower",
+        "H": "t_sconc_wall",
+        "B": "t_door_metal_pickable"
+      },
+      "furniture": { "X": "f_small_satelitte_dish" },
       "place_nested": [
         {
           "chunks": [ [ "null", 20 ], [ "roof_4x4_utility", 50 ], [ "roof_4x4_utility_1", 40 ] ],

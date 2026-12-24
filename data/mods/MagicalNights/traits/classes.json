@@ -9,8 +9,7 @@
     "purifiable": false,
     "valid": false,
     "spells_learned": [ [ "create_rune_magus", 1 ], [ "crystallize_mana", 1 ] ],
-    "mana_modifier": 500,
-    "mana_regen_multiplier": 1.2
+    "mana_modifier": 500
   },
   {
     "type": "mutation",
@@ -22,8 +21,7 @@
     "purifiable": false,
     "valid": false,
     "spells_learned": [ [ "create_rune_animist", 1 ], [ "crystallize_mana", 1 ] ],
-    "mana_modifier": 500,
-    "mana_regen_multiplier": 1.2
+    "mana_modifier": 500
   },
   {
     "type": "mutation",
@@ -35,8 +33,7 @@
     "purifiable": false,
     "valid": false,
     "spells_learned": [ [ "create_rune_kelvinist", 1 ], [ "crystallize_mana", 1 ] ],
-    "mana_modifier": 500,
-    "mana_regen_multiplier": 1.2
+    "mana_modifier": 500
   },
   {
     "type": "mutation",
@@ -48,8 +45,7 @@
     "purifiable": false,
     "valid": false,
     "spells_learned": [ [ "create_rune_stormshaper", 1 ], [ "crystallize_mana", 1 ] ],
-    "mana_modifier": 500,
-    "mana_regen_multiplier": 1.2
+    "mana_modifier": 500
   },
   {
     "type": "mutation",
@@ -61,8 +57,7 @@
     "purifiable": false,
     "valid": false,
     "spells_learned": [ [ "create_rune_technomancer", 1 ], [ "crystallize_mana", 1 ] ],
-    "mana_modifier": 500,
-    "mana_regen_multiplier": 1.2
+    "mana_modifier": 500
   },
   {
     "type": "mutation",
@@ -74,8 +69,7 @@
     "purifiable": false,
     "valid": false,
     "spells_learned": [ [ "create_rune_earthshaper", 1 ], [ "crystallize_mana", 1 ] ],
-    "mana_modifier": 500,
-    "mana_regen_multiplier": 1.2
+    "mana_modifier": 500
   },
   {
     "type": "mutation",
@@ -87,8 +81,7 @@
     "purifiable": false,
     "valid": false,
     "spells_learned": [ [ "create_rune_biomancer", 1 ], [ "crystallize_mana", 1 ] ],
-    "mana_modifier": 500,
-    "mana_regen_multiplier": 1.2
+    "mana_modifier": 500
   },
   {
     "type": "mutation",
@@ -100,8 +93,7 @@
     "purifiable": false,
     "valid": false,
     "spells_learned": [ [ "create_rune_druid", 1 ], [ "crystallize_mana", 1 ] ],
-    "mana_modifier": 500,
-    "mana_regen_multiplier": 1.2
+    "mana_modifier": 500
   },
   {
     "type": "mutation",

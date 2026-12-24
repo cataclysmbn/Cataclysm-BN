@@ -27,13 +27,15 @@ local function add_line(lines, label, value, value_color)
   )
 end
 
+local flag_SECRET_ENCHANTMENTS = JsonFlagId.new("SECRET_ENCHANTMENTS")
+
 ---@type fun(who: Character): Item[]
 local collect_artifacts = function(who)
   local items = who:all_items(false)
   local artifacts = {}
 
   for _, it in ipairs(items) do
-    if it:is_artifact() then table.insert(artifacts, it) end
+    if it:is_artifact() or it:has_flag( flag_SECRET_ENCHANTMENTS ) then table.insert(artifacts, it) end
   end
 
   return artifacts
@@ -41,6 +43,10 @@ end
 
 ---@type fun(it: Item): string
 local describe_artifact = function(it)
+  if it:has_flag(flag_SECRET_ENCHANTMENTS) then
+    it:unset_flag(flag_SECRET_ENCHANTMENTS)
+    return locale.gettext("The effects have been pernamently revealed on this item")
+  end
   local itype_id = it:get_type()
   local itype = itype_id:obj()
   if not itype then return locale.gettext("Unable to read artifact data.") end

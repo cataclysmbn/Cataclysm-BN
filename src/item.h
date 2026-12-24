@@ -2254,7 +2254,7 @@ class item : public location_visitable<item>, public game_object<item>
          * Returns use methods injected by flags present on this item (or its mods)
          * but not on the item type itself, as declared via the flag's "use_method" field.
          */
-        auto get_flag_injected_use_methods() const -> std::map<std::string, use_function>;
+        auto get_injected_use_methods() const -> std::map<std::string, use_function>;
         /**
          * Returns the pointer to use_function with name use_name assigned to the type of
          * this item or any of its contents. Checks contents recursively.

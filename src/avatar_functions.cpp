@@ -600,6 +600,8 @@ void use_item( avatar &you, item &used )
 
     } else if( used.is_book() ) {
         you.read( &used );
+    } else if( used.has_use() ) {
+        you.invoke_item( &used, used.bub_pos() );
     } else if( used.has_flag( flag_SPLINT ) ) {
         ret_val<bool> need_splint = you.can_wear( used );
         if( need_splint.success() ) {
