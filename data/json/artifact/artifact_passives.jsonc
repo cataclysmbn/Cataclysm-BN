@@ -306,4 +306,62 @@
     // Once again slightly weak, once could abuse it but...
     "values": [{ "value": "ADDICTION_TIME_PER_INTENSITY", "multiply": -0.1 }],
   },
+  // Etched skull passive effects
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_ADRENALINE",
+    // 2% chance of an adrenaline rush when hit, fairly minor
+    "hit_me_effect": [
+      {
+        "id": "AEA_ADRENALINE",
+        "hit_self": true,
+        "once_in": 50,
+        "message": "You feel a rush of adrenaline!",
+      },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_HEALTH",
+    // +20% max HP
+    // +20 faster hunger and thirst gain
+    "values": [
+      { "value": "HEALTH_POINTS", "multiply": 0.2 },
+      { "value": "METABOLISM", "multiply": 0.2 },
+      { "value": "THIRST", "multiply": 0.2 },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_HEAT",
+    // You can tolerate hotter temps
+    // But, you take more damage from fire
+    "values": [
+      { "value": "CLIMATE_CONTROL_COOLING", "add": 2000 },
+      { "value": "ARMOR_HEAT", "multiply": 0.5 },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_KAMIKAZE",
+    // +2 to-hit
+    // -2 dodge
+    "values": [{ "value": "MELEE_HIT", "add": 2 }, { "value": "BONUS_DODGE", "add": -2 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_OVERKILL",
+    // Gibs any corpse you kill, no counterbalance since it's innately a double-edged sword
+    "values": [{ "value": "OVERKILL", "add": 500 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_STAMINA",
+    // You recover stamina faster
+    // But, you have lower max stamina
+    "values": [
+      { "value": "STAMINA_REGEN", "multiply": 0.5 },
+      { "value": "STAMINA_CAP", "multiply": -0.25 },
+    ],
+  },
 ]
