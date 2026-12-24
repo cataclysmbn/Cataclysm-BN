@@ -16,9 +16,9 @@
         "..#Ry   PPP|y     4 6#..",
         "..#||+||||||||  V   Y#..",
         "..#P  Y|d   T|  |||||#..",
-        "..oP   |@@   +  +~8S8#..",
-        "..oP h |@@   |++|~~~~#..",
-        "..#Prrr|d   E|WZ|t~BB#..",
+        "..oP   |@@   +  +¨8S8#..",
+        "..oP h |@@   |++|¨¨¨¨#..",
+        "..#Prrr|d   E|WZ|t¨BB#..",
         "..########o###########..",
         "................^.......",
         "........................",
@@ -31,7 +31,7 @@
         "........................",
         "........................"
       ],
-      "palettes": [ "standard_domestic_palette", "standard_domestic_lino_bathroom", "standard_domestic_landscaping_palette" ],
+      "palettes": [ "standard_domestic_palette", "parameterized_linoleum_color_bathroom", "standard_domestic_landscaping_palette" ],
       "terrain": { "#": "t_wall_wood", "0": "t_region_shrub_decorative" },
       "furniture": { "?": "f_bulletin" },
       "place_monster": [ { "group": "GROUP_ZOMBIE", "x": [ 2, 21 ], "y": [ 2, 21 ], "repeat": [ 1, 2 ] } ]
