@@ -326,7 +326,9 @@
     // +20% max HP
     // +20 faster hunger and thirst gain
     "values": [
-      { "value": "HEALTH_POINTS", "multiply": 0.2 },      { "value": "METABOLISM", "multiply": 0.2 }, { "value": "THIRST", "multiply": 0.2 },
+      { "value": "HEALTH_POINTS", "multiply": 0.2 },
+      { "value": "METABOLISM", "multiply": 0.2 },
+      { "value": "THIRST", "multiply": 0.2 },
     ],
   },
   {
