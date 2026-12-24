@@ -14,7 +14,7 @@
         "      |   ff|  ",
         "      *  Yhh|  ",
         "      |l ||||  ",
-        "      oE +~9|  ",
+        "      oE +¨9|  ",
         "      |  |tS|  ",
         "      ||+||||  ",
         "      |I T s|  ",
@@ -23,7 +23,7 @@
         "      |Dd  s|  ",
         "      ||ooo||  "
       ],
-      "palettes": [ "standard_domestic_palette", "standard_domestic_lino_bathroom" ],
+      "palettes": [ "standard_domestic_palette", "parameterized_linoleum_color_bathroom" ],
       "terrain": { "|": "t_wall_w" },
       "place_nested": [
         { "chunks": [ [ "4x6_porch_0", 1 ], [ "4x6_porch_1", 2 ], [ "4x6_porch_2", 1 ], [ "4x6_porch_3", 1 ] ], "x": 0, "y": 2 }
@@ -45,7 +45,7 @@
         "      |Y hfH|  ",
         "      *  hfH|  ",
         "      |L ||||  ",
-        "      o  +~9|  ",
+        "      o  +¨9|  ",
         "      |y |tS|  ",
         "      ||+||||  ",
         "      |R s@@|  ",
@@ -54,7 +54,7 @@
         "      |yrrrT|  ",
         "      ||ooo||  "
       ],
-      "palettes": [ "standard_domestic_palette", "standard_domestic_lino_bathroom" ],
+      "palettes": [ "standard_domestic_palette", "parameterized_linoleum_color_bathroom" ],
       "terrain": { "|": "t_wall_w" },
       "place_nested": [
         { "chunks": [ [ "4x6_porch_0", 1 ], [ "4x6_porch_1", 2 ], [ "4x6_porch_2", 1 ], [ "4x6_porch_3", 1 ] ], "x": 0, "y": 2 }
@@ -76,7 +76,7 @@
         "      |L  fh|  ",
         "      *   fh|  ",
         "      |E ||||  ",
-        "      o  +~9|  ",
+        "      o  +¨9|  ",
         "      |Y |tS|  ",
         "      ||+||||  ",
         "      |I   R|  ",
@@ -85,7 +85,7 @@
         "      |I T y|  ",
         "      ||ooo||  "
       ],
-      "palettes": [ "standard_domestic_palette", "standard_domestic_lino_bathroom" ],
+      "palettes": [ "standard_domestic_palette", "parameterized_linoleum_color_bathroom" ],
       "terrain": { "|": "t_wall_w" },
       "place_loot": [ { "item": "television", "x": 11, "y": [ 11, 12 ] } ],
       "place_nested": [
@@ -106,7 +106,7 @@
         "      ox  lH|  ",
         "      |x E H|  ",
         "      |L ||||  ",
-        "      *  +~9|  ",
+        "      *  +¨9|  ",
         "      |Y |tS|  ",
         "      |2 ||||  ",
         "      oO   6o  ",
@@ -117,7 +117,7 @@
         "      |RE  I|  ",
         "      ||ooo||  "
       ],
-      "palettes": [ "standard_domestic_palette", "standard_domestic_lino_bathroom" ],
+      "palettes": [ "standard_domestic_palette", "parameterized_linoleum_color_bathroom" ],
       "terrain": { "|": "t_wall_w" },
       "place_loot": [ { "item": "television", "x": 7, "y": 2 } ],
       "place_nested": [
@@ -138,7 +138,7 @@
         "      oH   R|  ",
         "      |y Y R|  ",
         "      |  ||||  ",
-        "      *  +~9|  ",
+        "      *  +¨9|  ",
         "      |L |tS|  ",
         "      |1 ||||  ",
         "      oO   Ao  ",
@@ -149,7 +149,7 @@
         "      |d   E|  ",
         "      ||ooo||  "
       ],
-      "palettes": [ "standard_domestic_palette", "standard_domestic_lino_bathroom" ],
+      "palettes": [ "standard_domestic_palette", "parameterized_linoleum_color_bathroom" ],
       "terrain": { "|": "t_wall_w" },
       "place_nested": [
         { "chunks": [ [ "4x6_porch_0", 1 ], [ "4x6_porch_1", 2 ], [ "4x6_porch_2", 1 ], [ "4x6_porch_3", 1 ] ], "x": 0, "y": 2 }
