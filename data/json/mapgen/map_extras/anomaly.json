@@ -75,7 +75,7 @@
             [ "nested_anomaly_slimy", 1 ],
             [ "nested_anomaly_warm", 1 ],
             [ "nested_anomaly_scaled", 1 ],
-            [ "nested_anomaly_fractal", 100 ]
+            [ "nested_anomaly_fractal", 1 ]
           ],
           "x": 0,
           "y": 0
