@@ -1,0 +1,9 @@
+[
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "clear_furniture",
+    "//": "used to be able to clear furniture when using a 'rows' placement mapping, since f_null directly is ignored",
+    "object": { "mapgensize": [ 1, 1 ], "set": [ { "point": "furniture", "id": "f_null", "x": 0, "y": 0 } ] }
+  }
+]

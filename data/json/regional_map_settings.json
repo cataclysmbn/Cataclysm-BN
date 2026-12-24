@@ -395,6 +395,7 @@
           "mx_portal": 3,
           "mx_crater": 10,
           "mx_portal_in": 3,
+          "mx_anomaly": 3,
           "mx_grass": 20,
           "mx_fallen_shed": 30,
           "mx_spider": 200,
@@ -425,6 +426,7 @@
           "mx_portal": 3,
           "mx_crater": 10,
           "mx_portal_in": 3,
+          "mx_anomaly": 3,
           "mx_grass": 10,
           "mx_fallen_shed": 20,
           "mx_spider": 200,
@@ -457,6 +459,7 @@
           "mx_portal": 3,
           "mx_crater": 10,
           "mx_portal_in": 3,
+          "mx_anomaly": 3,
           "mx_grass": 20,
           "mx_fallen_shed": 60,
           "mx_spider": 200,
@@ -487,6 +490,7 @@
           "mx_portal": 1,
           "mx_crater": 15,
           "mx_portal_in": 1,
+          "mx_anomaly": 1,
           "mx_point_dead_vegetation": 50,
           "mx_grass": 700,
           "mx_trees": 100,
@@ -517,6 +521,7 @@
           "mx_portal": 5,
           "mx_crater": 10,
           "mx_portal_in": 4,
+          "mx_anomaly": 4,
           "mx_roadworks": 100,
           "mx_mayhem": 50,
           "mx_casings": 100,
@@ -540,6 +545,7 @@
           "mx_portal": 5,
           "mx_crater": 60,
           "mx_portal_in": 3,
+          "mx_anomaly": 3,
           "mx_point_burned_ground": 5,
           "mx_casings": 30,
           "mx_looters": 10,
@@ -555,6 +561,7 @@
           "mx_collegekids": 15,
           "mx_portal": 7,
           "mx_portal_in": 3,
+          "mx_anomaly": 3,
           "mx_casings": 30,
           "mx_crawler": 2
         }
@@ -569,6 +576,7 @@
           "mx_portal": 200,
           "mx_crater": 180,
           "mx_portal_in": 30,
+          "mx_anomaly": 30,
           "mx_point_burned_ground": 100,
           "mx_casings": 30
         }
@@ -582,6 +590,7 @@
           "mx_portal": 100,
           "mx_crater": 300,
           "mx_portal_in": 40,
+          "mx_anomaly": 40,
           "mx_point_burned_ground": 125,
           "mx_casings": 30
         }
@@ -628,6 +637,7 @@
           "mx_corpses": 30,
           "mx_portal": 10,
           "mx_portal_in": 10,
+          "mx_anomaly": 10,
           "mx_science": 5,
           "mx_military": 4,
           "mx_surrounded_vehicle": 2,

@@ -1,0 +1,289 @@
+[
+  {
+    "type": "mapgen",
+    "method": "json",
+    "update_mapgen_id": "mx_anomaly",
+    "object": {
+      "rows": [
+        "                        ",
+        "          ....          ",
+        "        ........        ",
+        "      ............      ",
+        "     ..............     ",
+        "    ................    ",
+        "   ..................   ",
+        "   ..................   ",
+        "  ....................  ",
+        "  ....................  ",
+        " ...................... ",
+        " ...................... ",
+        " ...................... ",
+        " ...................... ",
+        "  ....................  ",
+        "  ....................  ",
+        "   ..................   ",
+        "   ..................   ",
+        "    ................    ",
+        "     ..............     ",
+        "      ............      ",
+        "        ........        ",
+        "          ....          ",
+        "                        "
+      ],
+      "terrain": { "%": "t_region_groundcover_barren", "?": "t_region_groundcover_barren", ".": "t_region_groundcover_barren" },
+      "furniture": { "%": "f_rubble", "?": [ "f_null", "f_rubble" ] },
+      "nested": { ".": { "chunks": [ "clear_furniture" ] } },
+      "place_nested": [ { "chunks": [ [ "nested_anomaly_crater", 1 ] ], "x": [ 6, 7 ], "y": [ 6, 7 ] } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_crater",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "rows": [
+        "    ???    ",
+        "   ?????   ",
+        "  ???%???  ",
+        " ???%%%??? ",
+        "???%%%%%???",
+        "??%%% %%%??",
+        "???%%%%%???",
+        " ???%%%??? ",
+        "  ???%???  ",
+        "   ?????   ",
+        "    ???    "
+      ],
+      "furniture": { "%": "f_rubble", "?": [ "f_null", "f_rubble" ] },
+      "place_nested": [
+        {
+          "chunks": [
+            [ "nested_anomaly_wriggling", 1 ],
+            [ "nested_anomaly_moving", 1 ],
+            [ "nested_anomaly_glittering", 1 ],
+            [ "nested_anomaly_glowing", 1 ],
+            [ "nested_anomaly_humming", 1 ],
+            [ "nested_anomaly_rattling", 1 ],
+            [ "nested_anomaly_whispering", 1 ],
+            [ "nested_anomaly_engraved", 1 ],
+            [ "nested_anomaly_breathing", 1 ],
+            [ "nested_anomaly_dead", 1 ],
+            [ "nested_anomaly_itchy", 1 ],
+            [ "nested_anomaly_electric", 1 ],
+            [ "nested_anomaly_crackling", 1 ],
+            [ "nested_anomaly_slimy", 1 ],
+            [ "nested_anomaly_warm", 1 ],
+            [ "nested_anomaly_scaled", 1 ],
+            [ "nested_anomaly_fractal", 100 ]
+          ],
+          "x": 0,
+          "y": 0
+        }
+      ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_wriggling",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_fields": [ { "field": "fd_push_items", "x": [ 2, 8 ], "y": [ 2, 8 ], "repeat": [ 20, 40 ] } ],
+      "place_artifact": [ { "relic_type": "wriggling", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_moving",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_fields": [ { "field": "fd_push_items", "x": [ 2, 8 ], "y": [ 2, 8 ], "repeat": [ 20, 40 ] } ],
+      "place_artifact": [ { "relic_type": "moving", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_glowing",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_traps": [ { "trap": "tr_glow", "x": [ 2, 8 ], "y": [ 2, 8 ], "repeat": [ 10, 20 ] } ],
+      "place_artifact": [ { "relic_type": "glowing", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_glittering",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_traps": [ { "trap": "tr_glow", "x": [ 2, 8 ], "y": [ 2, 8 ], "repeat": [ 10, 20 ] } ],
+      "place_artifact": [ { "relic_type": "glittering", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_humming",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_traps": [ { "trap": "tr_hum", "x": [ 2, 8 ], "y": [ 2, 8 ], "repeat": [ 10, 20 ] } ],
+      "place_artifact": [ { "relic_type": "humming", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_rattling",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_traps": [ { "trap": "tr_hum", "x": [ 2, 8 ], "y": [ 2, 8 ], "repeat": [ 10, 20 ] } ],
+      "place_artifact": [ { "relic_type": "rattling", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_whispering",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_traps": [ { "trap": "tr_shadow", "x": [ 2, 8 ], "y": [ 2, 8 ], "repeat": [ 6, 12 ] } ],
+      "place_artifact": [ { "relic_type": "whispering", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_engraved",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_traps": [ { "trap": "tr_shadow", "x": [ 2, 8 ], "y": [ 2, 8 ], "repeat": [ 6, 12 ] } ],
+      "place_artifact": [ { "relic_type": "engraved", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_breathing",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_monster": [ { "monster": "mon_breather_hub", "x": 5, "y": 5 } ],
+      "place_artifact": [ { "relic_type": "breathing", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_dead",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_traps": [ { "trap": "tr_drain", "x": [ 2, 8 ], "y": [ 2, 8 ], "repeat": [ 6, 12 ] } ],
+      "place_artifact": [ { "relic_type": "dead", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_itchy",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "set": [ { "square": "radiation", "amount": [ 1, 10 ], "x": 8, "y": 14, "x2": 9, "y2": 15 } ],
+      "place_artifact": [ { "relic_type": "itchy", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_electric",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_fields": [ { "field": "fd_shock_vent", "x": 5, "y": 5 } ],
+      "place_artifact": [ { "relic_type": "electric", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_crackling",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_fields": [ { "field": "fd_shock_vent", "x": 5, "y": 5 } ],
+      "place_artifact": [ { "relic_type": "crackling", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_slimy",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_fields": [ { "field": "fd_acid_vent", "x": 5, "y": 5 } ],
+      "place_artifact": [ { "relic_type": "slimy", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_warm",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_fields": [ { "field": "fd_fire_vent", "x": 5, "y": 5 } ],
+      "place_artifact": [ { "relic_type": "warm", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_scaled",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_traps": [ { "trap": "tr_snake", "x": [ 2, 8 ], "y": [ 2, 8 ], "repeat": [ 10, 20 ] } ],
+      "place_artifact": [ { "relic_type": "scaled", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_fractal",
+    "object": {
+      "mapgensize": [ 11, 11 ],
+      "place_nested": [
+        { "chunks": [ [ "nested_anomaly_fractal_2", 1 ] ], "x": [ 0, 1 ], "y": [ 0, 1 ] },
+        { "chunks": [ [ "nested_anomaly_fractal_2", 1 ] ], "x": [ 5, 6 ], "y": [ 0, 2 ] },
+        { "chunks": [ [ "nested_anomaly_fractal_2", 1 ] ], "x": [ 0, 1 ], "y": [ 5, 6 ] },
+        { "chunks": [ [ "nested_anomaly_fractal_2", 1 ] ], "x": [ 5, 6 ], "y": [ 5, 6 ] }
+      ],
+      "place_artifact": [ { "relic_type": "fractal", "x": 5, "y": 5 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_fractal_2",
+    "object": {
+      "mapgensize": [ 5, 5 ],
+      "rows": [
+        " ??? ",
+        "?%%%?",
+        "?%.%?",
+        "?%%%?",
+        " ??? "
+      ],
+      "furniture": { "%": "f_rubble", "?": [ "f_null", "f_rubble" ] },
+      "nested": { ".": { "chunks": [ "clear_furniture" ] } },
+      "place_nested": [ { "chunks": [ [ "null", 75 ], [ "nested_anomaly_fractal_3", 25 ] ], "x": 2, "y": 2 } ]
+    }
+  },
+  {
+    "type": "mapgen",
+    "method": "json",
+    "nested_mapgen_id": "nested_anomaly_fractal_3",
+    "object": {
+      "mapgensize": [ 1, 1 ],
+      "place_fields": [ { "field": "fd_gas_vent", "x": 0, "y": 0 } ],
+      "place_artifact": [ { "relic_type": "default", "x": 0, "y": 0 } ]
+    }
+  }
+]

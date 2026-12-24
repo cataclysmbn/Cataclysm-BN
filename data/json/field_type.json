@@ -569,7 +569,6 @@
     "dirty_transparency_cache": true,
     "immunity_data": { "body_part_env_resistance": [ [ "mouth", 15 ] ] },
     "phase": "gas",
-    "display_items": false,
     "display_field": true,
     "looks_like": "fd_toxic_gas"
   },
@@ -613,7 +612,6 @@
     "description_affix": "under",
     "has_fire": true,
     "phase": "gas",
-    "display_items": false,
     "display_field": true,
     "looks_like": "fd_fire"
   },
@@ -767,7 +765,6 @@
     "has_elec": true,
     "priority": -1,
     "phase": "plasma",
-    "display_items": false,
     "looks_like": "fd_electricity"
   },
   {
@@ -779,7 +776,6 @@
     "has_acid": true,
     "priority": -1,
     "phase": "liquid",
-    "display_items": false,
     "looks_like": "fd_acid"
   },
   {
@@ -1548,7 +1544,6 @@
     "dirty_transparency_cache": true,
     "has_fume": true,
     "phase": "gas",
-    "display_items": false,
     "display_field": true,
     "looks_like": "fd_smoke"
   },
