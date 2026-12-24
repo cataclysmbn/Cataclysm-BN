@@ -705,7 +705,6 @@
         "]": { "furniture": "f_bookcase", "items": { "item": "mansion_bookcase", "chance": 100 } },
         "{": { "furniture": "f_rack", "items": { "item": "cannedfood", "chance": 50 } }
       },
-      "place_artifact": [ { "relic_type": "etched_skull", "x": 4, "y": 17 } ],
       "place_loot": [ { "item": "book_magicfordummies", "x": 17, "y": 8 }, { "item": "note_starry_missive", "x": [ 2, 3 ], "y": 21 } ],
       "place_monster": [
         { "monster": "mon_dementia", "x": 4, "y": 12, "repeat": [ 3, 6 ] },
