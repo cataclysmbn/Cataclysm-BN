@@ -3,6 +3,7 @@
     "type": "palette",
     "id": "standard_domestic_palette",
     "//": "Intended as a palette for non-nested houses.  Symbols still open for use: 0 ! $ % & _ = ? / , ` and some symbols that conflict with json (like brackets).",
+    "//1": "Do not use the following symbols in any of the palette in this file: ~",
     "toilets": { "t": {  } },
     "furniture": {
       "a": "f_fireplace",
@@ -261,8 +262,7 @@
       "S": "t_linoleum_gray",
       "8": "t_linoleum_gray",
       "Q": "t_linoleum_gray",
-      "w": "t_linoleum_gray",
-      "~": "t_linoleum_gray"
+      "w": "t_linoleum_gray"
     }
   },
   {
