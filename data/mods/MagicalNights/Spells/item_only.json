@@ -65,8 +65,8 @@
     "max_level": 1,
     "min_damage": 3,
     "max_damage": 3,
-    "min_duration": 1500,
-    "max_duration": 1500,
+    "min_duration": "15 seconds",
+    "max_duration": "15 seconds",
     "base_casting_time": 20
   },
   {
@@ -120,7 +120,7 @@
     "flags": [ "SILENT", "NO_LEGS", "NO_HANDS", "NO_EXPLOSION_VFX" ],
     "effect": "target_attack",
     "effect_str": "gungnir_debuff",
-    "min_duration": 600000,
+    "min_duration": "100 minutes",
     "spell_class": "NONE"
   },
   {

@@ -7792,7 +7792,7 @@ void vehicle::item_dropper_drop_all() {
 void vehicle::set_cruise_control_speed() {
     const auto requested_min_autodrive_speed =
         string_input_popup()
-            .title(_("Minimum speed in tiles per turn? (1 tile per turn is 6.4 km/h)"))
+            .title(_("Minimum speed in tiles per turn? (1 tile/turn: 6.4 km/h, 4 mph)"))
             .text(std::to_string(min_autodrive_speed))
             .only_digits(true)
             .max_length(3)
@@ -7801,7 +7801,7 @@ void vehicle::set_cruise_control_speed() {
         requested_min_autodrive_speed > 0 ? requested_min_autodrive_speed : min_autodrive_speed;
     const auto requested_max_autodrive_speed =
         string_input_popup()
-            .title(_("Maximum speed in tiles per turn? (1 tile per turn is 6.4 km/h)"))
+            .title(_("Maximum speed in tiles per turn? (1 tile/turn: 6.4 km/h, 4 mph)"))
             .text(std::to_string(max_autodrive_speed))
             .only_digits(true)
             .max_length(3)

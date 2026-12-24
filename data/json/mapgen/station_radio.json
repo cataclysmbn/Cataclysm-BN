@@ -104,10 +104,10 @@
         "                        ",
         "                        ",
         "                        ",
-        "   ******               ",
-        "   ******               ",
-        "   ******               ",
-        "   ******               ",
+        "   ______               ",
+        "   ______               ",
+        "   ______               ",
+        "   ______               ",
         "                        ",
         " ----------             ",
         " -......:.-             ",
@@ -127,8 +127,7 @@
         "                        "
       ],
       "palettes": [ "roof_palette" ],
-      "terrain": { "*": "t_tar_flat_roof", ">": "t_ladder_down" },
-      "furniture": { "N": "f_TV_antenna" },
+      "terrain": { "_": "t_tar_flat_roof", ">": "t_ladder_down" },
       "place_nested": [
         {
           "chunks": [
@@ -243,11 +242,11 @@
     "object": {
       "fill_ter": "t_flat_roof",
       "rows": [
-        "                  ******",
-        "                  ******",
-        "                  ***X**",
-        "    ------        ******",
-        "    -....-        ******",
+        "                  ______",
+        "                  ______",
+        "                  ___X__",
+        "    ------        ______",
+        "    -....-        ______",
         "  ---....-              ",
         "  -......-              ",
         "  -..N...-              ",
@@ -269,8 +268,7 @@
         "                        "
       ],
       "palettes": [ "roof_palette" ],
-      "terrain": { "*": "t_tar_flat_roof", ">": "t_ladder_down" },
-      "furniture": { "N": "f_TV_antenna" },
+      "terrain": { "_": "t_tar_flat_roof", "X": "t_tar_flat_roof", ">": "t_ladder_down" },
       "place_nested": [
         {
           "chunks": [

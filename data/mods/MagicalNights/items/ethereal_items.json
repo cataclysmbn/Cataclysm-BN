@@ -213,9 +213,9 @@
     "max_level": 20,
     "base_casting_time": 200,
     "base_energy_cost": 100,
-    "min_duration": 10000,
-    "max_duration": 100000,
-    "duration_increment": 2000
+    "min_duration": "100 seconds",
+    "max_duration": "1000 seconds",
+    "duration_increment": "20 seconds"
   },
   {
     "type": "GENERIC",

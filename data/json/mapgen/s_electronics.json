@@ -132,7 +132,7 @@
         " -....................- ",
         " -....................- ",
         " -...............:....- ",
-        " -.=..........%....X..- ",
+        " -.=..........N....X..- ",
         " -.....-###------------ ",
         " 5..&..-#>#             ",
         " -.....-                ",
@@ -141,7 +141,6 @@
       ],
       "palettes": [ "roof_palette" ],
       "terrain": { ">": "t_ladder_down" },
-      "furniture": { "%": "f_TV_antenna" },
       "place_nested": [
         {
           "chunks": [
@@ -279,7 +278,6 @@
       ],
       "palettes": [ "roof_palette" ],
       "terrain": { ">": "t_ladder_down" },
-      "nested": { "U": { "chunks": [ "roof_2x2_infrastructure" ] }, "R": { "chunks": [ "roof_2x2_infrastructure_1" ] } },
       "place_nested": [
         {
           "chunks": [
@@ -427,7 +425,6 @@
         "  --------------------  "
       ],
       "palettes": [ "roof_palette" ],
-      "terrain": {  },
       "place_nested": [
         {
           "chunks": [

@@ -51,6 +51,7 @@
 
 #include "dimension_info.h"
 #include "game_constants.h"
+#include "item_group.h"
 #include "map_iterator.h"
 #include "overmap/overmap.h"
 #include "overmap/overmap_special.h"
@@ -951,6 +952,28 @@ void cata::detail::reg_game_api( sol::state &lua )
     DOC( "For stackable (count-by-charges) items such as ammo, `count` is the stack size. For non-stackable items, pass a negative value (e.g. -1), since a positive one is still applied as charges. Tools spawned with a negative value get their default charges." );
     luna::set_fx( lib, "create_item", []( const itype_id & itype, int count ) -> detached_ptr<item> {
         return item::spawn( itype, calendar::turn, count );
+    } );
+
+    DOC( "Spawn (count or 1) items from item group, re-rolled for each spawn." );
+    DOC( "`birthday` is the in-game created TimePoint, defaults to current turn." );
+    DOC( "Returns a list of Detached<Item>;" );
+    DOC_PARAMS( "group_id: ItemGroupId", "count: integer?", "birthday: TimePoint?" );
+    luna::set_fx( lib, "create_items_from_group", []( sol::this_state state,
+                  const item_group_id & group_id, const sol::optional<int> count,
+    const sol::optional<time_point> birthday ) -> sol::table {
+        const int _count = count.value_or( 1 );
+        sol::state_view lua( state );
+        auto result = lua.create_table();
+
+        int idx = 1;
+        const time_point _birthday = birthday.value_or( calendar::turn );
+        for( int i = 0; i < _count; i++ )
+        {
+            for( auto &it : item_group::items_from( group_id, _birthday ) ) {
+                result[idx++] = std::move( it );
+            }
+        }
+        return result;
     } );
 
     luna::set_fx( lib, "get_creature_at", sol::overload(

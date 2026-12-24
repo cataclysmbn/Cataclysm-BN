@@ -46,6 +46,19 @@ bool string_id<Item_group>::is_valid() const
     return item_group::group_is_defined( *this );
 }
 
+template <> auto string_id<Item_group>::obj() const -> const Item_group &
+{
+    auto it_spawn_data = item_controller->get_group( *this );
+    auto it_group = dynamic_cast<const Item_group *>( it_spawn_data );
+    if( !it_group ) {
+        debugmsg( "Tried to get invalid Item_group: %s", c_str() );
+        static const Item_group null_it_group = Item_group( Item_group::G_COLLECTION, 100, 0, 0 );
+        return null_it_group;
+    }
+    return *it_group;
+}
+
+
 std::vector<detached_ptr<item>> Item_spawn_data::create( const time_point &birthday ) const
 {
     RecursionList rec;

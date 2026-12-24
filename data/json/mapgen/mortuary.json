@@ -130,7 +130,6 @@
         "                        "
       ],
       "palettes": [ "roof_palette" ],
-      "nested": { "U": { "chunks": [ "roof_2x2_infrastructure" ] } },
       "place_nested": [
         {
           "chunks": [

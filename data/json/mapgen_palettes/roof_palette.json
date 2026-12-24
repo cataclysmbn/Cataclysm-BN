@@ -2,32 +2,37 @@
   {
     "type": "palette",
     "id": "roof_palette",
+    "//": "Symbols that cannot be used here: _ + | O Q α β γ δ l W",
     "terrain": {
       ">": "t_stairs_down",
       "v": "t_ladder_down",
       ".": "t_flat_roof",
       " ": "t_open_air",
       "o": "t_glass_roof",
-      "_": "t_floor",
-      "2": "t_gutter",
       "-": "t_gutter",
-      "3": "t_gutter",
       "4": "t_gutter_downspout",
-      "|": "t_gutter",
       "5": "t_gutter_drop",
-      "#": "t_grate"
+      "#": "t_grate",
+      "K": "t_radio_tower"
     },
     "furniture": {
       "&": "f_roof_turbine_vent",
+      "M": "f_solar_unit",
       "N": "f_TV_antenna",
       ":": "f_cellphone_booster",
+      "D": "f_satellite",
       "X": "f_small_satelitte_dish",
       "~": "f_chimney",
       "=": "f_vent_pipe",
       "A": "f_air_conditioner",
-      "Я": "f_standing_tank"
+      "Я": "f_standing_tank",
+      "¥": "f_standing_tank_plumbed"
     },
+    "liquids": { "¥": { "liquid": "water_clean", "amount": [ 0, 100 ] } },
     "nested": {
+      "U": { "chunks": [ "roof_2x2_infrastructure" ] },
+      "R": { "chunks": [ "roof_2x2_infrastructure_1" ] },
+      "Z": { "chunks": [ "roof_2x2_infrastructure_2" ] },
       "7": {
         "chunks": [
           [ "null", 20 ],

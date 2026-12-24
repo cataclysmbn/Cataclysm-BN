@@ -1620,6 +1620,7 @@ detached_ptr<item> Character::consume_item( detached_ptr<item> &&target )
         eat( comest ) ||
         feed_furnace_with( comest ) ||
         fuel_bionic_with( comest ) ) {
+        last_item = comest.typeId();
 
         if( &comest == &*target ) {
             return target->charges > 0 ? std::move( target ) : detached_ptr<item>();
@@ -1765,7 +1766,7 @@ bool Character::consume_med( item &target )
     }
 
     int amount_used = 1;
-    if( target.type->has_use() ) {
+    if( target.has_use() ) {
         amount_used = target.type->invoke( *this->as_player(), target, bub_pos() );
         if( amount_used <= 0 ) {
             return false;

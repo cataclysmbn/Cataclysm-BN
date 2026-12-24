@@ -216,7 +216,7 @@
         "                        "
       ],
       "palettes": [ "roof_palette" ],
-      "terrain": { ".": "t_tile_flat_roof" }
+      "terrain": { ".": "t_tile_flat_roof", "3": "t_tile_flat_roof" }
     }
   }
 ]
