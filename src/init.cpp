@@ -62,6 +62,7 @@
 #include "overmap/overmapbuffer.h"
 #include "panels.h"
 #include "profession.h"
+#include "relicgen.h"
 #include "craft/recipe_dictionary.h"
 #include "regional_settings.h"
 #include "requirements.h"
@@ -926,16 +927,12 @@ void init::load_core_bn_modfiles()
     );
 }
 
-void init::load_world_modfiles( loading_ui &ui, const world *world,
-                                const std::string &artifacts_file )
+void init::load_world_modfiles( loading_ui &ui, const world *world )
 {
     clear_loaded_data();
 
     auto &mods = world->info->active_mod_order;
     mods = normalize_mod_load_order( mods );
-
-    // TODO: get rid of artifacts
-    load_artifacts( world, artifacts_file );
 
     // this code does not care about mod dependencies,
     // it assumes that those dependencies are static and

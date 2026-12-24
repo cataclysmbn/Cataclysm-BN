@@ -163,6 +163,9 @@ void trap::load( const JsonObject &jo, const std::string & )
             vehicle_data.remove_trap = false;
         }
     }
+    if( jo.has_object( "explosion" ) ) {
+        explosion = load_explosion_data( jo.get_object( "explosion" ) );
+    }
 }
 
 std::string trap::name() const

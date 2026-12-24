@@ -187,7 +187,14 @@
     "id": "fd_wraithslayer_beam",
     "type": "field_type",
     "intensity_levels": [
-      { "name": "faint green glimmer", "color": "green", "sym": "9", "light_emitted": 5, "translucency": 0.9 },
+      {
+        "name": "faint green glimmer",
+        "color": "green",
+        "sym": "9",
+        "light_emitted": 5,
+        "light_color": "#50ff50",
+        "translucency": 0.9
+      },
       { "name": "bolt of light", "color": "light_green", "light_emitted": 10, "translucency": 0.7 },
       { "name": "intense bolt of light", "color": "white", "light_emitted": 15, "translucency": 0.5 }
     ],

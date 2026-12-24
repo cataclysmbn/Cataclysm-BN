@@ -1,0 +1,367 @@
+[
+  // This section is for all old AEP effects
+  // UNPORTED: Extinguish & BAD_WEATHER.
+  {
+    "type": "enchantment",
+    "id": "AEP_STR_UP",
+    "values": [{ "value": "STRENGTH", "add": 4 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_STR_DOWN",
+    "values": [{ "value": "STRENGTH", "add": -3 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_DEX_UP",
+    "values": [{ "value": "DEXTERITY", "add": 4 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_DEX_DOWN",
+    "values": [{ "value": "DEXTERITY", "add": -3 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_PER_UP",
+    "values": [{ "value": "PERCEPTION", "add": 4 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_PER_DOWN",
+    "values": [{ "value": "PERCEPTION", "add": -3 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_INT_UP",
+    "values": [{ "value": "INTELLIGENCE", "add": 4 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_INT_DOWN",
+    "values": [{ "value": "INTELLIGENCE", "add": -3 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_ALL_UP",
+    "values": [
+      { "value": "STRENGTH", "add": 2 },
+      { "value": "DEXTERITY", "add": 2 },
+      { "value": "PERCEPTION", "add": 2 },
+      { "value": "INTELLIGENCE", "add": 2 },
+    ],
+    "has": "WIELD",
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_ALL_DOWN",
+    "values": [
+      { "value": "STRENGTH", "add": -2 },
+      { "value": "DEXTERITY", "add": -2 },
+      { "value": "PERCEPTION", "add": -2 },
+      { "value": "INTELLIGENCE", "add": -2 },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_SPEED_UP",
+    "values": [{ "value": "SPEED", "add": 20 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_SPEED_DOWN",
+    "values": [{ "value": "SPEED", "add": -20 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_PBLUE",
+    "ench_effects": [{ "effect": "artifact_pblue", "intensity": 1 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_INVISIBLE",
+    "ench_effects": [{ "effect": "invisibility", "intensity": 1 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_CLAIRVOYANCE",
+    "values": [{ "value": "CLAIRVOYANCE", "max": 3 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_CLAIRVOYANCE_PLUS",
+    "values": [{ "value": "CLAIRVOYANCE", "max": 8 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_CLAIRVOYANCE_SUPER",
+    "values": [{ "value": "CLAIRVOYANCE", "max": 40 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_STEALTH",
+    "flags": ["SILENT"],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_GLOW",
+    "values": [{ "value": "LUMINATION", "max": 25 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_PSYSHIELD",
+    "flags": ["PSYSHIELD"],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_RESIST_ELECTRICITY",
+    "flags": ["ELECTRIC_IMMUNE"],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_CARRY_MORE",
+    "values": [{ "value": "CARRY_WEIGHT", "add": 22500 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_SMOKE",
+    "emitter": "emit_AEP_SMOKE",
+  },
+  {
+    "type": "SPELL",
+    "id": "AEP_EVIL_SPELL",
+    "name": "EEEEEEVVVVVIIIIILLLL!",
+    "description": "You debugged in this spell!  It makes you evil for 30 minutes.",
+    "valid_targets": ["hostile", "ally", "self"],
+    "flags": ["NO_EXPLOSION_VFX"],
+    "effect": "target_attack",
+    "effect_str": "evil",
+    "min_duration": "30 m",
+    "max_duration": "30 m",
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_EVIL",
+    "intermittent_activation": {
+      "effects": [{ "frequency": "15 minutes", "spell_effects": [{ "id": "AEP_EVIL_SPELL" }] }],
+    },
+    "flags": ["EVIL"],
+  },
+  {
+    "type": "SPELL",
+    "id": "AEP_ATTENTION_SPELL",
+    "name": "Being Watched",
+    "description": "Grants nether attention for 30 minutes.",
+    "valid_targets": ["self"],
+    "flags": ["NO_EXPLOSION_VFX"],
+    "effect": "target_attack",
+    "effect_str": "attention",
+    "min_duration": "30 m",
+    "max_duration": "30 m",
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_ATTENTION",
+    "intermittent_activation": {
+      "effects": [{ "frequency": "15 minutes", "spell_effects": [{ "id": "AEP_ATTENTION_SPELL" }] }],
+    },
+  },
+  {
+    "id": "AEP_SAP_LIFE_SPELL",
+    "type": "SPELL",
+    "name": { "str": "Sap Life" },
+    "description": "This creates the effect that heals the caster.",
+    "valid_targets": ["self"],
+    "effect": "target_attack",
+    "min_damage": -1,
+    "max_damage": -3,
+    "flags": ["NO_EXPLOSION_VFX", "RANDOM_DAMAGE", "SILENT"],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_SAP_LIFE",
+    "hit_you_effect": [{ "id": "AEP_SAP_LIFE_SPELL", "hit_self": true }],
+  },
+  {
+    "id": "AEP_SNAKES_SPELL",
+    "type": "SPELL",
+    "name": { "str": "Snaaaake!" },
+    "description": "Creates a shadow snake.",
+    "valid_targets": ["ground"],
+    "message": "",
+    "flags": ["NO_EXPLOSION_VFX", "PERMANENT"],
+    "effect": "summon",
+    "effect_str": "mon_shadow_snake",
+    "min_damage": 1,
+    "max_damage": 1,
+    "min_aoe": 2,
+    "max_aoe": 2,
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_SNAKES",
+    "hit_me_effect": [
+      {
+        "id": "AEP_SNAKES_SPELL",
+        "hit_self": false,
+        "once_in": 5,
+        "message": "A snake sprouts from your body!",
+        "npc_message": "A snake sprouts from %1$s's body!",
+      },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_HUNGER",
+    "values": [{ "value": "METABOLISM", "multiply": 0.25 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_THIRST",
+    "values": [{ "value": "THIRST", "multiply": 0.25 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_SCHIZO",
+    "mutations": ["SCHIZOPHRENIC"],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_RADIOACTIVE",
+    "ench_effects": [{ "effect": "artifact_rads", "intensity": 1 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_MUTAGENIC",
+    // Same as AEA for convienence
+    "intermittent_activation": { "effects": [{ "frequency": "16 hours", "spell_effects": [{ "id": "AEA_MUTATE" }] }] },
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_FORCE_TELEPORT",
+    // Same as AEA for convienence
+    "intermittent_activation": { "effects": [{ "frequency": "1 hours", "spell_effects": [{ "id": "AEA_TELEPORT" }] }] },
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_MOVEMENT_NOISE",
+    "values": [{ "value": "NOISE", "multiply": 1.0 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_SICK",
+    "ench_effects": [{ "effect": "artifact_sickness", "intensity": 1 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_FUN",
+    "ench_effects": [{ "effect": "artifact_fun", "intensity": 1 }],
+  },
+  {
+    // This is empty, deal with it
+    "type": "enchantment",
+    "id": "AEP_NULL",
+  },
+  // Small relic passive effects
+  {
+    "type": "enchantment",
+    "id": "SMALL_RELIC_FORCEFIELD",
+    // 5% chance to block bullets randomly
+    // But all damage done to the player does 1 more damage
+    "values": [
+      { "value": "FORCEFIELD_BULLET", "add": 5 },
+      { "value": "ARMOR", "add": 1 },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "SMALL_RELIC_PAIN",
+    // Lower percieved pain by 10 as if you always had some painkillers
+    // Makes pain take slightly longer to fade though
+    "values": [
+      { "value": "PERCEIVED_PAIN_MOD", "add": -10 },
+      { "value": "PAIN_LOSS", "multiply": -0.05 },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "SMALL_RELIC_SOCIALABLE",
+    // Counterbalance lies in no intimidation
+    "values": [
+      { "value": "LIE", "add": 1 },
+      { "value": "PERSUADE", "add": 2 },
+      { "value": "INTIMIDATE", "add": -1 },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "SMALL_RELIC_KNOWLEDGE",
+    // Gain EXP 5% faster, no counterbalance as stacking this is essentially pointless
+    "values": [{ "value": "SKILL_EXP", "multiply": 0.05 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "SMALL_RELIC_WILLPOWER",
+    // Higher == Better; But the base value is negative. So multiply by neg still.
+    // Once again slightly weak, once could abuse it but...
+    "values": [{ "value": "ADDICTION_TIME_PER_INTENSITY", "multiply": -0.1 }],
+  },
+  // Etched skull passive effects
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_ADRENALINE",
+    // 2% chance of an adrenaline rush when hit, fairly minor
+    "hit_me_effect": [
+      {
+        "id": "AEA_ADRENALINE",
+        "hit_self": true,
+        "once_in": 50,
+        "message": "You feel a rush of adrenaline!",
+      },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_HEALTH",
+    // +20% max HP
+    // +20 faster hunger and thirst gain
+    "values": [
+      { "value": "HEALTH_POINTS", "multiply": 0.2 },
+      { "value": "METABOLISM", "multiply": 0.2 },
+      { "value": "THIRST", "multiply": 0.2 },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_HEAT",
+    // You can tolerate hotter temps
+    // But, you take more damage from fire
+    "values": [
+      { "value": "CLIMATE_CONTROL_COOLING", "add": 2000 },
+      { "value": "ARMOR_HEAT", "multiply": 0.5 },
+    ],
+  },
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_KAMIKAZE",
+    // +2 to-hit
+    // -2 dodge
+    "values": [{ "value": "MELEE_HIT", "add": 2 }, { "value": "BONUS_DODGE", "add": -2 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_OVERKILL",
+    // Gibs any corpse you kill, no counterbalance since it's innately a double-edged sword
+    "values": [{ "value": "OVERKILL", "add": 500 }],
+  },
+  {
+    "type": "enchantment",
+    "id": "ETCHED_SKULL_STAMINA",
+    // You recover stamina faster
+    // But, you have lower max stamina
+    "values": [
+      { "value": "STAMINA_REGEN", "multiply": 0.5 },
+      { "value": "STAMINA_CAP", "multiply": -0.25 },
+    ],
+  },
+]

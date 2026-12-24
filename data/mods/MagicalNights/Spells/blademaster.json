@@ -207,8 +207,8 @@
     "base_casting_time": 30000,
     "base_energy_cost": 100,
     "effect_str": "blademaster_repose",
-    "min_duration": 60000,
-    "max_duration": 90000,
-    "duration_increment": 3000
+    "min_duration": "10 minutes",
+    "max_duration": "1 hour 30 minutes",
+    "duration_increment": "30 seconds"
   }
 ]

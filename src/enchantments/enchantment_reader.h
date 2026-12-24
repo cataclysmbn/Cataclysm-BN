@@ -19,8 +19,14 @@ public:
     }
     enchantment get_next(JsonIn& jin) const {
         auto ench = enchantment{};
-        ench.load(jin.get_object());
-        if (!ench.id.is_empty()) { ench = ench.id.obj(); }
+        if (jin.test_object()) {
+            ench.load(jin.get_object());
+            if (!ench.id.is_empty()) { ench = ench.id.obj(); }
+        } else if (jin.test_string()) {
+            ench = enchantment_id(jin.get_string()).obj();
+        } else {
+            jin.error("Expected one of object or string for inline enchantment.");
+        }
         return ench;
     }
 };

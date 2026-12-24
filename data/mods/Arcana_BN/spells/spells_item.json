@@ -21,8 +21,8 @@
     "final_energy_cost": 20,
     "min_damage": 1,
     "max_damage": 3,
-    "min_duration": 30000,
-    "max_duration": 30000
+    "min_duration": "5 minutes",
+    "max_duration": "5 minutes"
   },
   {
     "id": "arcana_item_athame_sanguine_art_corruption",
@@ -34,8 +34,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "NO_HANDS", "NO_LEGS" ],
     "effect_str": "blood_athame_side_effects",
     "effect": "target_attack",
-    "min_duration": 6000000,
-    "max_duration": 6000000
+    "min_duration": "1000 minutes",
+    "max_duration": "1000 minutes"
   },
   {
     "type": "SPELL",
@@ -63,8 +63,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "NO_HANDS", "NO_LEGS", "SILENT" ],
     "effect_str": "halo_brooch_effect",
     "extra_effects": [ { "id": "arcana_item_brooch_iridescent_empowered_fatigue", "hit_self": true } ],
-    "min_duration": 198000,
-    "max_duration": 198000
+    "min_duration": "1980 seconds",
+    "max_duration": "1980 seconds"
   },
   {
     "id": "arcana_item_brooch_iridescent_empowered_fatigue",
@@ -127,8 +127,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "NO_HANDS", "NO_LEGS" ],
     "effect_str": "chalice_offering_side_effects",
     "effect": "target_attack",
-    "min_duration": 18000000,
-    "max_duration": 18000000
+    "min_duration": "50 hours",
+    "max_duration": "50 hours"
   },
   {
     "type": "SPELL",
@@ -193,8 +193,8 @@
     ],
     "effect": "spawn_item",
     "effect_str": "essence_pure",
-    "min_duration": 1,
-    "max_duration": 1
+    "min_duration": "1 move",
+    "max_duration": "1 move"
   },
   {
     "type": "SPELL",
@@ -239,8 +239,8 @@
     "min_field_intensity": 2,
     "max_field_intensity": 2,
     "field_intensity_variance": 0.5,
-    "min_duration": 500,
-    "max_duration": 1000
+    "min_duration": "5 seconds",
+    "max_duration": "10 seconds"
   },
   {
     "type": "SPELL",
@@ -290,8 +290,8 @@
     "field_chance": 1,
     "min_field_intensity": 1,
     "max_field_intensity": 1,
-    "min_duration": 45000,
-    "max_duration": 90000
+    "min_duration": "450 seconds",
+    "max_duration": "15 minutes"
   },
   {
     "id": "arcana_item_coalescent_conversion_wonder_tindalos",
@@ -308,8 +308,8 @@
     "field_chance": 1,
     "min_field_intensity": 3,
     "max_field_intensity": 3,
-    "min_duration": 200,
-    "max_duration": 400
+    "min_duration": "2 seconds",
+    "max_duration": "4 seconds"
   },
   {
     "id": "arcana_item_coalescent_offering",
@@ -369,8 +369,8 @@
     "max_damage": -100,
     "min_aoe": 32,
     "max_aoe": 32,
-    "min_duration": 18000,
-    "max_duration": 18000
+    "min_duration": "3 minutes",
+    "max_duration": "3 minutes"
   },
   {
     "type": "SPELL",
@@ -384,8 +384,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DAMAGE", "NO_HANDS", "NO_LEGS", "SILENT", "IGNORE_WALLS" ],
     "min_damage": -100,
     "max_damage": -200,
-    "min_duration": 36000,
-    "max_duration": 36000
+    "min_duration": "6 minutes",
+    "max_duration": "6 minutes"
   },
   {
     "type": "SPELL",
@@ -413,8 +413,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "NO_HANDS", "NO_LEGS", "SILENT" ],
     "effect_str": "halo_amulet_effect",
     "extra_effects": [ { "id": "arcana_item_amulet_exotic_empowered_fatigue", "hit_self": true } ],
-    "min_duration": 450000,
-    "max_duration": 450000
+    "min_duration": "75 minutes",
+    "max_duration": "75 minutes"
   },
   {
     "id": "arcana_item_amulet_exotic_empowered_fatigue",
@@ -454,8 +454,8 @@
     "min_damage": -10,
     "max_damage": -20,
     "effect": "target_attack",
-    "min_duration": 100,
-    "max_duration": 100
+    "min_duration": "1 second",
+    "max_duration": "1 second"
   },
   {
     "id": "arcana_item_gilded_aegis_pain",
@@ -529,8 +529,8 @@
     "max_damage": 18,
     "min_aoe": 6,
     "max_aoe": 6,
-    "min_duration": 300,
-    "max_duration": 600,
+    "min_duration": "3 seconds",
+    "max_duration": "6 seconds",
     "damage_type": "light"
   },
   {
@@ -544,8 +544,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION", "NO_HANDS", "NO_LEGS", "SILENT" ],
     "min_aoe": 6,
     "max_aoe": 6,
-    "min_duration": 300,
-    "max_duration": 600,
+    "min_duration": "3 seconds",
+    "max_duration": "6 seconds",
     "field_id": "fd_dazzling",
     "field_chance": 1,
     "min_field_intensity": 1,
@@ -584,8 +584,8 @@
     "max_damage": 25,
     "min_aoe": 6,
     "max_aoe": 6,
-    "min_duration": 1000,
-    "max_duration": 2000,
+    "min_duration": "10 seconds",
+    "max_duration": "20 seconds",
     "damage_type": "light"
   },
   {
@@ -693,8 +693,8 @@
     "min_damage": -5,
     "max_damage": -10,
     "effect": "target_attack",
-    "min_duration": 100,
-    "max_duration": 100,
+    "min_duration": "1 second",
+    "max_duration": "1 second",
     "energy_source": "FATIGUE",
     "base_energy_cost": 15,
     "final_energy_cost": 15
@@ -730,8 +730,8 @@
     "min_range": 3,
     "max_range": 3,
     "effect": "target_attack",
-    "min_duration": 400,
-    "max_duration": 600,
+    "min_duration": "4 seconds",
+    "max_duration": "6 seconds",
     "min_damage": 40,
     "max_damage": 60,
     "damage_type": "bio",
@@ -766,8 +766,8 @@
     "min_range": 3,
     "max_range": 3,
     "effect": "target_attack",
-    "min_duration": 1500,
-    "max_duration": 1500
+    "min_duration": "15 seconds",
+    "max_duration": "15 seconds"
   },
   {
     "id": "arcana_item_lichhook_slow",
@@ -781,8 +781,8 @@
     "min_range": 3,
     "max_range": 3,
     "effect": "target_attack",
-    "min_duration": 1500,
-    "max_duration": 1500
+    "min_duration": "15 seconds",
+    "max_duration": "15 seconds"
   },
   {
     "id": "arcana_item_mana_potion",
@@ -818,8 +818,8 @@
     "max_range": 45,
     "min_aoe": 5,
     "max_aoe": 5,
-    "min_duration": 600000,
-    "max_duration": 600000,
+    "min_duration": "100 minutes",
+    "max_duration": "100 minutes",
     "field_id": "fd_veil_light",
     "field_chance": 1,
     "min_field_intensity": 1,
@@ -838,8 +838,8 @@
     "min_range": 45,
     "max_range": 45,
     "effect_str": "haslight",
-    "min_duration": 3000,
-    "max_duration": 3000,
+    "min_duration": "30 seconds",
+    "max_duration": "30 seconds",
     "field_id": "fd_plasma",
     "field_chance": 1,
     "min_field_intensity": 1,
@@ -858,8 +858,8 @@
     "max_range": 45,
     "min_aoe": 5,
     "max_aoe": 5,
-    "min_duration": 3000,
-    "max_duration": 3000,
+    "min_duration": "30 seconds",
+    "max_duration": "30 seconds",
     "field_id": "fd_dazzling",
     "field_chance": 5,
     "min_field_intensity": 1,
@@ -895,8 +895,8 @@
     "max_aoe": 9,
     "min_range": 50,
     "max_range": 50,
-    "min_duration": 6000,
-    "max_duration": 6500,
+    "min_duration": "1 minute",
+    "max_duration": "1 minute 5 seconds",
     "damage_type": "electric",
     "field_id": "fd_electricity",
     "field_chance": 3,
@@ -932,8 +932,8 @@
     "effect_str": "lightning_ward",
     "valid_targets": [ "self", "ally" ],
     "flags": [ "NO_EXPLOSION_VFX", "IGNORE_WALLS", "RANDOM_DURATION", "SILENT" ],
-    "min_duration": 500,
-    "max_duration": 1000
+    "min_duration": "5 seconds",
+    "max_duration": "10 seconds"
   },
   {
     "type": "SPELL",
@@ -965,8 +965,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "spell_revelation",
-    "min_duration": 2160000,
-    "max_duration": 2160000
+    "min_duration": "6 hours",
+    "max_duration": "6 hours"
   },
   {
     "id": "arcana_item_orb_veil_attention",
@@ -978,8 +978,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "RANDOM_DURATION", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "attention",
-    "min_duration": 90000,
-    "max_duration": 270000
+    "min_duration": "15 minutes",
+    "max_duration": "45 minutes"
   },
   {
     "type": "SPELL",
@@ -1013,8 +1013,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "RANDOM_DURATION", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "archon_gaze_effect",
-    "min_duration": 90000,
-    "max_duration": 270000
+    "min_duration": "15 minutes",
+    "max_duration": "45 minutes"
   },
   {
     "id": "arcana_item_orb_veil_wonder_blind",
@@ -1026,8 +1026,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "RANDOM_DURATION", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "blind",
-    "min_duration": 100,
-    "max_duration": 3000
+    "min_duration": "1 second",
+    "max_duration": "30 seconds"
   },
   {
     "id": "arcana_item_orb_veil_wonder_citrine",
@@ -1067,8 +1067,8 @@
     "extra_effects": [ { "id": "arcana_item_orb_veil_wonder_hallu2" } ],
     "effect": "target_attack",
     "effect_str": "visuals",
-    "min_duration": 90000,
-    "max_duration": 90000
+    "min_duration": "15 minutes",
+    "max_duration": "15 minutes"
   },
   {
     "id": "arcana_item_orb_veil_wonder_hallu2",
@@ -1080,8 +1080,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "hallu",
-    "min_duration": 90000,
-    "max_duration": 90000
+    "min_duration": "15 minutes",
+    "max_duration": "15 minutes"
   },
   {
     "id": "arcana_item_orb_veil_wonder_insight",
@@ -1093,8 +1093,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "RANDOM_DURATION", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "spell_insight",
-    "min_duration": 30000,
-    "max_duration": 90000
+    "min_duration": "5 minutes",
+    "max_duration": "15 minutes"
   },
   {
     "id": "arcana_item_orb_veil_wonder_stunned",
@@ -1106,8 +1106,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "RANDOM_DURATION", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "stunned",
-    "min_duration": 100,
-    "max_duration": 3000
+    "min_duration": "1 second",
+    "max_duration": "30 seconds"
   },
   {
     "id": "arcana_item_orb_veil_wonder_ward",
@@ -1119,8 +1119,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "RANDOM_DURATION", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "cleric_warding",
-    "min_duration": 30000,
-    "max_duration": 90000
+    "min_duration": "5 minutes",
+    "max_duration": "15 minutes"
   },
   {
     "type": "SPELL",
@@ -1157,8 +1157,8 @@
     "max_aoe": 3,
     "min_range": 60,
     "max_range": 60,
-    "min_duration": 120000,
-    "max_duration": 240000
+    "min_duration": "20 minutes",
+    "max_duration": "40 minutes"
   },
   {
     "id": "arcana_item_orb_veil_wonder_2_fiend",
@@ -1176,8 +1176,8 @@
     "max_aoe": 3,
     "min_range": 60,
     "max_range": 60,
-    "min_duration": 120000,
-    "max_duration": 240000
+    "min_duration": "20 minutes",
+    "max_duration": "40 minutes"
   },
   {
     "id": "arcana_item_orb_veil_wonder_2_shadows",
@@ -1195,8 +1195,8 @@
     "max_aoe": 3,
     "min_range": 60,
     "max_range": 60,
-    "min_duration": 120000,
-    "max_duration": 240000
+    "min_duration": "20 minutes",
+    "max_duration": "40 minutes"
   },
   {
     "id": "arcana_item_orb_veil_wonder_2_angel",
@@ -1214,8 +1214,8 @@
     "max_aoe": 3,
     "min_range": 60,
     "max_range": 60,
-    "min_duration": 120000,
-    "max_duration": 240000
+    "min_duration": "20 minutes",
+    "max_duration": "40 minutes"
   },
   {
     "id": "arcana_item_orb_veil_wonder_2_vortices",
@@ -1233,8 +1233,8 @@
     "max_aoe": 3,
     "min_range": 60,
     "max_range": 60,
-    "min_duration": 120000,
-    "max_duration": 240000
+    "min_duration": "20 minutes",
+    "max_duration": "40 minutes"
   },
   {
     "id": "arcana_item_pestilence",
@@ -1255,8 +1255,8 @@
     "max_damage": 3,
     "min_aoe": 3,
     "max_aoe": 3,
-    "min_duration": 540000,
-    "max_duration": 540000
+    "min_duration": "1 hour 30 minutes",
+    "max_duration": "1 hour 30 minutes"
   },
   {
     "id": "arcana_item_pestilence_stun",
@@ -1273,8 +1273,8 @@
     "max_damage": 60,
     "min_aoe": 3,
     "max_aoe": 3,
-    "min_duration": 2400,
-    "max_duration": 3000
+    "min_duration": "24 seconds",
+    "max_duration": "30 seconds"
   },
   {
     "id": "arcana_item_pestilence_aftereffect",
@@ -1303,8 +1303,8 @@
     "min_damage": -5,
     "max_damage": -10,
     "effect": "target_attack",
-    "min_duration": 90000,
-    "max_duration": 90000
+    "min_duration": "15 minutes",
+    "max_duration": "15 minutes"
   },
   {
     "type": "SPELL",
@@ -1348,8 +1348,8 @@
     "effect": "recover_energy",
     "effect_str": "MANA",
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "NO_HANDS", "NO_LEGS" ],
-    "min_damage": 1500,
-    "max_damage": 1500
+    "min_duration": "15 seconds",
+    "max_duration": "15 seconds"
   },
   {
     "type": "SPELL",
@@ -1428,8 +1428,8 @@
     "max_damage": 300,
     "min_range": 40,
     "max_range": 40,
-    "min_duration": 10000,
-    "max_duration": 30000,
+    "min_duration": "1 minute 40 seconds",
+    "max_duration": "5 minutes",
     "field_id": "fd_archon_rift",
     "field_chance": 3,
     "min_field_intensity": 1,
@@ -1462,8 +1462,8 @@
     "max_damage": -30,
     "effect": "target_attack",
     "effect_str": "sanguine_staff_mending",
-    "min_duration": 100,
-    "max_duration": 100
+    "min_duration": "1 second",
+    "max_duration": "1 second"
   },
   {
     "type": "SPELL",
@@ -1476,8 +1476,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "NO_HANDS", "NO_LEGS", "SILENT" ],
     "effect_str": "triffid_garland_buff",
     "extra_effects": [ { "id": "arcana_item_triffid_garland_empowered_fatigue", "hit_self": true } ],
-    "min_duration": 306000,
-    "max_duration": 306000
+    "min_duration": "51 minutes",
+    "max_duration": "51 minutes"
   },
   {
     "id": "arcana_item_triffid_garland_empowered_fatigue",
@@ -1507,8 +1507,8 @@
     ],
     "min_damage": 180,
     "max_damage": 240,
-    "min_duration": 1080000,
-    "max_duration": 1440000,
+    "min_duration": "3 hours",
+    "max_duration": "4 hours",
     "min_aoe": 24,
     "max_aoe": 24,
     "valid_targets": [ "self", "hostile" ],
@@ -1570,8 +1570,8 @@
     "max_damage": 360,
     "min_aoe": 24,
     "max_aoe": 24,
-    "min_duration": 8000,
-    "max_duration": 12000,
+    "min_duration": "80 seconds",
+    "max_duration": "120 seconds",
     "damage_type": "bash",
     "field_id": "fd_toxic_gas",
     "field_chance": 10,
@@ -1589,8 +1589,8 @@
     "valid_targets": [ "hostile", "ground" ],
     "flags": [ "SILENT", "IGNORE_WALLS", "RANDOM_DAMAGE", "NO_EXPLOSION_VFX" ],
     "effect_str": "downed",
-    "min_duration": 8000,
-    "max_duration": 12000,
+    "min_duration": "80 seconds",
+    "max_duration": "120 seconds",
     "min_aoe": 6,
     "max_aoe": 6
   },
@@ -1621,8 +1621,8 @@
     "effect": "target_attack",
     "effect_str": "attention",
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION", "SILENT", "NO_HANDS", "NO_LEGS" ],
-    "min_duration": 540000,
-    "max_duration": 900000
+    "min_duration": "1 hour 30 minutes",
+    "max_duration": "2 hours 30 minutes"
   },
   {
     "id": "arcana_item_scroll_destruction_cold",
@@ -1650,8 +1650,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "PERMANENT", "NO_HANDS", "NO_LEGS" ],
     "effect": "spawn_item",
     "effect_str": "scroll_blank",
-    "min_duration": 1,
-    "max_duration": 1
+    "min_duration": "1 move",
+    "max_duration": "1 move"
   },
   {
     "id": "arcana_item_scroll_moon",
@@ -1674,8 +1674,8 @@
     "field_chance": 1,
     "min_field_intensity": 1,
     "max_field_intensity": 1,
-    "min_duration": 360000,
-    "max_duration": 720000
+    "min_duration": "1 hour",
+    "max_duration": "2 hours"
   },
   {
     "id": "arcana_item_scroll_moon_blind",
@@ -1689,8 +1689,8 @@
     "effect_str": "blind",
     "min_aoe": 24,
     "max_aoe": 24,
-    "min_duration": 1800,
-    "max_duration": 3600
+    "min_duration": "18 seconds",
+    "max_duration": "36 seconds"
   },
   {
     "type": "SPELL",
@@ -1702,8 +1702,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "NO_HANDS", "NO_LEGS" ],
     "effect": "timed_event",
     "effect_str": "dim",
-    "min_duration": 540000,
-    "max_duration": 540000
+    "min_duration": "1 hour 30 minutes",
+    "max_duration": "1 hour 30 minutes"
   },
   {
     "id": "arcana_item_scroll_nature",
@@ -1724,8 +1724,8 @@
     "min_damage": -25,
     "max_damage": -50,
     "effect": "target_attack",
-    "min_duration": 500,
-    "max_duration": 500
+    "min_duration": "5 seconds",
+    "max_duration": "5 seconds"
   },
   {
     "id": "arcana_item_scroll_nature_regrowth",
@@ -1815,8 +1815,8 @@
     "effect_str": "archon_gaze_effect",
     "min_aoe": 5,
     "max_aoe": 5,
-    "min_duration": 6000,
-    "max_duration": 30000,
+    "min_duration": "1 minute",
+    "max_duration": "5 minutes",
     "field_id": "fd_archon_rift",
     "field_chance": 3,
     "min_field_intensity": 1,
@@ -1835,8 +1835,8 @@
     "max_damage": 10,
     "min_aoe": 5,
     "max_aoe": 5,
-    "min_duration": 100,
-    "max_duration": 100,
+    "min_duration": "1 second",
+    "max_duration": "1 second",
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DAMAGE", "HOSTILE_SUMMON", "PERMANENT", "SILENT", "NO_HANDS", "NO_LEGS" ]
   },
   {
@@ -1869,8 +1869,8 @@
     "effect": "target_attack",
     "min_aoe": 24,
     "max_aoe": 24,
-    "min_duration": 360000,
-    "max_duration": 720000,
+    "min_duration": "1 hour",
+    "max_duration": "2 hours",
     "field_id": "fd_veil_light",
     "field_chance": 1,
     "min_field_intensity": 3,
@@ -1886,8 +1886,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "RANDOM_DURATION", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "adrenaline",
-    "min_duration": 108000,
-    "max_duration": 216000
+    "min_duration": "18 minutes",
+    "max_duration": "36 minutes"
   },
   {
     "type": "SPELL",
@@ -1899,8 +1899,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "SILENT", "NO_HANDS", "NO_LEGS" ],
     "effect": "timed_event",
     "effect_str": "artifact_light",
-    "min_duration": 540000,
-    "max_duration": 540000
+    "min_duration": "1 hour 30 minutes",
+    "max_duration": "1 hour 30 minutes"
   },
   {
     "id": "arcana_item_scroll_sun_timewarp",
@@ -1973,8 +1973,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "hallu",
-    "min_duration": 12000,
-    "max_duration": 24000
+    "min_duration": "2 minutes",
+    "max_duration": "4 minutes"
   },
   {
     "type": "SPELL",
@@ -1986,8 +1986,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "archon_gaze_effect",
-    "min_duration": 24000,
-    "max_duration": 48000
+    "min_duration": "4 minutes",
+    "max_duration": "8 minutes"
   },
   {
     "type": "SPELL",
@@ -1999,8 +1999,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "RANDOM_DURATION", "NO_HANDS", "NO_LEGS" ],
     "effect": "target_attack",
     "effect_str": "blind",
-    "min_duration": 1000,
-    "max_duration": 2000
+    "min_duration": "10 s",
+    "max_duration": "20 s"
   },
   {
     "id": "arcana_item_spatial_displacement_wonder_paralyze",
@@ -2047,8 +2047,8 @@
     "flags": [ "NO_EXPLOSION_VFX", "NO_HANDS", "NO_LEGS", "SILENT" ],
     "effect_str": "halo_flute_effect",
     "extra_effects": [ { "id": "arcana_item_stinger_flute_empowered_fatigue", "hit_self": true } ],
-    "min_duration": 522000,
-    "max_duration": 522000
+    "min_duration": "87 m",
+    "max_duration": "87 m"
   },
   {
     "id": "arcana_item_stinger_flute_empowered_fatigue",
@@ -2079,8 +2079,8 @@
     "max_aoe": 5,
     "base_casting_time": 5,
     "final_casting_time": 5,
-    "min_duration": 252000,
-    "max_duration": 504000
+    "min_duration": "42 m",
+    "max_duration": "84 m"
   },
   {
     "id": "arcana_item_pet_heal",
@@ -2113,8 +2113,8 @@
     "min_range": 2,
     "max_range": 2,
     "effect": "target_attack",
-    "min_duration": 2500,
-    "max_duration": 3000,
+    "min_duration": "25 s",
+    "max_duration": "30 s",
     "min_damage": 80,
     "max_damage": 100,
     "field_id": "fd_electricity",
@@ -2153,8 +2153,8 @@
     "max_range": 5,
     "min_aoe": 45,
     "max_aoe": 45,
-    "min_duration": 400,
-    "max_duration": 600,
+    "min_duration": "4 s",
+    "max_duration": "6 s",
     "damage_type": "acid",
     "field_id": "fd_acid",
     "field_chance": 1,

@@ -1599,8 +1599,7 @@
         "QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ                    QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ"
       ],
       "palettes": [ "roof_palette" ],
-      "terrain": { "Q": "t_fence_metal" },
-      "liquids": { "Я": { "liquid": "water_clean", "amount": [ 0, 50 ] } }
+      "terrain": { "Q": "t_fence_metal" }
     }
   },
   {

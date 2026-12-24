@@ -3875,13 +3875,21 @@ double expected_damage( const Character &c, const item &weapon, const attack_sta
 double melee::expected_damage( const Character &c, const item &weapon,
                                const attack_statblock &attack, const monster &target )
 {
-    double chance = hit_chance( c.get_melee_hit( weapon, attack ), target.get_dodge() );
+    double melee_hit = c.get_melee_hit( weapon, attack );
+    double chance = hit_chance( melee_hit, target.get_dodge() );
     resistances resists = target.resists();
 
-    // TODO: Proper calculation here, dont just copy an average of random rolls
-    // TODO: Crits
     damage_instance calced_attack;
+    damage_instance calced_crit_attack;
     roll_all_damage( c, false, calced_attack, true, weapon, attack );
+    roll_all_damage( c, true, calced_crit_attack, true, weapon, attack );
+    // The mean melee hit is 5x melee hit
+    // This is the chance of rolling a crit.
+    float crit_chance = c.crit_chance( melee_hit * accuracy_roll_stddev,
+                                       target.get_dodge() * accuracy_roll_stddev, weapon, attack );
+    calced_attack.mult_damage( 1 - crit_chance, true );
+    calced_crit_attack.mult_damage( crit_chance, true );
+    calced_attack.add( calced_crit_attack );
     float reduced_damage_sum = std::accumulate( calced_attack.begin(), calced_attack.end(),
     0.0, [&resists]( double acc, const damage_unit & du ) {
         return acc + std::max( 0.0f, du.amount - resists.get_effective_resist( du ) );

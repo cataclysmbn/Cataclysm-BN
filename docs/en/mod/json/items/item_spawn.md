@@ -97,6 +97,7 @@ item(s):
 "charges-max": <number>,
 "active": "<bool>"
 "vars": [ { "name": "<var_name>", "value": "<var_value>" } ] ( dynamically populating item variables )
+"relic": { "relicgen": "<relicgen_id>", "randomize_name": "<optional/bool>" } ( relicgen effects to apply, and weather to add the name prefix/postfix )
 "contents-item": "<item-id>" (can be a string or an array of strings),
 "contents-group": "<group-id>" (can be a string or an array of strings),
 "ammo-item": "<ammo-item-id>",

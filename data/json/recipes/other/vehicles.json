@@ -2357,7 +2357,11 @@
     "autolearn": true,
     "using": [ [ "sewing_standard", 50 ], [ "adhesive", 5 ] ],
     "//": "Relisitically you'd need a LOT more hydrogen, but fudgd for gameplay purposes.",
-    "components": [ [ [ "c_hydrogen_gas", 50 ] ], [ [ "plastic_sheet", 2 ], [ "tarp", 2 ], [ "bag_body_bag", 2 ] ] ]
+    "components": [
+      [ [ "c_hydrogen_gas", 50 ] ],
+      [ [ "plastic_sheet", 2 ], [ "tarp", 2 ], [ "bag_body_bag", 2 ] ],
+      [ [ "rope_natural_short", 1, "LIST" ] ]
+    ]
   },
   {
     "type": "recipe",

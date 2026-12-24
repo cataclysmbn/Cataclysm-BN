@@ -324,6 +324,21 @@ auto simulates_dimension( const dimension_id &dim ) -> bool
            dim == get_map().get_bound_dimension();
 }
 
+constexpr auto furniture_emit_interval = 10_seconds;
+
+/// Makes each EMITTER furniture in @p sm emit its fields once.
+/// Use only for the primary dimension: map::emit_field() uses primary-map coordinates.
+auto emit_furniture_fields( map &here, const submap &sm, const tripoint_abs_sm &pos ) -> void
+{
+    ZoneScopedN( "field_emits" );
+    const auto origin = abs_to_map_local( here, project_to<coords::ms>( pos ) );
+    for( const auto &local : sm.field_emitter_tiles() ) {
+        for( const auto &emission : sm.get_furn( local )->emissions ) {
+            here.emit_field( origin + tripoint_rel_ms( local.x(), local.y(), 0 ), emission );
+        }
+    }
+}
+
 /// Whether the turn refreshes @p u's visibility. False while an activity or sleep skips
 /// visibility updates (ACTIVITY_SKIP_VISIBILITY option).
 auto player_visibility_refresh_allowed( const avatar &u ) -> bool
@@ -722,7 +737,7 @@ void game::setup( bool load_world_modfiles )
     } );
 
     if( load_world_modfiles ) {
-        init::load_world_modfiles( ui, get_active_world(), SAVE_ARTIFACTS );
+        init::load_world_modfiles( ui, get_active_world() );
     }
 
     init_bubble_config();
@@ -1684,8 +1699,6 @@ bool game::cleanup_at_end()
         // Save the factions', missions and set the NPC's overmap coordinates
         // Npcs are saved in the overmap.
         save_factions_missions_npcs(); //missions need to be saved as they are global for all saves.
-        // save artifacts.
-        save_artifacts();
 
         // and the overmap, and the local map.
         save_maps(); //Omap also contains the npcs who need to be saved.
@@ -3101,6 +3114,10 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
 
     // Process the items of a submap that loaded during the window only for the turns since it loaded.
     auto item_turns = std::unordered_map<const submap *, int> {};
+    const auto do_emits = calendar::ticks_between(
+                              calendar::turn - time_duration::from_turns( skipped_turns ),
+                              calendar::turn, furniture_emit_interval ) > 0;
+    auto emitter_submaps = std::vector<tripoint_abs_sm> {};
     {
         ZoneScopedN( "activity_fixed_window_batch_submaps" );
         MAPBUFFER_REGISTRY.for_each( [&]( const dimension_id & dim, mapbuffer & mb ) {
@@ -3122,6 +3139,9 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
                 item_turns.emplace( &sm, std::min( skipped_turns,
                                                    to_turns<int>( calendar::turn - sm.last_touched ) ) );
                 sm.last_touched = calendar::turn;
+                if( do_emits && dim.is_empty() && !sm.field_emitter_tiles().empty() ) {
+                    emitter_submaps.push_back( pos );
+                }
             } );
         } );
     }
@@ -3160,6 +3180,14 @@ auto game::run_activity_skip_batch_turns( const int skipped_turns,
     {
         ZoneScopedN( "activity_fixed_window_fluid_grid_update" );
         fluid_grid::update( calendar::turn );
+    }
+    // Emit once for the whole window, so heaters keep a room warm while the player waits or sleeps.
+    // Do it after the gas decay above, and after the grid update turns off furniture without power.
+    auto &primary_buffer = MAPBUFFER_REGISTRY.primary();
+    for( const auto &pos : emitter_submaps ) {
+        if( const auto *sm = primary_buffer.lookup_submap_in_memory( pos ) ) {
+            emit_furniture_fields( m, *sm, pos );
+        }
     }
 
     explosion_handler::get_explosion_queue().execute();
@@ -4532,11 +4560,6 @@ bool game::save_dimension_data()
     }, _( "dimension data" ) );
 }
 
-bool game::save_artifacts()
-{
-    return ::save_artifacts( get_active_world(), SAVE_ARTIFACTS );
-}
-
 bool game::save_maps()
 {
     try {
@@ -4629,7 +4652,6 @@ bool game::save( bool quitting )
         cata::run_on_game_save_hooks( *DynamicDataLoader::get_instance().lua );
         reset_save_ids( time( nullptr ), quitting );
         if( !save_factions_missions_npcs() ||
-            !save_artifacts() ||
             !save_maps() ||
             !save_player_data() ||
             !get_auto_pickup().save_character() ||
@@ -6164,7 +6186,7 @@ void game::world_tick()
     TracyPlot( "Active Dimensions", static_cast<int64_t>( loaded_dimensions_.size() ) );
 
     const auto fire_spread = reality_bubble_fire_spread;
-    const auto do_emits = action_time_scale::once_every_this_tick( 10_seconds );
+    const auto do_emits = action_time_scale::once_every_this_tick( furniture_emit_interval );
 
     if( !fire_spread ) {
         fire_loader.clear( submap_loader );
@@ -6209,36 +6231,14 @@ void game::world_tick()
                 sm.last_touched = calendar::turn;
 
                 // Furniture field emitters — covers all loaded submaps, not just the bubble.
-                // Primary dimension only: m.emit_field() operates in primary-map coordinates.
-                // emitter_cache holds the positions of EMITTER furniture, lazily rebuilt on first
-                // use after furniture changes and iterated directly on subsequent ticks.
+                // field_emitter_tiles() rebuilds its cache only after furniture changes.
                 if( do_emits && dim.is_empty() ) {
-                    if( !sm.emitter_cache.has_value() ) {
+                    if( !sm.field_emitter_cache.has_value() ) {
                         ++total_emitter_dirty_submaps;
-                        ZoneScopedN( "field_emits_rebuild" );
-                        auto &positions = sm.emitter_cache.emplace();
-                        std::ranges::for_each(
-                            cata::views::cartesian_product( std::views::iota( 0, SEEX ),
-                                                            std::views::iota( 0, SEEY ) ),
-                        [&]( const auto & xy ) {
-                            const point_sm_ms p( std::get<0>( xy ), std::get<1>( xy ) );
-                            if( sm.get_furn( p ).obj().has_flag( "EMITTER" ) ) {
-                                positions.emplace_back( p );
-                            }
-                        } );
                     }
-                    if( !sm.emitter_cache->empty() ) {
+                    if( !sm.field_emitter_tiles().empty() ) {
                         ++total_emitter_active_submaps;
-                        ZoneScopedN( "field_emits" );
-                        const auto bub_sm_origin = abs_to_map_local( m, project_to<coords::ms>( pos_sm ) );
-                        std::ranges::for_each( *sm.emitter_cache, [&]( const point_sm_ms & lp ) {
-                            const tripoint_bub_ms local_pos = bub_sm_origin + tripoint_rel_ms( lp.x(), lp.y(), 0 );
-                            std::ranges::for_each(
-                                sm.get_furn( lp ).obj().emissions,
-                            [&]( const emit_id & e ) {
-                                m.emit_field( local_pos, e );
-                            } );
-                        } );
+                        emit_furniture_fields( m, sm, pos_sm );
                     }
                 }
 

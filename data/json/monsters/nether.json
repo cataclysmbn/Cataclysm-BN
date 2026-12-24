@@ -421,9 +421,23 @@
     "melee_cut": 6,
     "dodge": 7,
     "armor_bash": 8,
+    "vision_day": 50,
+    "vision_night": 18,
     "harvest": "exempt",
     "death_function": [ "MELT" ],
-    "flags": [ "SMELLS", "HEARS", "GOODHEARING", "NOHEAD", "BASHES", "FLIES", "PLASTIC", "NO_BREATHE", "HIT_AND_RUN", "NOGIB" ]
+    "flags": [
+      "SEES",
+      "SMELLS",
+      "HEARS",
+      "GOODHEARING",
+      "NOHEAD",
+      "BASHES",
+      "FLIES",
+      "PLASTIC",
+      "NO_BREATHE",
+      "HIT_AND_RUN",
+      "NOGIB"
+    ]
   },
   {
     "id": "mon_gozu",

@@ -64,6 +64,28 @@
     "diff": 1
   },
   {
+    "id": "mon_dummy_tutorial",
+    "type": "MONSTER",
+    "name": { "str": "dummy", "str_pl": "dummies" },
+    "description": "This dummy serves for only one purpose - to teach players how to hit monsters.",
+    "looks_like": "f_mannequin",
+    "default_faction": "",
+    "species": [ "UNKNOWN" ],
+    "volume": "62500 ml",
+    "weight": "81500 g",
+    "hp": 50,
+    "speed": 100,
+    "material": [ "wood" ],
+    "symbol": "X",
+    "color": "white",
+    "aggression": 100,
+    "melee_cut": 0,
+    "vision_day": 1,
+    "harvest": "exempt",
+    "death_function": [ "MELT" ],
+    "flags": [ "IMMOBILE", "NOT_HALLUCINATION" ]
+  },
+  {
     "id": "mon_dragon_dummy",
     "type": "MONSTER",
     "name": { "str": "ancient red dragon" },

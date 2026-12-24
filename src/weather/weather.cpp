@@ -1401,6 +1401,13 @@ auto is_in_sunlight(const map& m, const tripoint_bub_ms& p, const weather_type_i
         && weather->sun_intensity >= sun_intensity_type::light;
 }
 
+auto can_see_sky(const map& m, const tripoint_bub_ms& p) -> bool {
+    if (!is_sheltered(m, p)) { return true; }
+    return std::ranges::any_of(m.points_in_radius(p, 1), [&m](const tripoint_bub_ms& adjacent) {
+        return m.inbounds(adjacent) && m.is_outside(adjacent);
+    });
+}
+
 } // namespace weather
 
 ///@}

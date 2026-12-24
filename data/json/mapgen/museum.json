@@ -102,10 +102,10 @@
     "object": {
       "fill_ter": "t_flat_roof",
       "rows": [
-        " R   R    R  R    R   R ",
+        " O   O    O  O    O   O ",
         " ---------------------- ",
         " -....................- ",
-        " -........U........M..- ",
+        " -........U........R..- ",
         " -....................- ",
         " -....ooo..oo..ooo....- ",
         " -....ooo..oo..ooo....- ",
@@ -128,12 +128,7 @@
         " ---------------------- "
       ],
       "palettes": [ "roof_palette" ],
-      "terrain": { "R": "t_column" },
-      "nested": {
-        "U": { "chunks": [ "roof_2x2_infrastructure" ] },
-        "M": { "chunks": [ "roof_2x2_infrastructure_1" ] },
-        "Z": { "chunks": [ "roof_2x2_infrastructure_2" ] }
-      },
+      "terrain": { "O": "t_column" },
       "place_nested": [
         {
           "chunks": [

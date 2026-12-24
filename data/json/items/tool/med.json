@@ -89,8 +89,10 @@
     "volume": "15 ml",
     "price": "10 USD",
     "price_postapoc": "250 cent",
-    "to_hit": -3,
-    "cutting": 7,
+    "attacks": [
+      { "id": "CUT", "to_hit": -3, "damage": { "values": [ { "damage_type": "cut", "amount": 7 } ] } },
+      { "id": "THRUST", "to_hit": -3, "damage": { "values": [ { "damage_type": "stab", "amount": 7 } ] } }
+    ],
     "material": "steel",
     "symbol": ",",
     "color": "light_gray",

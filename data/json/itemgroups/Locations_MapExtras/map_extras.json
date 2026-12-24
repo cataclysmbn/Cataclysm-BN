@@ -34,7 +34,7 @@
       { "group": "default_zombie_clothes" },
       { "group": "bags", "damage": [ 1, 4 ] },
       { "group": "default_zombie_items_pockets", "prob": 50 },
-      { "group": "carried_guns_pistol_common", "prob": 5 },
+      { "group": "carried_guns_pistol_common", "prob": 5, "dirt": [ 0, 1500 ] },
       { "group": "camping", "prob": 75, "count": [ 1, 2 ] },
       {
         "distribution": [ { "group": "fridge_alcohol_random", "prob": 75 }, { "group": "smokedrugs", "prob": 25 } ],

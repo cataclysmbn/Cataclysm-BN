@@ -36,6 +36,7 @@
 #include "overmap/overmap_ui.h"
 #include "overmap/overmapbuffer.h"
 #include "game/panels_utility.h"
+#include "game/sundial.h"
 #include "utils/path_info.h"
 #include "player.h"
 #include "pldata.h"
@@ -1664,6 +1665,18 @@ static void draw_moon_wide( const avatar &u, const catacurses::window &w )
     wnoutrefresh( w );
 }
 
+static void draw_sundial( const avatar &u, const catacurses::window &w )
+{
+    werase( w );
+    // NOLINTNEXTLINE(cata-use-named-point-constants)
+    mvwprintz( w, point( 1, 0 ), c_light_gray, _( "Sky  :" ) );
+    const int bar_x = 8;
+    nc_color clr = c_white;
+    print_colored_text( w, point( bar_x, 0 ), clr, c_white,
+                        sundial::text( u, getmaxx( w ) - bar_x - 1 ) );
+    wnoutrefresh( w );
+}
+
 static void draw_weapon_labels( const avatar &u, const catacurses::window &w )
 {
     werase( w );
@@ -2469,6 +2482,7 @@ static std::vector<window_panel> initialize_default_classic_panels()
     ret.emplace_back( draw_weightvolume_classic, translate_marker( "Wgt/Vol" ), 1, 44,
                       true );
     ret.emplace_back( draw_time_classic, translate_marker( "Time" ), 1, 44, true );
+    ret.emplace_back( draw_sundial, translate_marker( "Sundial" ), 1, 44, false );
     ret.emplace_back( draw_wind, translate_marker( "Wind" ), 1, 44, false );
     ret.emplace_back( draw_armor, translate_marker( "Armor" ), 5, 44, false );
     ret.emplace_back( draw_armor_comp, translate_marker( "comp.Armor" ), 1, 32, false );
@@ -2497,6 +2511,7 @@ static std::vector<window_panel> initialize_default_compact_panels()
     ret.emplace_back( draw_mana_compact, translate_marker( "Mana" ), 1, 32, true,
                       spell_panel );
     ret.emplace_back( draw_time, translate_marker( "Time" ), 1, 32, true );
+    ret.emplace_back( draw_sundial, translate_marker( "Sundial" ), 1, 32, false );
     ret.emplace_back( draw_needs_compact, translate_marker( "Needs" ), 3, 32, true );
     ret.emplace_back( draw_env_compact, translate_marker( "Env" ), 6, 32, true );
     ret.emplace_back( draw_veh_compact, translate_marker( "Vehicle" ), 2, 32, true, veh_panel );
@@ -2537,6 +2552,7 @@ static std::vector<window_panel> initialize_default_label_narrow_panels()
     ret.emplace_back( draw_sound_narrow, translate_marker( "Sound" ), 1, 32, true );
     ret.emplace_back( draw_messages, translate_marker( "Log" ), -2, 32, true );
     ret.emplace_back( draw_moon_narrow, translate_marker( "Moon" ), 2, 32, false );
+    ret.emplace_back( draw_sundial, translate_marker( "Sundial" ), 1, 32, false );
     ret.emplace_back( draw_armor_padding, translate_marker( "Armor" ), 5, 32, false );
     ret.emplace_back( draw_armor_comp, translate_marker( "comp.Armor" ), 1, 32, false );
     ret.emplace_back( draw_compass_padding, translate_marker( "Compass" ), 8, 32,
@@ -2574,6 +2590,7 @@ static std::vector<window_panel> initialize_default_label_panels()
     ret.emplace_back( draw_sound_labels, translate_marker( "Sound" ), 1, 44, true );
     ret.emplace_back( draw_messages, translate_marker( "Log" ), -2, 44, true );
     ret.emplace_back( draw_moon_wide, translate_marker( "Moon" ), 1, 44, false );
+    ret.emplace_back( draw_sundial, translate_marker( "Sundial" ), 1, 44, false );
     ret.emplace_back( draw_armor_padding, translate_marker( "Armor" ), 5, 44, false );
     ret.emplace_back( draw_armor_comp, translate_marker( "comp.Armor" ), 1, 32, false );
     ret.emplace_back( draw_compass_padding, translate_marker( "Compass" ), 8, 44,
