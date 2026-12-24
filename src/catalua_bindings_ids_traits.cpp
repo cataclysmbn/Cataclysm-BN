@@ -1,6 +1,7 @@
 #include "catalua_bindings_ids_common.h"
 
 #include "flag.h"
+#include "item_group.h"
 #include "game/flag_trait.h"
 #include "martialarts.h"
 #include "item/material.h"
@@ -11,6 +12,7 @@
 
 auto cata::detail::reg_game_ids_traits( sol::state &lua ) -> void
 {
+    reg_id<Item_group, false>( lua );
     reg_id<json_flag, false>( lua );
     reg_id<json_trait_flag, false>( lua );
     reg_id<ma_buff, false>( lua );
