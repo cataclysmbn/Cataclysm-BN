@@ -1191,7 +1191,19 @@
     // No power cost; Everything is mixed or weak effect
     "min_power": 0,
     "max_power": 0,
-    // No name prefixes / postfixes; Dont make it look odd
+    // Postfix with names of saints, generally patron saints of some profession that might benefit from some of the below effects
+    "name_postfix": [
+      { "postfix": "of St. Amand", "weight": 1 },
+      { "postfix": "of St. Damian", "weight": 1 },
+      { "postfix": "of St. Dominic", "weight": 1 },
+      { "postfix": "of St. Genesius", "weight": 1 },
+      { "postfix": "of St. Marinus", "weight": 1 },
+      { "postfix": "of St. Lawrence", "weight": 1 },
+      { "postfix": "of St. Quentin", "weight": 1 },
+      { "postfix": "of St. Sebastian", "weight": 1 },
+      { "postfix": "of St. Theodore", "weight": 1 },
+      { "postfix": "of St. Ursula", "weight": 1 },
+    ],
     "itypes": [
       { "itype": "small_relic", "weight": 100 },
     ],
@@ -1205,6 +1217,31 @@
           { "weight": 1, "cost": 0, "enchantments": "SMALL_RELIC_SOCIALABLE" },
           { "weight": 1, "cost": 0, "enchantments": "SMALL_RELIC_KNOWLEDGE" },
           { "weight": 1, "cost": 0, "enchantments": "SMALL_RELIC_WILLPOWER" },
+        ],
+      },
+    ],
+  },
+  {
+    "type": "relicgen",
+    "id": "etched_skull",
+    // No power cost, pick a single effect that's mixed or slightly positive
+    "min_power": 0,
+    "max_power": 0,
+    "itypes": [
+      { "itype": "etched_skull", "weight": 100 },
+    ],
+    "name_prefix": [{ "prefix": "hateful", "weight": 1 }, { "prefix": "grimacing", "weight": 1 }, { "prefix": "bloody", "weight": 1 }, { "prefix": "foul", "weight": 1 }, { "prefix": "blackened", "weight": 1 }, { "prefix": "scorched", "weight": 1 }],
+    "effects": [
+      {
+        "min_count": 1,
+        "max_count": 1,
+        "effects": [
+          { "weight": 1, "cost": 0, "enchantments": "ETCHED_SKULL_ADRENALINE" },
+          { "weight": 1, "cost": 0, "enchantments": "ETCHED_SKULL_HEALTH" },
+          { "weight": 1, "cost": 0, "enchantments": "ETCHED_SKULL_HEAT" },
+          { "weight": 1, "cost": 0, "enchantments": "ETCHED_SKULL_KAMIKAZE" },
+          { "weight": 1, "cost": 0, "enchantments": "ETCHED_SKULL_OVERKILL" },
+          { "weight": 1, "cost": 0, "enchantments": "ETCHED_SKULL_STAMINA" },
         ],
       },
     ],
