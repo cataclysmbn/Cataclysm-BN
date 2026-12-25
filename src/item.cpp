@@ -2345,7 +2345,7 @@ void item::ammo_info( std::vector<iteminfo> &info, const iteminfo_query *parts, 
                                ? static_cast<int>( ammo.shape->get_range() )
                                : ammo.range );
         }
-        if( get_option<bool>( "MINIMUM_ARMING_DISTANCE" ) && ammo.arming_dist != 0 ) {
+        if( get_option<bool>( "MINIMUM_ARMING_DISTANCE" ) && ammo.arming_dist > 0 ) {
             info.emplace_back( "AMMO", space + _( "Minimum Arming Distance: " ), "",
                                iteminfo::no_newline | iteminfo::lower_is_better, ammo.arming_dist );
         }
@@ -2519,7 +2519,7 @@ void item::gun_info( const item *mod, std::vector<iteminfo> &info, const iteminf
         }
     }
     if( get_option<bool>( "MINIMUM_ARMING_DISTANCE" ) && curammo != nullptr &&
-        curammo->ammo->arming_dist ) {
+        curammo->ammo->arming_dist > 0 ) {
         info.emplace_back( "AMMO", _( "Minimum Arming Distance: " ), "",
                            iteminfo::lower_is_better, curammo->ammo->arming_dist );
     }

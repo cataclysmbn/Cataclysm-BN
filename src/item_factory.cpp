@@ -1510,6 +1510,9 @@ void Item_factory::check_definitions() const
             if( type->ammo->range != 0 && type->ammo->shape ) {
                 msg += string_format( "shape is set, but range is %d != 0", type->ammo->range );
             }
+            if( type->ammo->arming_dist < 0 ) {
+                msg += "arming_distance should not be negative\n";
+            }
             if( type->ammo->shot ) {
                 if( type->ammo->shot->count <= 0 ) {
                     msg += string_format( "shot.count must be positive, but is %d\n",
