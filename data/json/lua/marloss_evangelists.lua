@@ -16,8 +16,8 @@ local trait_marloss_yellow = MutationBranchId.new("MARLOSS_YELLOW")
 local trait_marloss_avoid = MutationBranchId.new("MARLOSS_AVOID")
 
 ---DDA EOC_MARLOSS_BERRY_CONSUME: Tarius force-feeds a Marloss berry.
----Invoking the berry's use action runs iuse::marloss, BN's hardcoded
----equivalent of the EOC consumption chain (including the MARLOSS_AVOID and
+---Invoking the berry's use action runs the MARLOSS use action (lua/mycus.lua),
+---BN's equivalent of the EOC consumption chain (including the MARLOSS_AVOID and
 ---THRESH_MYCUS guards, the consumes_marloss_item event and spore spawning).
 ---@param params DialogueFunctionsParams
 function marloss_evangelists.tarius_force_feed(params)

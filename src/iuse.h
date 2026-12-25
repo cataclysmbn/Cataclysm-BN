@@ -53,10 +53,6 @@ int plantblech( player *, item *, bool, const tripoint_bub_ms & );
 int purifier( player *, item *, bool, const tripoint_bub_ms & );
 int purify_iv( player *, item *, bool, const tripoint_bub_ms & );
 int purify_smart( player *, item *, bool, const tripoint_bub_ms & );
-int marloss( player *, item *, bool, const tripoint_bub_ms & );
-int marloss_seed( player *, item *, bool, const tripoint_bub_ms & );
-int marloss_gel( player *, item *, bool, const tripoint_bub_ms & );
-int mycus( player *, item *, bool, const tripoint_bub_ms & );
 int petfood( player *, item *, bool, const tripoint_bub_ms & );
 int antiasthmatic( player *, item *, bool, const tripoint_bub_ms & );
 // TOOLS

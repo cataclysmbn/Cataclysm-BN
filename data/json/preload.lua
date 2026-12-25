@@ -68,3 +68,21 @@ end)
 
 game.examine_functions["ORE_SMELTER_EMPTY"] = function(...) return mod.ore_smelter.examine_empty(...) end
 game.examine_functions["ORE_SMELTER_FULL"] = function(...) return mod.ore_smelter.examine_full(...) end
+
+-- Mycus and Marloss (lua/mycus.lua)
+game.iuse_functions["MARLOSS"] = function(...) return mod.mycus.use_marloss(...) end
+game.iuse_functions["MARLOSS_SEED"] = function(...) return mod.mycus.use_marloss_seed(...) end
+game.iuse_functions["MARLOSS_GEL"] = function(...) return mod.mycus.use_marloss_gel(...) end
+game.iuse_functions["MYCUS"] = function(...) return mod.mycus.use_mycus(...) end
+game.examine_functions["mycus_fungus"] = function(...) return mod.mycus.examine_fungus(...) end
+game.examine_functions["mycus_flower_marloss"] = function(...) return mod.mycus.examine_flower_marloss(...) end
+game.examine_functions["mycus_shrub_marloss"] = function(...) return mod.mycus.examine_shrub_marloss(...) end
+game.examine_functions["mycus_tree_marloss"] = function(...) return mod.mycus.examine_tree_marloss(...) end
+game.harvest_functions["mycus_fungal_seeds"] = function(...) return mod.mycus.harvest_fungal_seeds(...) end
+game.harvest_functions["mycus_marloss_seed"] = function(...) return mod.mycus.harvest_marloss_seed(...) end
+game.mutation_functions["M_FERTILE"] = { on_activate = function(...) return mod.mycus.activate_spores(...) end }
+game.mutation_functions["M_BLOOM"] = { on_activate = function(...) return mod.mycus.activate_blossoms(...) end }
+game.mutation_functions["M_PROVENANCE"] = {
+  on_activate = function(...) return mod.mycus.activate_spores_and_blossoms(...) end,
+}
+game.add_hook("on_character_effect", function(...) return mod.mycus.on_character_effect(...) end)

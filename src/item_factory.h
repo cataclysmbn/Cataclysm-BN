@@ -224,6 +224,9 @@ class Item_factory
             return iuse_function_list.find( type ) != iuse_function_list.end();
         }
 
+        /** The use function registered under `type`, or nullptr if there is none. */
+        auto get_iuse( const item_action_id &type ) const -> const use_function *; // *NOPAD*
+
         void load_item_blacklist( const JsonObject &json );
 
         /** Get all item templates (both static and runtime) */
