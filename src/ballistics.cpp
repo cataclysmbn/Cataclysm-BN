@@ -695,9 +695,13 @@ auto projectile_attack( const projectile &proj_arg, const tripoint_bub_ms &sourc
         apply_net_tangle_aoe( tp );
     }
 
-    apply_ammo_effects( tp, proj.get_ammo_effects(), origin );
+    const bool suppress_explosion = rl_dist( source, tp ) <= proj.arming_dist;
+    if( suppress_explosion && g->u.sees( tp ) ) {
+        add_msg( m_warning, _( "The projectile was too close to detonate!" ) );
+    }
+    apply_ammo_effects( tp, proj.get_ammo_effects(), origin, suppress_explosion );
     const auto &expl = proj.get_custom_explosion();
-    if( expl ) {
+    if( expl && !suppress_explosion ) {
         explosion_handler::explosion( tp, expl, origin );
     }
 

@@ -158,7 +158,7 @@
     "type": "AMMO",
     "name": { "str": "12ga explosive slug" },
     "//": "$30/shot thanks to tight regulation, one way or another.",
-    "description": "A shotgun shell shooting a small explosive.  Damaging, but rather inaccurate and short ranged.  Banned in several states.",
+    "description": "A shotgun shell shooting a small explosive.  Damaging, but rather inaccurate and dangerous to use at close range.  Banned in several states.",
     "price": "30 USD",
     "price_postapoc": "16 USD",
     "count": 5,

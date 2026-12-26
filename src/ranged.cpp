@@ -1404,6 +1404,9 @@ int ranged::fire_gun( Character &who, const tripoint_bub_ms &target, int max_sho
         // Ensure range doesn't go below 1
         projectile.range = std::max( 1, projectile.range + ench_range_bonus );
 
+        if( get_option<bool>( "MINIMUM_ARMING_DISTANCE" ) && gun.ammo_data() ) {
+            projectile.arming_dist = gun.ammo_data()->ammo->arming_dist;
+        }
         // Slings use ammo damage or damage from throwing the ammo, whichever is higher
         if( gun.gun_skill() == skill_throw && !who.is_fake() && gun.ammo_data() ) {
             item &tmp = *item::spawn_temporary( item( gun.ammo_data() ) );
