@@ -540,9 +540,11 @@ TEST_CASE("can autodrive", "[vehicle][autodrive]") {
     REQUIRE(here.visibility_caches_dirty());
 
     // Block every tile of two columns 6 and 7 tiles east of the car, so no route goes around.
-    const auto place_wall = [](const auto& place) {
+    const auto place_wall = [&here](const auto& place) {
         for (const auto x : {66, 67}) {
-            for (const auto y : iota(0, MAPSIZE_Y)) { place(tripoint_bub_ms(x, y, 0)); }
+            for (const auto y : iota(0, here.getmapsize() * SEEY)) {
+                place(tripoint_bub_ms(x, y, 0));
+            }
         }
     };
 
@@ -907,7 +909,7 @@ TEST_CASE("autodrives_flying_vehicle_over_open_air", "[vehicle][autodrive]") {
     SECTION("flies over open air") { CHECK(veh_ptr->do_autodrive(you) == autodrive_result::ok); }
     SECTION("stops before walls at its height") {
         for (const auto x : {66, 67}) {
-            for (const auto y : std::views::iota(0, MAPSIZE_Y)) {
+            for (const auto y : std::views::iota(0, here.getmapsize() * SEEY)) {
                 here.ter_set(tripoint_bub_ms(x, y, 1), t_wall);
             }
         }
