@@ -3046,6 +3046,49 @@ void veh_interact::complete_vehicle(Character& who) {
                         vpinfo.name());
                 break;
             }
+
+            // Need map-relative coordinates to compare to output of look_around.
+            // Need to call coord_translate() directly since it's a new part.
+            const auto vehp = veh->mount_to_bubble(cursor_pos);
+
+            std::optional<units::angle> light_direction; // store direction here for later installation
+
+            if (vpinfo.has_flag(VPFLAG_CONE_LIGHT) || vpinfo.has_flag(VPFLAG_WIDE_CONE_LIGHT)
+                || vpinfo.has_flag(VPFLAG_HALF_CIRCLE_LIGHT)) {
+
+                // Stash offset and set it to the location of the part so look_around will start
+                // there.
+                tripoint_rel_ms old_view_offset;
+
+                auto* u = who.as_avatar();
+                if (u) {
+                    old_view_offset = u->view_offset;
+                    u->view_offset = vehp - who.bub_pos();
+                }
+
+
+                tripoint_rel_ms delta;
+                std::optional<tripoint_bub_ms> chosen;
+                do {
+                    popup(
+                        _("Press space, choose a facing direction for the new %s and confirm with enter. Press esc or Space to cancel."),
+                        vpinfo.name());
+                    chosen = g->look_around();
+                    if (!chosen) { break; }
+                    delta = *chosen - vehp;
+                    // atan2 only gives reasonable values when delta is not all zero
+                } while (delta == tripoint_rel_ms::zero());
+
+                // Restore previous view offsets.
+                if (u) { u->view_offset = old_view_offset; }
+                if (!chosen) {
+                    popup(_("Installation cancelled."));
+                    break;
+                } // leave installation if no spot chosen
+
+                light_direction = normalize(atan2(delta.raw().xy()) - veh->face.dir());
+            }
+
             detached_ptr<item> base;
             if (using_debug_hammerspace) {
                 base = spawn_debug_install_base(vpinfo);
@@ -3079,42 +3122,8 @@ void veh_interact::complete_vehicle(Character& who) {
                 break;
             }
 
-            // Need map-relative coordinates to compare to output of look_around.
-            // Need to call coord_translate() directly since it's a new part.
-            const auto vehp = veh->mount_to_bubble(cursor_pos);
-
-            if (vpinfo.has_flag(VPFLAG_CONE_LIGHT) || vpinfo.has_flag(VPFLAG_WIDE_CONE_LIGHT)
-                || vpinfo.has_flag(VPFLAG_HALF_CIRCLE_LIGHT)) {
-
-
-                // Stash offset and set it to the location of the part so look_around will start
-                // there.
-                tripoint_rel_ms old_view_offset;
-
-                auto* u = who.as_avatar();
-                if (u) {
-                    old_view_offset = u->view_offset;
-                    u->view_offset = vehp - who.bub_pos();
-                }
-
-
-                tripoint_rel_ms delta;
-                do {
-                    popup(
-                        _("Press space, choose a facing direction for the new %s and confirm with enter."),
-                        vpinfo.name());
-                    const std::optional<tripoint_bub_ms> chosen = g->look_around();
-                    if (!chosen) { continue; }
-                    delta = *chosen - vehp;
-                    // atan2 only gives reasonable values when delta is not all zero
-                } while (delta == tripoint_rel_ms::zero());
-
-                // Restore previous view offsets.
-                if (u) { u->view_offset = old_view_offset; }
-
-                units::angle dir = normalize(atan2(delta.raw().xy()) - veh->face.dir());
-
-                veh->part(partnum).direction = dir;
+            if (light_direction) {
+                veh->part(partnum).direction = *light_direction;
             }
 
             // TODO: allow boarding for non-players as well.
