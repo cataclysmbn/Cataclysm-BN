@@ -1251,7 +1251,9 @@ void avatar_action::mend( avatar &you, item *loc )
 bool avatar_action::eat_here( avatar &you )
 {
     map &here = get_map();
-    if( ( you.has_active_mutation( trait_RUMINANT ) || you.has_active_mutation( trait_GRAZER ) || you.has_enchantment_flag( ench_flag_EAT_PLANT ) || you.has_enchantment_flag( ench_flag_EAT_BUSH ) ) &&
+    if( ( you.has_active_mutation( trait_RUMINANT ) || you.has_active_mutation( trait_GRAZER ) ||
+          you.has_enchantment_flag( ench_flag_EAT_PLANT ) ||
+          you.has_enchantment_flag( ench_flag_EAT_BUSH ) ) &&
         ( here.ter( you.bub_pos() ) == t_underbrush || here.ter( you.bub_pos() ) == t_shrub ) ) {
         item &food = *item::spawn_temporary( itype_underbrush, calendar::turn, 1 );
         if( you.get_stored_kcal() > you.max_stored_kcal() -
@@ -1266,8 +1268,9 @@ bool avatar_action::eat_here( avatar &you )
             return true;
         }
     }
-    if( ( you.has_active_mutation( trait_GRAZER ) || you.has_enchantment_flag( ench_flag_EAT_PLANT ) ) && ( here.ter( you.bub_pos() ) == t_grass ||
-            here.ter( you.bub_pos() ) == t_grass_long || here.ter( you.bub_pos() ) == t_grass_tall ) ) {
+    if( ( you.has_active_mutation( trait_GRAZER ) ||
+          you.has_enchantment_flag( ench_flag_EAT_PLANT ) ) && ( here.ter( you.bub_pos() ) == t_grass ||
+                  here.ter( you.bub_pos() ) == t_grass_long || here.ter( you.bub_pos() ) == t_grass_tall ) ) {
         item &food = *item::spawn_temporary( itype_grass, calendar::turn, 1 );
         if( you.get_stored_kcal() > you.max_stored_kcal() -
             food.get_comestible()->default_nutrition.kcal ) {
