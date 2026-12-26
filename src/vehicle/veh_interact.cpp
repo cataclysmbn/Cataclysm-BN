@@ -3051,7 +3051,8 @@ void veh_interact::complete_vehicle(Character& who) {
             // Need to call coord_translate() directly since it's a new part.
             const auto vehp = veh->mount_to_bubble(cursor_pos);
 
-            std::optional<units::angle> light_direction; // store direction here for later installation
+            std::optional<units::angle> light_direction; // store direction here for later
+                                                         // installation
 
             if (vpinfo.has_flag(VPFLAG_CONE_LIGHT) || vpinfo.has_flag(VPFLAG_WIDE_CONE_LIGHT)
                 || vpinfo.has_flag(VPFLAG_HALF_CIRCLE_LIGHT)) {
@@ -3122,9 +3123,7 @@ void veh_interact::complete_vehicle(Character& who) {
                 break;
             }
 
-            if (light_direction) {
-                veh->part(partnum).direction = *light_direction;
-            }
+            if (light_direction) { veh->part(partnum).direction = *light_direction; }
 
             // TODO: allow boarding for non-players as well.
             player* const pl = g->critter_at<player>(vehp);
