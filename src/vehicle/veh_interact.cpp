@@ -57,7 +57,6 @@
 #include <array>
 #include <cmath>
 #include <functional>
-#include <iostream>
 #include <iterator>
 #include <memory>
 #include <numeric>
@@ -3221,17 +3220,13 @@ void veh_interact::complete_vehicle(Character& who) {
             if (veh->part_flag(vehicle_part, "POWER_TRANSFER")) {
                 veh->remove_remote_part(vehicle_part);
             }
-            if (veh->is_towing() || veh->is_towed()) {
-                std::cout << "vehicle is towing/towed" << '\n';
-                vehicle* other_veh =
-                    veh->is_towing() ? veh->tow_data.get_towed() : veh->tow_data.get_towed_by();
-                if (other_veh) {
-                    std::cout << "other veh exists" << '\n';
+            if (vehicle* other_veh = veh->tow_data.get_other_vehicle()) {
+                const int other_tow_part = other_veh->get_tow_part();
+                if (other_tow_part >= 0) {
                     other_veh->remove_part(
-                        other_veh->part_with_feature(other_veh->get_tow_part(), "TOW_CABLE", true));
-                    other_veh->tow_data.clear_towing();
+                        other_veh->part_with_feature(other_tow_part, "TOW_CABLE", true));
                 }
-                veh->tow_data.clear_towing();
+                veh->tow_data.clear_towing_symmetric(veh);
             }
             bool broken = veh->part(vehicle_part).is_broken();
 
