@@ -2099,11 +2099,10 @@ void throw_activity_actor::do_turn( player_activity &act, Character &who )
     item *it = &*target;
     std::optional<tripoint_bub_ms> blind_throw_pos = blind_throw_from_pos;
 
-    // Stop the activity. Whether we will or will not throw doesn't matter.
-    act.set_to_null();
     if( !who.is_avatar() ) {
         // Sanity check
         debugmsg( "ACT_THROW is not applicable for NPCs." );
+        act.set_to_null();
         return;
     }
 
@@ -2122,6 +2121,8 @@ void throw_activity_actor::do_turn( player_activity &act, Character &who )
     }
 
     if( trajectory.empty() ) {
+        // Player cancelled the targeting UI — stop throwing.
+        act.set_to_null();
         return;
     }
 
@@ -2132,6 +2133,18 @@ void throw_activity_actor::do_turn( player_activity &act, Character &who )
     }
     detached_ptr<item> det = target->split( 1 );
     ranged::throw_item( who, trajectory.back(), std::move( det ), blind_throw_pos );
+
+    if( !target ) {
+        // Stack exhausted — nothing left to throw.
+        act.set_to_null();
+    } else {
+        // Keep the activity alive for the next throw. moves_left = 1 was too small:
+        // the activity system deducts one move per turn, so 1 → 0 and the activity
+        // completes. Give the activity a full turn's worth of moves so it survives
+        // the tick-over and re-opens the targeting UI next turn.
+        act.moves_left = std::max( 1, static_cast<int>( who.get_speed() ) );
+        act.interruptable_with_kb = false;
+    }
 }
 
 void throw_activity_actor::serialize( JsonOut &jsout ) const
