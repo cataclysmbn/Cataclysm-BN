@@ -824,20 +824,23 @@
     "id": "ACT_DIG",
     "type": "activity_type",
     "verb": "digging",
-    "complex_moves": { "speed": true, "stats": [ [ "STR" ] ], "qualities": [ [ "DIG" ] ] }
+    "complex_moves": { "speed": true, "stats": [ [ "STR" ] ], "qualities": [ [ "DIG" ] ] },
+    "bubble_size_effect": "idle"
   },
   {
     "id": "ACT_DIG_CHANNEL",
     "type": "activity_type",
     "verb": "digging",
-    "complex_moves": { "speed": true, "stats": [ [ "STR" ] ], "qualities": [ [ "DIG" ] ] }
+    "complex_moves": { "speed": true, "stats": [ [ "STR" ] ], "qualities": [ [ "DIG" ] ] },
+    "bubble_size_effect": "idle"
   },
   {
     "id": "ACT_FILL_PIT",
     "type": "activity_type",
     "time_skip": true,
     "verb": "filling",
-    "complex_moves": { "speed": true, "stats": [ [ "STR" ] ], "qualities": [ [ "DIG" ] ] }
+    "complex_moves": { "speed": true, "stats": [ [ "STR" ] ], "qualities": [ [ "DIG" ] ] },
+    "bubble_size_effect": "idle"
   },
   {
     "id": "ACT_SHAVE",
