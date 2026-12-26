@@ -273,8 +273,6 @@ bool WORLDINFO::save( const bool is_conversion ) const
                 if( !elem.second.getDefaultText().empty() ) {
                     jout.start_object();
 
-                    jout.member( "info", elem.second.getTooltip() );
-                    jout.member( "default", elem.second.getDefaultText( false ) );
                     jout.member( "name", elem.first );
                     jout.member( "value", elem.second.getValue( true ) );
 
