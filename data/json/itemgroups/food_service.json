@@ -698,7 +698,7 @@
     "type": "item_group",
     "subtype": "distribution",
     "entries": [
-      { "item": "oatmeal", "prob": 50 },
+      { "item": "oatmeal", "prob": 50, "charges": 40 },
       { "item": "cereal", "prob": 65 },
       { "item": "cereal2", "prob": 55 },
       { "item": "cereal3", "prob": 65 },
@@ -712,9 +712,9 @@
     "type": "item_group",
     "subtype": "distribution",
     "entries": [
-      { "item": "spaghetti_raw", "prob": 60 },
+      { "item": "spaghetti_raw", "prob": 60, "charges": 16 },
       { "item": "lasagne_raw", "prob": 50 },
-      { "item": "macaroni_raw", "prob": 60 },
+      { "item": "macaroni_raw", "prob": 60, "charges": 16 },
       { "item": "noodles_fast", "prob": 50 }
     ]
   },
@@ -725,18 +725,18 @@
     "entries": [
       { "item": "flour", "prob": 60, "charges": 40 },
       { "item": "flour", "prob": 5, "charges": 120, "container-item": "box_medium" },
-      { "item": "cornmeal", "prob": 50 },
-      { "item": "yeast", "prob": 40 },
+      { "item": "cornmeal", "prob": 50, "charges": 40 },
+      { "item": "yeast", "prob": 40, "charges": 100 },
       { "item": "powder_eggs", "prob": 55 },
       { "item": "milk_UHT", "prob": 15 },
       { "item": "milk_evap", "prob": 25 },
       { "item": "con_milk", "prob": 25 },
-      { "item": "milk_powder", "prob": 45 },
+      { "item": "milk_powder", "prob": 45, "charges": 16 },
       { "item": "rennet", "prob": 5 },
-      { "item": "salt", "prob": 50 },
+      { "item": "salt", "prob": 50, "charges": 400 },
       { "item": "soysauce", "prob": 25 },
-      { "item": "sugar", "prob": 60 },
-      { "item": "dry_rice", "prob": 65 }
+      { "item": "sugar", "prob": 60, "charges": 284 },
+      { "item": "dry_rice", "prob": 65, "charges": 100 }
     ]
   },
   {
