@@ -371,6 +371,9 @@ struct jmapgen_objects {
     template <typename PieceType>
     void load_objects(const JsonObject& jsi, const std::string& member_name);
 
+    /// Takes the size, as the member is wrong in a nested mapgen.
+    auto load_trigger_zones(const JsonObject& jo, const point_rel_ms& whole_size) -> void;
+
     void check(const std::string& oter_name, const mapgen_parameters&) const;
     void finalize();
 

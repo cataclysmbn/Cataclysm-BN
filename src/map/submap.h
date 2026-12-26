@@ -12,6 +12,7 @@
 #include "math/point.h"
 #include "monster.h"
 #include "sounds.h"
+#include "trigger_zones.h"
 #include "type_id.h"
 #include "utils/poly_serialized.h"
 
@@ -263,6 +264,10 @@ public:
 
     void rotate(int turns);
 
+    /// Adds the part of a trigger zone that lies on this submap, if any. @p area can reach outside.
+    auto add_trigger_zone(const trigger_zone_id& id, const inclusive_rectangle<point_sm_ms>& area)
+        -> void;
+
     void store(JsonOut& jsout) const;
     void load(
         JsonIn& jsin, const std::string& member_name, int version, const tripoint_abs_ms offset,
@@ -311,6 +316,8 @@ public:
     // This is used for things like terrain swap catch up, generally set on last loaded
     time_point last_actualized = calendar::turn_zero;
     std::vector<spawn_point> spawns;
+
+    std::vector<trigger_zone_part> trigger_zones;
 
     // ---- Per-submap simulation caches ----
     // Source of truth for game-logic queries on any loaded submap.

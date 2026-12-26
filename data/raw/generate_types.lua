@@ -628,6 +628,13 @@ doc_gen_func.impl = function()
 ---@field on_complete? fun(params: OnConstructionCompleteParams)
 ---@field on_fail? fun(params: OnConstructionFailParams)
 
+---@class TriggerZoneOptions
+---@field id TriggerZoneId
+---@field shape "rect"|"point"
+---@field pos TripointAbsMs|TripointBubMs @north-west corner
+---@field width? integer @rect only
+---@field height? integer @rect only
+
 ---@alias MapgenFunction fun(...: any): any
 
 ---@class game
@@ -646,6 +653,7 @@ doc_gen_func.impl = function()
 ---@field bionic_functions table<string, BionicFunctionTable>
 ---@field mutation_functions table<string, table<string, function>>
 ---@field construction_functions table<string, ConstructionFunctionTable>
+---@field trigger_zone_functions table<string, fun(params: TriggerZoneParams)>
 ---@field horde_behaviours table<string, function>
 ---@field monster_ai_functions table<string, function>
 ---@field monster_attitude_functions table<string, function>
@@ -821,6 +829,17 @@ on_construction_complete = {}
 ---@field pos TripointBubMs
 ---@field construction ConstructionId
 on_construction_fail = {}
+
+---@class TriggerZoneParams
+---@field char Character @the avatar or an NPC
+---@field zone TriggerZoneRaw
+---@field pos TripointBubMs @where the character is now
+
+---@class OnCharacterEnterTriggerZoneParams : TriggerZoneParams
+on_character_enter_trigger_zone = {}
+
+---@class OnCharacterExitTriggerZoneParams : TriggerZoneParams
+on_character_exit_trigger_zone = {}
 
 ---@class OnCharacterResetStatsParams
 ---@field character Character

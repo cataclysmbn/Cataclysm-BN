@@ -602,6 +602,7 @@ void Character::move_operator_common( Character &&source ) noexcept
     follower_ids = std::move( source.follower_ids );
     cached_time = source.cached_time ;
 
+    occupied_trigger_zones = std::move( source.occupied_trigger_zones );
     addictions = std::move( source.addictions );
     perks = std::move( source.perks );
 
