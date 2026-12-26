@@ -356,7 +356,7 @@ private:
     auto_navigation_data data;
 
     void compute_coordinates();
-    auto check_drivable(tripoint_bub_ms pt) const -> bool;
+    auto check_drivable(tripoint_bub_ms pt, bool body = false) const -> bool;
     void compute_obstacles();
     void enqueue_if_ramp(point_queue& ramp_points, const map& here, const tripoint_bub_ms& p) const;
     void compute_obstacles_from_enqueued_ramp_points(point_queue& ramp_points, const map& here);
@@ -609,8 +609,18 @@ auto vehicle::autodrive_controller::compute_profile(orientation facing) const ->
 // Return true if the map tile at the given position (in map coordinates)
 // can be driven on (not an obstacle).
 // The logic should match what is in vehicle::part_collision().
-auto vehicle::autodrive_controller::check_drivable(tripoint_bub_ms pt) const -> bool {
+auto vehicle::autodrive_controller::check_drivable(tripoint_bub_ms pt, bool body) const -> bool {
     const map& here = get_map();
+    if (!body) {
+        const auto lowest = driven_veh.min_mount_z();
+        for (const auto& part : driven_veh.parts) {
+            if (!part.removed && part.mount.z() != lowest
+                && !check_drivable(pt + tripoint_rel_ms(0, 0, part.mount.z()), true)) {
+                return false;
+            }
+        }
+        pt.z() += lowest;
+    }
 
     // check if another vehicle is there; tiles occupied by the current
     // vehicle are evidently drivable
@@ -627,7 +637,7 @@ auto vehicle::autodrive_controller::check_drivable(tripoint_bub_ms pt) const -> 
     const tripoint_abs_omt pt_omt = project_to<coords::omt>(pt_abs);
     // only check visibility for the current OMT, we'll check other OMTs when
     // we reach them
-    if (pt_omt == data.current_omt) {
+    if (!body && pt_omt.xy() == data.current_omt.xy()) {
         // driver must see the tile or have seen it before in order to plan a route over it
         if (!driver.sees(pt)) {
             if (!driver.is_avatar()) {
@@ -652,6 +662,7 @@ auto vehicle::autodrive_controller::check_drivable(tripoint_bub_ms pt) const -> 
 
     const ter_id terrain = here.ter(pt);
     if (terrain == t_null) { return false; }
+    if (body) { return terrain.obj().movecost > 0 && terrain.obj().has_flag(TFLAG_NO_FLOOR); }
     // open air is an obstacle to non-flying vehicles; it is drivable
     // for flying vehicles
     if (terrain == t_open_air) { return data.air_ok; }
@@ -1014,6 +1025,11 @@ void vehicle::autodrive_controller::check_safe_speed() {
 auto vehicle::autodrive_controller::check_collision_zone(orientation turn_dir)
     -> collision_check_result {
     const auto veh_pos = driven_veh.bub_ms_location();
+    const auto& here = get_map();
+    const auto seat = here.veh_at(driver.bub_pos());
+    // adjust_z already accounts for the ramp, so add only the driver's local deck height.
+    const auto deck = seat && &seat->vehicle() == &driven_veh ? seat->mount().z() : 0;
+    const auto eye_offset = tripoint_rel_ms(0, 0, deck);
 
     // first check if we have any visibility in front, to prevent blind driving
     tileray face_dir = driven_veh.face;
@@ -1023,7 +1039,7 @@ auto vehicle::autodrive_controller::check_collision_zone(orientation turn_dir)
     bool blind = true;
     for (point p : data.profile(to_orientation(face_dir.dir())).collision_points) {
         const tripoint_bub_ms next = data.adjust_z(veh_pos + forward_offset + p);
-        if (driver.sees(next)) { blind = false; }
+        if (driver.sees(next + eye_offset)) { blind = false; }
         // Known quirk: the player does not always see points above or below when driving
         // up or down ramps, which makes this check think that we should stop pathfinding.
         // So here we allow having no visibility in case the path changes zlevel.
@@ -1057,12 +1073,12 @@ auto vehicle::autodrive_controller::check_collision_zone(orientation turn_dir)
         offset += point(tdir.dx(), tdir.dy());
         for (point p : profile.collision_points) { collision_zone.insert(p + offset); }
     }
-    const map& here = get_map();
     for (point p : collision_zone) {
         const auto pt = data.adjust_z(veh_pos + p);
-        const auto ovp = here.veh_at(pt);
-        if (ovp && &ovp->vehicle() == &driven_veh) { continue; }
-        if (!driver.sees(pt)) { return collision_check_result::slow_down; }
+        const auto sight_pt = pt + eye_offset;
+        const auto ovp = here.veh_at(sight_pt);
+        const auto own_tile = ovp && &ovp->vehicle() == &driven_veh;
+        if (!own_tile && !driver.sees(sight_pt)) { return collision_check_result::slow_down; }
         if (!check_drivable(pt)) { return collision_check_result::slow_down; }
     }
     return collision_check_result::ok;
