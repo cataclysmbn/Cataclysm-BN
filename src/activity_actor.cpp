@@ -49,6 +49,7 @@
 #include "recipe.h"
 #include "craft/recipe_dictionary.h"
 #include "rng.h"
+#include "smash/smash_activity_actor.h"
 #include "sounds.h"
 #include "timed_event.h"
 #include "translations.h"
@@ -2797,6 +2798,7 @@ deserialize_functions = {
     { activity_id( "ACT_TOGGLE_GATE" ), &toggle_gate_activity_actor::deserialize },
     { activity_id( "ACT_OXYTORCH" ), &oxytorch_activity_actor::deserialize },
     { activity_id( "ACT_PICKUP" ), &pickup_activity_actor::deserialize },
+    { activity_id( "ACT_SMASH" ), &smash_activity_actor::deserialize },
     { activity_id( "ACT_STASH" ), &stash_activity_actor::deserialize },
     { activity_id( "ACT_THROW" ), &throw_activity_actor::deserialize },
     { activity_id( "ACT_ASSIST" ), &assist_activity_actor::deserialize },
