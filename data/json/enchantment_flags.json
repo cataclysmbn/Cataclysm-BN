@@ -163,5 +163,20 @@
     "id": "EVIL",
     "type": "enchantment_flag",
     "info": "<bad>Grants an addictive power</bad>"
+  },
+  {
+    "id": "EAT_BUSH",
+    "type": "enchantment_flag",
+    "info": "<good>Allows eating bushes and underbushes</good>"
+  },
+  {
+    "id": "EAT_PLANT",
+    "type": "enchantment_flag",
+    "info": "<good>Allows eating grass, bushes and underbushes</good>"
+  },
+  {
+    "id": "EAT_DEAD",
+    "type": "enchantment_flag",
+    "info": "<good>Allows eating zombies and tainted meat</good>"
   }
 ]
