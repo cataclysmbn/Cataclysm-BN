@@ -15,12 +15,12 @@ just playtest branch-name
 
 The first argument accepts a PR number, URL, branch, or exact title. Titles must match exactly one PR;
 quote titles containing spaces. The optional `--os` is `linux`, `windows`, `macos`, or `android`, and defaults
-to the host OS. Desktop builds must run on their matching OS. Linux builds require x86_64; macOS selects
-Intel or ARM according to the host architecture.
+to the host OS. Desktop builds must run on their matching OS. Linux and Windows builds target x86_64.
+The macOS app requires Apple Silicon.
 
 Install [just](https://just.systems/), [Deno](https://deno.com/), and the
 [GitHub CLI](https://cli.github.com/). The repository's justfile also requires Bash, including on Windows.
-Linux extraction requires GNU tar; macOS uses the built-in `hdiutil`, `ditto`, and `open` tools.
+Linux and macOS use `tar` to extract the archive. macOS uses `open` to launch the app.
 The downloaded game still needs its platform's runtime libraries.
 
 For Android, connect an ARM64 device with USB debugging enabled and ensure `adb devices` shows one
@@ -32,7 +32,7 @@ this way.
 > Only playtest PRs you trust: their artifacts execute code on your computer or Android device.
 
 The command selects the newest unexpired artifact matching the PR's current head SHA. If none exists,
-check the PR's `matrix` workflow: the build may be pending, skipped, failed, or expired. Older commits
+check the PR's `CI` workflow. The build may be pending, skipped, failed, or expired. Older commits
 are not used as a fallback.
 
 Desktop downloads are cached under

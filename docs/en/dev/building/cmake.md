@@ -264,6 +264,45 @@ tar -czvf cataclysmbn-linux-tiles.tar.gz cataclysmbn-linux-tiles
 > The `cataclysm-launcher` script sets up the correct working directory and library paths.
 > Use it to run the game from any location.
 
+#### Build four packages on one Linux runner
+
+The [CI workflow](https://github.com/cataclysmbn/Cataclysm-BN/blob/main/.github/workflows/ci.yml)
+runs one Ubuntu job per code PR. It checks formatting and game data, builds all four packages and
+runs the Linux curses and tiles tests. The workflow skips documentation-only PRs.
+To run the same job on a branch, select **Actions → CI → Run workflow**.
+
+Download the artifact for your platform from the workflow run or use
+[`just playtest`](../workflow/tooling.md). Linux x64 includes tiles and curses. The Windows x64 build
+uses LLVM-MinGW. The macOS arm64 app uses the [macOS Open SDK](https://github.com/tpoechtrager/osxcross-open-sdk).
+The Android arm64 APK uses the public PR debug key. Native release builds use the release workflows.
+
+Android stores the native libraries uncompressed inside the APK. CI compresses the download ZIP.
+When you add an SDL or JNI entry point that Android looks up by name, add it to
+`android/app/jni/libmain.map` and update the export check in `build-scripts/portable/symbols.sh`.
+
+#### Read a crash report
+
+Match `CI BUILD` in the crash log to the `symbols-<run ID>-<attempt>` artifact. It contains one
+directory per platform. Use `SHA256SUMS` to check the downloaded archives, APK and Windows executable.
+On the release page, use the matching `-symbols.zip` or Windows `-pdb.zip`. The Linux and macOS archives
+include both frontends when the release ships tiles and curses.
+
+- **Linux**. Put the matching `.debug` file next to the executable for GDB. For a frame such as
+  `[cataclysm-bn-tiles+0x1234]` in a position-independent executable, run
+  `addr2line -Cfi -e cataclysm-bn-tiles.debug 0x1234`.
+- **Windows**. Open the `.dmp` in Visual Studio or WinDbg. Add the folder with the PDB to the symbol
+  path. The PDB GUID and age must match the EXE.
+- **macOS**. Check the architecture and UUID with `dwarfdump --uuid` on the executable and the dSYM.
+  Subtract the module offset from the frame address to get the load address. Run
+  `atos -arch arm64 -o cataclysm-bn-tiles.dSYM/Contents/Resources/DWARF/cataclysm-bn-tiles -l LOAD_ADDRESS FRAME_ADDRESS`
+  with the correct architecture and addresses.
+- **Android**. Extract the native symbols ZIP. For `[libmain.so+0x1234]`, run
+  `llvm-addr2line -Cfi -e arm64-v8a/libmain.so.dbg 0x1234` with the extracted file name.
+  Android App Bundles include their native symbols in the bundle metadata.
+
+Optimized builds can omit local variables and inline functions. Keep the original executable and its
+matching symbols together when investigating a crash.
+
 #### Portable vs System Install
 
 | Option          | `USE_PREFIX_DATA_DIR=OFF` | `USE_PREFIX_DATA_DIR=ON`   |

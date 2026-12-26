@@ -49,7 +49,7 @@ Linker flags used by all builds:
 No need to force /TLBID:1 because is default
 
 CATA_MSVC_FAST_LINK replaces /DEBUG with /DEBUG:FASTLINK and skips /OPT:ICF.
-CI uses it because CI does not publish its PDB files.
+Use it only for builds that do not publish the game PDB.
 
 #]=======================================================================]
 
