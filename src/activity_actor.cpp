@@ -914,7 +914,8 @@ static int hack_level( const Character &who )
     return who.get_skill_level( skill_computer ) + ( who.int_cur - 8 ) / 4;
 }
 
-static hack_result hack_attempt( Character &who, const bool using_bionic )
+static hack_result hack_attempt( Character &who, const bool using_bionic, item *tool,
+                                 const bool legacy_electrohack )
 {
     who.practice( skill_computer, 20 );
     // only skilled supergenius never cause short circuits, but the odds are low for people
@@ -925,18 +926,23 @@ static hack_result hack_attempt( Character &who, const bool using_bionic )
         who.add_msg_if_player( _( "You cause a short circuit!" ) );
         if( using_bionic ) {
             who.mod_power_level( -25_kJ );
-        } else {
+        } else if( tool != nullptr ) {
+            tool->ammo_consume( tool->type->charges_to_use(), who.bub_pos() );
+        } else if( legacy_electrohack ) {
             who.use_charges( itype_electrohack, 25 );
         }
 
         if( success <= -5 ) {
-            if( !using_bionic ) {
-                who.add_msg_if_player( m_bad, _( "Your electrohack is ruined!" ) );
-                who.use_amount( itype_electrohack, 1 );
-            } else {
+            if( using_bionic ) {
                 who.add_msg_if_player( m_bad, _( "Your power is drained!" ) );
                 who.mod_power_level( units::from_kilojoule( -rng( 25,
                                      units::to_kilojoule( who.get_power_level() ) ) ) );
+            } else if( tool != nullptr ) {
+                who.add_msg_if_player( m_bad, _( "Your %s is ruined!" ), tool->tname() );
+                tool->detach();
+            } else if( legacy_electrohack ) {
+                who.add_msg_if_player( m_bad, _( "Your electrohack is ruined!" ) );
+                who.use_amount( itype_electrohack, 1 );
             }
         }
         return HACK_FAIL;
@@ -945,6 +951,11 @@ static hack_result hack_attempt( Character &who, const bool using_bionic )
     } else {
         return HACK_SUCCESS;
     }
+}
+
+hacking_activity_actor::hacking_activity_actor( const safe_reference<item> &tool )
+    : tool( tool )
+{
 }
 
 hacking_activity_actor::hacking_activity_actor( use_bionic )
@@ -958,7 +969,7 @@ void hacking_activity_actor::finish( player_activity &act, Character &who )
     hack_type type = get_hack_type( examp );
     map &here = get_map();
     sound_event se;
-    switch( hack_attempt( who, using_bionic ) ) {
+    switch( hack_attempt( who, using_bionic, tool ? &*tool : nullptr, legacy_electrohack ) ) {
         case HACK_UNABLE:
             who.add_msg_if_player( _( "You cannot hack this." ) );
             break;
@@ -1027,6 +1038,8 @@ void hacking_activity_actor::serialize( JsonOut &jsout ) const
 
     jsout.member( "progress", progress );
     jsout.member( "using_bionic", using_bionic );
+    jsout.member( "legacy_electrohack", legacy_electrohack );
+    jsout.member( "tool", tool );
 
     jsout.end_object();
 }
@@ -1039,10 +1052,17 @@ std::unique_ptr<activity_actor> hacking_activity_actor::deserialize( JsonIn &jsi
         // Since we do not know whether a bionic or an item was chosen we assume
         // it was an item.
         actor->using_bionic = false;
+        actor->legacy_electrohack = true;
     } else {
         JsonObject jsobj = jsin.get_object();
         jsobj.read( "using_bionic", actor->using_bionic );
         jsobj.read( "progress", actor->progress );
+        jsobj.read( "legacy_electrohack", actor->legacy_electrohack, false );
+        if( jsobj.has_member( "tool" ) ) {
+            jsobj.read( "tool", actor->tool );
+        } else if( !actor->using_bionic ) {
+            actor->legacy_electrohack = true;
+        }
     }
     return actor;
 }
