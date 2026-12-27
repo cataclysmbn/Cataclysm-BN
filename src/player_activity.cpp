@@ -680,16 +680,6 @@ void player_activity::canceled( Character &who )
     }
 }
 
-template <typename T>
-bool containers_equal( const T &left, const T &right )
-{
-    if( left.size() != right.size() ) {
-        return false;
-    }
-
-    return std::equal( left.begin(), left.end(), right.begin() );
-}
-
 bool player_activity::can_resume_with( const player_activity &other, const Character &who ) const
 {
     // Should be used for relative positions

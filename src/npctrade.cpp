@@ -92,16 +92,6 @@ double npc_trading::net_price_adjustment( const Character &buyer, const Characte
     return( std::max( adjust, 1.0 ) );
 }
 
-template <typename T, typename Callback>
-void buy_helper( T &src, Callback cb )
-{
-    src.visit_items( [&cb]( item * node ) {
-        cb( node, 1 );
-
-        return VisitResponse::SKIP;
-    } );
-}
-
 std::vector<item_pricing> npc_trading::init_buying( Character &buyer, Character &seller,
         bool is_npc )
 {

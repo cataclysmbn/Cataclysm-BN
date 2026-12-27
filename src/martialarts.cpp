@@ -89,16 +89,6 @@ matype_id martial_art_learned_from( const itype &type )
     return type.book->martial_art;
 }
 
-// To avoid adding empty entries
-template <typename Container>
-void add_if_exists( const JsonObject &jo, Container &cont, bool was_loaded,
-                    const std::string &json_key, const typename Container::key_type &id )
-{
-    if( jo.has_member( json_key ) ) {
-        mandatory( jo, was_loaded, json_key, cont[id] );
-    }
-}
-
 class ma_skill_reader : public generic_typed_reader<ma_skill_reader>
 {
     public:
