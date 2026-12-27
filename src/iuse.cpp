@@ -371,6 +371,8 @@ static const std::string flag_PLOWABLE( "PLOWABLE" );
 // how many characters per turn of radio
 static constexpr int RADIO_PER_TURN = 25;
 
+static const enchantment_flag_id ench_flag_EAT_DEAD( "EAT_DEAD" );
+
 #include "game/iuse_software.h"
 #include "utils/success_chance.h"
 
@@ -770,7 +772,7 @@ int iuse::antiasthmatic( player *p, item *it, bool, const tripoint_bub_ms & )
 
 int iuse::poison( player *p, item *it, bool, const tripoint_bub_ms & )
 {
-    if( ( p->has_trait( trait_EATDEAD ) ) ) {
+    if( ( p->has_trait( trait_EATDEAD ) || p->has_enchantment_flag( ench_flag_EAT_DEAD ) ) ) {
         return it->type->charges_to_use();
     }
 

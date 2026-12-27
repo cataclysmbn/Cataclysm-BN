@@ -3037,7 +3037,8 @@
     "cancels": [ "CARNIVORE", "SAPROVORE" ],
     "category": [ "CATTLE" ],
     "active": true,
-    "cost": 0
+    "cost": 0,
+    "mut_enchantments": [ { "conditions": [ "ACTIVE" ], "flags": [ "EAT_BUSH" ] } ]
   },
   {
     "type": "mutation",
@@ -3050,7 +3051,8 @@
     "cancels": [ "CARNIVORE", "SAPROVORE" ],
     "category": [ "CATTLE", "RABBIT" ],
     "active": true,
-    "cost": 0
+    "cost": 0,
+    "mut_enchantments": [ { "conditions": [ "ACTIVE" ], "flags": [ "EAT_PLANT" ] } ]
   },
   {
     "type": "mutation",
@@ -3062,7 +3064,7 @@
     "threshreq": [ "THRESH_CHIMERA", "THRESH_RAT", "THRESH_MOUSE", "THRESH_SERPENT" ],
     "category": [ "RAT", "CHIMERA", "MOUSE", "SERPENT" ],
     "kcal_scale": 0.15,
-    "mut_enchantments": [ { "flags": [ "FOOD_POISON_IMMUNE" ] } ]
+    "mut_enchantments": [ { "flags": [ "FOOD_POISON_IMMUNE", "EAT_DEAD" ] } ]
   },
   {
     "type": "mutation",
