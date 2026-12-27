@@ -172,7 +172,8 @@
   {
     "id": "EAT_PLANT",
     "type": "enchantment_flag",
-    "info": "<good>Allows eating grass, bushes and underbushes</good>"
+    "info": "<good>Allows eating grass, bushes and underbushes</good>",
+    "parents": [ "EAT_BUSH" ],
   },
   {
     "id": "EAT_DEAD",
