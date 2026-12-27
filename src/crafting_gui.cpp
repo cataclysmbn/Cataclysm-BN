@@ -153,12 +153,6 @@ void reset_recipe_categories()
     craft_subcat_list.clear();
 }
 
-template<typename T>
-list_circularizer<T> make_circular( std::vector<T> &vec )
-{
-    return list_circularizer<T>( vec );
-}
-
 namespace
 {
 struct availability {
@@ -2131,17 +2125,4 @@ static void draw_recipe_subtabs( const catacurses::window &w, const std::string 
     }
 
     wnoutrefresh( w );
-}
-
-template<typename T>
-bool lcmatch_any( const std::vector< std::vector<T> > &list_of_list, const std::string &filter )
-{
-    for( auto &list : list_of_list ) {
-        for( auto &comp : list ) {
-            if( lcmatch( item::nname( comp.type ), filter ) ) {
-                return true;
-            }
-        }
-    }
-    return false;
 }
