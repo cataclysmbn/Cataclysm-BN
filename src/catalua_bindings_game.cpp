@@ -1070,26 +1070,18 @@ void cata::detail::reg_game_api( sol::state &lua )
                   ) );
     luna::set_fx( lib, "play_ambient_variant_sound", &sfx::play_ambient_variant_sound );
 
-    DOC( "Makes a noise on a tile. Monsters, NPCs and the player can hear it.  " );
-    DOC( "To play only an audio file, use `gapi.play_variant_sound`.  " );
-    DOC( "Takes a table with these keys. The game shows a debug message for any other key.  " );
-    DOC( "* `pos` (TripointBubMs): Tile that the noise comes from. Required.  " );
-    DOC( "* `volume` (Sound): Volume in decibels at a distance of 1 tile. Noises below 16 dB are ignored, and 191 dB is the maximum.  " );
-    DOC( "* `tile_range` (number): Distance in tiles, 1 or more, at which a monster with normal hearing can still notice the noise. The game converts it to decibels for an open field without wind or weather noise. The distance is straight north, south, east or west, and about half of it on a diagonal. Walls, plants, snow, wind and weather make the real distance shorter. Monsters with good hearing notice it from farther away.  " );
-    DOC( "* `category` (SoundCategory): Kind of noise. Required. Monsters ignore `background` and `weather`. The player gets a message for each `speech`, `electronic_speech`, `alarm`, `combat`, `alert` and `order` noise from another tile, and only rarely for the other categories.  " );
-    DOC( "* `description` (string): What the player hears, e.g. \"a loud beep\". Required.  " );
-    DOC( "* `source` (Creature, optional): Creature that made the noise. Its allies can then ignore the noise. Without it, the noise is ambient and NPCs do not react to it.  " );
-    DOC( "* `sfx_id` (string, optional): Id of the sound effect to play when the player hears the noise.  " );
-    DOC( "* `sfx_variant` (string, optional): Variant of the sound effect. Defaults to \"default\".  " );
-    DOC( "Set exactly one of `volume` and `tile_range`.  " );
-    DOC( "Examples:" );
-    DOC( "```lua" );
-    DOC( "local pos = gapi.get_avatar():get_pos_ms()" );
-    DOC( "-- 60 dB, as loud as a conversation" );
-    DOC( "gapi.make_sound({ pos = pos, volume = Sound.from_decibel(60), category = SoundCategory.alarm, description = \"a beep\" })" );
-    DOC( "-- loud enough for monsters up to 20 tiles away in an open field" );
-    DOC( "gapi.make_sound({ pos = pos, tile_range = 20, category = SoundCategory.alarm, description = \"a beep\" })" );
-    DOC( "```" );
+    DOC( "Makes a noise that monsters, NPCs and the player can hear. Set exactly one of `volume` and `tile_range`.  " );
+    DOC( "For examples and the meaning of each category, see Noises in the Lua cookbook.  " );
+    DOC( "@class MakeSoundOptions" );
+    DOC( "@field pos TripointBubMs Tile that the noise comes from." );
+    DOC( "@field volume? Sound Loudness 1 tile away from the source, made with `from_decibel`. Below 16 dB is ignored, 191 dB is the maximum." );
+    DOC( "@field tile_range? number Distance in tiles, 1 or more, at which a monster with normal hearing still notices the noise in a calm open field." );
+    DOC( "@field category SoundCategory What makes the noise. Monsters ignore `background` and `weather`." );
+    DOC( "@field description string What the player hears, such as \"a loud beep\". Must not be empty." );
+    DOC( "@field source? Creature Creature that made the noise. NPCs react only to noises that have a source." );
+    DOC( "@field sfx_id? string Id of the sound effect to play when the player hears the noise. No audio if left out." );
+    DOC( "@field sfx_variant? string Variant of the sound effect. Defaults to \"default\"." );
+    DOC_PARAMS( "opts: MakeSoundOptions" );
     luna::set_fx( lib, "make_sound", []( sol::table opts ) -> void {
         sounds::sound( sound_event_from_lua( opts ) );
     } );

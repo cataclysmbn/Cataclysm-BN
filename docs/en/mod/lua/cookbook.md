@@ -1255,3 +1255,127 @@ local function log_corpse_species( item )
     end
 end
 ```
+
+## Noises
+
+### Making a noise on a tile
+
+`gapi.make_sound` makes a noise in the game world. The player, monsters and NPCs can hear it and
+react to it. To play only an audio file, use `gapi.play_variant_sound`.
+
+```lua
+local pos = gapi.get_avatar():get_pos_ms() + TripointRelMs.new(10, 0, 0)
+
+gapi.make_sound({
+    pos = pos,
+    volume = Sound.from_decibel(60),
+    category = SoundCategory.alarm,
+    description = "a loud beep",
+})
+```
+
+The table takes these keys:
+
+| Key           | Type            | Required   | Meaning                                              |
+| ------------- | --------------- | ---------- | ---------------------------------------------------- |
+| `pos`         | `TripointBubMs` | Yes        | Tile that the noise comes from                       |
+| `volume`      | `Sound`         | One of two | Loudness in decibels                                 |
+| `tile_range`  | number          | One of two | Distance in tiles that the noise carries, 1 or more  |
+| `category`    | `SoundCategory` | Yes        | Kind of noise                                        |
+| `description` | string          | Yes        | What the player hears                                |
+| `source`      | `Creature`      | No         | Creature that made the noise                         |
+| `sfx_id`      | string          | No         | Sound effect to play                                 |
+| `sfx_variant` | string          | No         | Variant of the sound effect, `"default"` if left out |
+
+Set exactly one of `volume` and `tile_range`. A missing or wrong value raises an error that names the
+key.
+
+### Choosing how loud a noise is
+
+Use `volume` when you know the loudness, and `tile_range` when you know how far the noise must carry.
+
+`volume` is the loudness 1 tile away from the source. The game ignores noises below 16 dB and limits
+them to 191 dB. Some reference points:
+
+| Volume | Example            |
+| ------ | ------------------ |
+| 60 dB  | Conversation       |
+| 110 dB | Car horn           |
+| 160 dB | Unsuppressed rifle |
+
+`tile_range` is the distance at which a monster with normal hearing still notices the noise. The game
+converts it to decibels:
+
+```lua
+-- Lures monsters from up to 30 tiles away.
+gapi.make_sound({
+    pos = gapi.get_avatar():get_pos_ms(),
+    tile_range = 30,
+    category = SoundCategory.alarm,
+    description = "a wailing siren",
+})
+```
+
+The conversion assumes an open field on a calm day, so the real distance can differ:
+
+- Walls, plants, snow, rain and wind make it shorter.
+- On a diagonal it is about half as many tiles.
+- Monsters with good hearing notice the noise from farther away.
+
+### Choosing a category
+
+Choose the category by what makes the noise, not by how loud it is:
+
+| `SoundCategory`        | Use it for                                                        |
+| ---------------------- | ----------------------------------------------------------------- |
+| `background`           | Ambience without a clear source                                   |
+| `weather`              | Rain, wind and thunder                                            |
+| `music`                | Instruments, radios, jingles and ringtones                        |
+| `movement`             | Footsteps, running engines and things that scrape or swish        |
+| `speech`               | A living creature that talks, coughs or casts a spell             |
+| `electronic_speech`    | A voice from a machine, such as a robot or a radio                |
+| `activity`             | Everyday work, such as reloading, pouring or crafting             |
+| `destructive_activity` | Work that breaks things, such as drilling, sawing or a jackhammer |
+| `alarm`                | Beeps, sirens and other warning signals from devices              |
+| `combat`               | Gunshots, explosions, blows and things that break                 |
+| `alert`                | Screams, roars and shouts that call for attention                 |
+| `order`                | Shouted commands                                                  |
+
+The category also changes who reacts:
+
+| Category                                                | Monsters | Message to the player                     |
+| ------------------------------------------------------- | -------- | ----------------------------------------- |
+| `background`, `weather`                                 | Ignore   | Rarely                                    |
+| `music`, `movement`, `activity`, `destructive_activity` | React    | Rarely                                    |
+| `speech`, `combat`, `alert`, `order`                    | React    | Always, except from the player's own tile |
+| `electronic_speech`, `alarm`                            | React    | Always                                    |
+
+### Making a noise come from a creature
+
+Set `source` to the creature that made the noise. NPCs react only to noises that have a source.
+Monsters ignore `movement` noises from their own faction.
+
+```lua
+local you = gapi.get_avatar()
+
+gapi.make_sound({
+    pos = you:get_pos_ms(),
+    volume = Sound.from_decibel(80),
+    category = SoundCategory.alert,
+    description = "a loud whistle",
+    source = you,
+})
+```
+
+The game shows no message for `alert` here, because the noise comes from the player's own tile.
+
+### When a noise is heard
+
+The player usually hears the noise at once, in the same turn. Monsters and NPCs react when their turn
+comes. Noises from a monster or an NPC, and noises of 120 dB or more without a source, wait in a
+queue, so the player hears them only after the turn passes.
+
+### Adding a sound effect
+
+`sfx_id` and `sfx_variant` choose the audio to play when the player hears the noise. The sound pack
+must have that sound effect.
