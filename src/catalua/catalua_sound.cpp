@@ -8,9 +8,11 @@
 #include "debug.h"
 #include "faction.h"
 #include "game/monfaction.h"
+#include "map/map.h"
 #include "monster.h"
 #include "sounds.h"
 #include "units/sound.h"
+#include "weather/ambient_volume.h"
 
 #include <algorithm>
 #include <array>
@@ -25,6 +27,12 @@ namespace {
 /// Matches the hearing threshold in sounds::process_sounds().
 constexpr auto normal_hearing_below_ambient = 1000;
 
+/// Monsters never notice a sound below this volume, in mdB. Matches sounds::process_sounds().
+constexpr auto min_hearing_threshold = 1000;
+
+/// sounds::sound() ignores a sound below this volume, in dB.
+constexpr auto min_sound_volume = 16;
+
 constexpr auto known_keys = std::to_array<std::string_view>(
     {"pos", "volume", "tile_range", "category", "description", "source", "sfx_id", "sfx_variant"});
 
@@ -32,8 +40,9 @@ auto make_error(const std::string& message) -> std::runtime_error {
     return std::runtime_error("make_sound: " + message);
 }
 
-/// Reads `volume` or `tile_range` and returns the volume in dB.
-auto read_volume(const sol::table& opts) -> short {
+/// Reads `volume` or `tile_range` and returns the volume in dB. `tile_range` depends on the
+/// background noise at `pos`.
+auto read_volume(const sol::table& opts, const tripoint_bub_ms& pos) -> short {
     const auto volume = opts.get<sol::object>("volume");
     const auto tile_range = opts.get<sol::object>("tile_range");
     if (volume.valid() == tile_range.valid()) {
@@ -47,10 +56,13 @@ auto read_volume(const sol::table& opts) -> short {
         return static_cast<short>(
             std::clamp(units::to_decibel(volume.as<units::sound>()), 0, max_volume));
     }
-    const auto tiles = tile_range.get_type() == sol::type::number ? tile_range.as<double>() : 0.0;
-    // Negated so that NaN fails too.
-    if (!(tiles >= 1.0)) { throw make_error("`tile_range` must be a number of 1 or more"); }
-    return cata::detail::open_field_volume_for_range(tiles);
+    if (tile_range.get_type() != sol::type::number) {
+        throw make_error("`tile_range` must be a number");
+    }
+    const auto tiles = tile_range.as<double>();
+    if (std::isnan(tiles) || tiles < 0.0) { throw make_error("`tile_range` must be 0 or more"); }
+    const auto ambient = get_ambient_volumes().at(pos.z(), !get_map().is_outside(pos));
+    return cata::detail::open_field_volume_for_range(tiles, ambient);
 }
 
 auto read_category(const sol::table& opts) -> sounds::sound_t {
@@ -88,24 +100,32 @@ auto set_source(sound_event& se, const Creature& source) -> void {
 }
 
 /// Returns how many dB a sound of `volume` dB loses over `tiles` tiles in a straight line.
-/// map::flood_fill_sound() counts the tile next to the source as distance 2, so the loss inside the
-/// flood radius is 20 * log10( tiles + 1 ). Outside of it, svol_at() adds the loss from the radius
-/// to the listener.
+/// map::flood_fill_sound() counts the source tile as distance 1 and the tile next to it as distance
+/// 2, so the loss inside the flood radius is 20 * log10( tiles + 1 ). Outside of it, svol_at() adds
+/// the loss from the radius to the listener.
 auto open_field_loss(const short volume, const double tiles) -> double {
     const auto radius = static_cast<double>(get_flood_radius_by_enum(get_flood_dist_enum(volume)));
     const auto flooded = std::min(tiles, radius);
-    return 20.0 * (std::log10(flooded + 1.0) + std::log10(tiles / flooded));
+    return 20.0 * (std::log10(flooded + 1.0) + std::log10(std::max(tiles / radius, 1.0)));
 }
 
 } // namespace
 
-auto cata::detail::open_field_volume_for_range(const double tiles) -> short {
+auto cata::detail::open_field_volume_for_range(const double tiles, const short ambient) -> short {
     const auto threshold =
-        (AMBIENT_VOLUME_ABOVEGROUND - normal_hearing_below_ambient) * mdBspl_to_dBspl_coeff;
+        std::max(ambient - normal_hearing_below_ambient, min_hearing_threshold)
+        * mdBspl_to_dBspl_coeff;
+    // The flood fill stops at the tiles next to the source if the sound is quieter than this there.
+    const auto min_spread_volume = SOUND_MINIMUM_VOLUME_FOR_PROPAGATION * mdBspl_to_dBspl_coeff;
+    const auto is_heard = [&](const short volume) {
+        const auto spreads =
+            tiles < 2.0 || volume - open_field_loss(volume, 1.0) >= min_spread_volume;
+        return spreads && volume - open_field_loss(volume, tiles) >= threshold;
+    };
     const auto max_volume = mdBspl_to_dBspl(MAXIMUM_VOLUME_ATMOSPHERE);
     // A louder sound has a larger flood radius, which changes the loss. Try each volume in turn.
-    for (auto volume = static_cast<short>(threshold); volume < max_volume; ++volume) {
-        if (volume - open_field_loss(volume, tiles) >= threshold) { return volume; }
+    for (auto volume = static_cast<short>(min_sound_volume); volume < max_volume; ++volume) {
+        if (is_heard(volume)) { return volume; }
     }
     return max_volume;
 }
@@ -121,10 +141,11 @@ auto cata::detail::sound_event_from_lua(const sol::table& opts) -> sound_event {
 
     const auto pos = opts.get<sol::object>("pos");
     if (!pos.is<tripoint_bub_ms>()) { throw make_error("`pos` must be a TripointBubMs"); }
+    const auto origin = pos.as<tripoint_bub_ms>();
 
     auto se = sound_event{
-        .volume = read_volume(opts),
-        .origin = pos.as<tripoint_bub_ms>(),
+        .volume = read_volume(opts, origin),
+        .origin = origin,
         .category = read_category(opts),
         .description = read_string(opts, "description", ""),
         .id = read_string(opts, "sfx_id", ""),

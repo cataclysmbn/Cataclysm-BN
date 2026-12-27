@@ -12,6 +12,7 @@ end
 
 gapi.make_sound(with_defaults({ volume = Sound.from_decibel(60), sfx_id = "misc", sfx_variant = "beep" }))
 gapi.make_sound(with_defaults({ tile_range = 20 }))
+gapi.make_sound(with_defaults({ tile_range = 0 }))
 gapi.make_sound(with_defaults({ volume = Sound.from_decibel(500) }))
 gapi.make_sound(with_defaults({
   volume = Sound.from_decibel(60),
@@ -31,7 +32,9 @@ local volume = Sound.from_decibel(60)
 test_data.error_no_volume = error_of(with_defaults({}))
 test_data.error_both_volumes = error_of(with_defaults({ volume = volume, tile_range = 20 }))
 test_data.error_plain_volume = error_of(with_defaults({ volume = 60 }))
-test_data.error_zero_range = error_of(with_defaults({ tile_range = 0 }))
+test_data.error_text_range = error_of(with_defaults({ tile_range = "far" }))
+test_data.error_negative_range = error_of(with_defaults({ tile_range = -1 }))
+test_data.error_nan_range = error_of(with_defaults({ tile_range = 0 / 0 }))
 test_data.error_no_pos = error_of({ volume = volume, category = SoundCategory.alarm, description = "a beep" })
 test_data.error_no_category = error_of({ pos = pos, volume = volume, description = "a beep" })
 test_data.error_no_description = error_of({ pos = pos, volume = volume, category = SoundCategory.alarm })

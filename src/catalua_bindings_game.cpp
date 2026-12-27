@@ -1074,8 +1074,8 @@ void cata::detail::reg_game_api( sol::state &lua )
     DOC( "For examples and the meaning of each category, see Noises in the Lua cookbook.  " );
     DOC( "@class MakeSoundOptions" );
     DOC( "@field pos TripointBubMs Tile that the noise comes from." );
-    DOC( "@field volume? Sound Loudness 1 tile away from the source, made with `from_decibel`. Below 16 dB is ignored, 191 dB is the maximum." );
-    DOC( "@field tile_range? number Distance in tiles, 1 or more, at which a monster with normal hearing still notices the noise in a calm open field." );
+    DOC( "@field volume? Sound Loudness on the tile of the noise, made with `from_decibel`. Below 16 dB is ignored, 191 dB is the maximum." );
+    DOC( "@field tile_range? number Distance in tiles, 0 or more, at which a monster with normal hearing still notices the noise over open ground. Louder in wind and rain, quieter underground, to keep that distance. 0 is only the tile of the noise." );
     DOC( "@field category SoundCategory What makes the noise. Monsters ignore `background` and `weather`." );
     DOC( "@field description string What the player hears, such as \"a loud beep\". Must not be empty." );
     DOC( "@field source? Creature Creature that made the noise. NPCs react only to noises that have a source." );

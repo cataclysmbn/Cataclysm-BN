@@ -1280,7 +1280,7 @@ The table takes these keys:
 | ------------- | --------------- | ---------- | ---------------------------------------------------- |
 | `pos`         | `TripointBubMs` | Yes        | Tile that the noise comes from                       |
 | `volume`      | `Sound`         | One of two | Loudness in decibels                                 |
-| `tile_range`  | number          | One of two | Distance in tiles that the noise carries, 1 or more  |
+| `tile_range`  | number          | One of two | Distance in tiles that the noise carries, 0 or more  |
 | `category`    | `SoundCategory` | Yes        | Kind of noise                                        |
 | `description` | string          | Yes        | What the player hears                                |
 | `source`      | `Creature`      | No         | Creature that made the noise                         |
@@ -1294,8 +1294,8 @@ key.
 
 Use `volume` when you know the loudness, and `tile_range` when you know how far the noise must carry.
 
-`volume` is the loudness 1 tile away from the source. The game ignores noises below 16 dB and limits
-them to 191 dB. Some reference points:
+`volume` is the loudness on the tile that the noise comes from. The game ignores noises
+below 16 dB and limits them to 191 dB. Some reference points:
 
 | Volume | Example            |
 | ------ | ------------------ |
@@ -1303,11 +1303,12 @@ them to 191 dB. Some reference points:
 | 110 dB | Car horn           |
 | 160 dB | Unsuppressed rifle |
 
-`tile_range` is the distance at which a monster with normal hearing still notices the noise. The game
-converts it to decibels:
+`tile_range` is the distance at which a monster with normal hearing still notices the noise over open
+ground. With `0`, only a monster on the same tile notices it. The game converts the distance to
+decibels:
 
 ```lua
--- Lures monsters from up to 30 tiles away.
+-- Lures monsters from up to 30 tiles away over open ground.
 gapi.make_sound({
     pos = gapi.get_avatar():get_pos_ms(),
     tile_range = 30,
@@ -1316,9 +1317,22 @@ gapi.make_sound({
 })
 ```
 
-The conversion assumes an open field on a calm day, so the real distance can differ:
+The conversion uses the background noise on the tile of the noise. Wind and rain drown out noises, so
+the same `tile_range` gives more decibels in bad weather and fewer underground. For example,
+`tile_range = 30` gives:
 
-- Walls, plants, snow, rain and wind make it shorter.
+| Place and weather                        | Volume |
+| ---------------------------------------- | ------ |
+| Above ground, clear weather, no wind     | 56 dB  |
+| Outdoors, clear weather, 36 km/h of wind | 78 dB  |
+| Underground, any weather                 | 46 dB  |
+
+Use `volume` for a noise that must always have the same loudness. The conversion does not look at what
+is between the noise and the listener, so the real distance can differ:
+
+- Walls, plants and snow make it shorter.
+- A listener in a louder or quieter place than the noise, such as indoors, hears it from a different
+  distance.
 - On a diagonal it is about half as many tiles.
 - Monsters with good hearing notice the noise from farther away.
 

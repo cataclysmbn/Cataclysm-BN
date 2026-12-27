@@ -26,8 +26,9 @@ auto reset_all_sounds() -> void {
     sounds::clear_floodfill_que(true);
 }
 
-/// Makes a noise with `tile_range` = 30 and returns true if a zombie `distance` tiles away reacts.
-auto zombie_hears_range_30_from(const int distance) -> bool {
+/// Makes a noise with `tile_range` = 30 in a wind of `wind` and returns true if a zombie `distance`
+/// tiles away reacts.
+auto zombie_hears_range_30_from(const int distance, const units::speed wind) -> bool {
     clear_all_state();
     auto& here = get_map();
     auto& weather = get_weather();
@@ -37,7 +38,7 @@ auto zombie_hears_range_30_from(const int distance) -> bool {
         reset_all_sounds();
         clear_all_state();
     });
-    weather.windspeed = units::speed{};
+    weather.windspeed = wind;
     weather.weather_id = weather_type_id("clear");
 
     const auto origin = tripoint_bub_ms(60, 60, 0);
@@ -62,31 +63,49 @@ auto zombie_hears_range_30_from(const int distance) -> bool {
 
 } // namespace
 
-/// Checks the conversion from tiles to decibels. Each result is the lowest volume that is still
-/// 25 dB, the hearing threshold of a monster on a calm day, after the loss of the sound flood fill.
+/// Checks the conversion from tiles to decibels. A monster hears down to 10 dB below the background
+/// noise, so on a calm day (35 dB) each result is the lowest volume that is still 25 dB after the
+/// loss of the sound flood fill. A 10 m/s wind adds 22 dB to the background noise and to the
+/// result. A range of 0 is the tile of the sound, which has no loss, so it must give exactly 25 dB.
+/// Underground (25 dB) the limits of the game matter: it ignores sounds below 16 dB, and a sound
+/// must be 20 dB on the next tile to go farther than that, so 2 tiles need 27 dB.
 /// 191 dB is the maximum of the game, so a huge range must give 191 and not overflow.
 TEST_CASE("open_field_volume_for_range_converts_tiles_to_decibels", "[lua][sound]") {
     using cata::detail::open_field_volume_for_range;
-    CHECK(open_field_volume_for_range(1) == 32);
-    CHECK(open_field_volume_for_range(10) == 47);
-    CHECK(open_field_volume_for_range(20) == 53);
-    CHECK(open_field_volume_for_range(60) == 62);
-    CHECK(open_field_volume_for_range(1e300) == 191);
+    constexpr auto calm = AMBIENT_VOLUME_ABOVEGROUND;
+    constexpr auto windy = static_cast<short>(AMBIENT_VOLUME_ABOVEGROUND + 2200);
+    constexpr auto underground = AMBIENT_VOLUME_UNDERGROUND;
+    CHECK(open_field_volume_for_range(0, calm) == 25);
+    CHECK(open_field_volume_for_range(1, calm) == 32);
+    CHECK(open_field_volume_for_range(10, calm) == 47);
+    CHECK(open_field_volume_for_range(20, calm) == 53);
+    CHECK(open_field_volume_for_range(60, calm) == 62);
+    CHECK(open_field_volume_for_range(1e300, calm) == 191);
+    CHECK(open_field_volume_for_range(30, calm) == 56);
+    CHECK(open_field_volume_for_range(30, windy) == 78);
+    CHECK(open_field_volume_for_range(30, underground) == 46);
+    CHECK(open_field_volume_for_range(0, underground) == 16);
+    CHECK(open_field_volume_for_range(1, underground) == 22);
+    CHECK(open_field_volume_for_range(2, underground) == 27);
 }
 
 /// Checks that `tile_range` means what a mod author expects. A noise with a range of 30 tiles must
 /// reach a zombie 30 tiles away, but not a zombie 40 tiles away. The noise goes through the same
 /// flood fill and process_sounds() pass as a game turn. A zombie that hears it gets follow turns.
+/// A 36 km/h wind drowns out quiet noises, so the noise must be louder to reach the same distance.
 TEST_CASE("lua_make_sound_tile_range_reaches_monsters_in_range", "[lua][sound][monster]") {
-    CHECK(zombie_hears_range_30_from(30));
-    CHECK_FALSE(zombie_hears_range_30_from(40));
+    const auto wind = GENERATE(units::from_kmh(0), units::from_kmh(36));
+    CAPTURE(units::to_kmh(wind));
+    CHECK(zombie_hears_range_30_from(30, wind));
+    CHECK_FALSE(zombie_hears_range_30_from(40, wind));
 }
 
 /// Runs gapi.make_sound with each kind of argument and reads the sounds that reach the map.
-/// The script makes 6 noises: 60 dB, 20 tiles, 500 dB (over the maximum), one from the avatar, one
-/// from a zombie, and one with a misspelled key, which only gives a debug message. The 500 dB and
-/// zombie noises come last because the game puts loud ambient noises and noises from monsters in a
-/// queue. Wrong arguments must give a Lua error that names the key, and make no noise.
+/// The script makes 7 noises: 60 dB, 20 tiles, 0 tiles, 500 dB (over the maximum), one from the
+/// avatar, one from a zombie, and one with a misspelled key, which only gives a debug message. The
+/// 500 dB and zombie noises come last because the game puts loud ambient noises and noises from
+/// monsters in a queue. Wrong arguments must give a Lua error that names the key, and make no
+/// noise.
 TEST_CASE("lua_make_sound_creates_sound_events", "[lua][sound]") {
     clear_all_state();
     const auto cleanup = on_out_of_scope([]() {
@@ -113,7 +132,7 @@ TEST_CASE("lua_make_sound_creates_sound_events", "[lua][sound]") {
     here.batch_flood_fill_sounds();
 
     const auto& instances = here.m_sound_cache.sound_instances;
-    REQUIRE(instances.size() == 6);
+    REQUIRE(instances.size() == 7);
     const auto& by_volume = instances[0].sound;
     CHECK(by_volume.volume == 60);
     CHECK(by_volume.origin == origin);
@@ -126,15 +145,16 @@ TEST_CASE("lua_make_sound_creates_sound_events", "[lua][sound]") {
 
     CHECK(instances[1].sound.volume == 53);
     CHECK(instances[1].sound.variant == "default");
-    CHECK(instances[4].sound.volume == 191);
+    CHECK(instances[2].sound.volume == 25);
+    CHECK(instances[5].sound.volume == 191);
 
-    const auto& by_avatar = instances[2].sound;
+    const auto& by_avatar = instances[3].sound;
     CHECK(by_avatar.from_player);
     CHECK(by_avatar.movement_noise);
     CHECK(by_avatar.faction == you.get_faction()->id);
     CHECK(by_avatar.monfaction == you.get_faction()->mon_faction);
 
-    const auto& by_zombie = instances[5].sound;
+    const auto& by_zombie = instances[6].sound;
     CHECK(by_zombie.from_monster);
     CHECK(by_zombie.monfaction == zombie.faction.id());
 
@@ -145,7 +165,9 @@ TEST_CASE("lua_make_sound_creates_sound_events", "[lua][sound]") {
     check_error("error_no_volume", "exactly one of `volume` and `tile_range`");
     check_error("error_both_volumes", "exactly one of `volume` and `tile_range`");
     check_error("error_plain_volume", "`volume` must be a Sound");
-    check_error("error_zero_range", "`tile_range` must be a number of 1 or more");
+    check_error("error_text_range", "`tile_range` must be a number");
+    check_error("error_negative_range", "`tile_range` must be 0 or more");
+    check_error("error_nan_range", "`tile_range` must be 0 or more");
     check_error("error_no_pos", "`pos` must be a TripointBubMs");
     check_error("error_no_category", "`category` must be a SoundCategory");
     check_error("error_no_description", "`description` must be a non-empty string");
