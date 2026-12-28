@@ -10,6 +10,9 @@ mod.storage = storage
 require("lua/traps")
 
 game.iuse_functions["VOLTMETER"] = function(...) return mod.voltmeter.menu(...) end
+game.iuse_functions["DOOR_KEY"] = function(...) return mod.door_key.menu(...) end
+game.iuse_functions["SET_LOCK"] = function(...) return mod.door_key.set_lock(...) end
+game.iuse_functions["COPY_KEY"] = function(...) return mod.door_key.copy_key(...) end
 game.iuse_functions["sonar_scan"] = function(...) return mod.sonar_scan(...) end
 ---@param params ItemUseParams
 game.iuse_functions["CORRUPTED_FILE"] = function(params) return mod.corrupted_file.open(params) end
