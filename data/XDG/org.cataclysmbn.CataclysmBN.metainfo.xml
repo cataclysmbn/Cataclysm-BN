@@ -68,6 +68,21 @@
         <content_attribute id="language-discrimination">intense</content_attribute>
     </content_rating>
     <releases>
+        <release version="0.14.0" date="2026-12-15">
+            <url type="details">https://github.com/cataclysmbn/Cataclysm-BN/releases/tag/v0.14.0</url>
+            <description>
+                <p>Notable Changes</p>
+                <ul>
+                    <li>Liquid puddles!</li>
+                    <li>Multi-liquid support for fluid grid.</li>
+                    <li>Digital files revamp.</li>
+                    <li>More animals to tame and new ways to hunt.</li>
+                    <li>Remote controlled drones!</li>
+                    <li>Ton of performance improvement</li>
+                    <li>185 fixed bugs!</li>
+                </ul>
+            </description>
+        </release>
         <release version="0.13.0" date="2026-09-25">
             <url type="details">https://github.com/cataclysmbn/Cataclysm-BN/releases/tag/v0.13.0</url>
             <description>
