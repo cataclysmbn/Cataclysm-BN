@@ -989,6 +989,18 @@ Prevents gaining parasites from consuming food
 
 Prevents gaining poison from consuming food
 
+##### EAT_BUSH
+
+Allows eating bushes and underbushes by pressing E while above them
+
+##### EAT_PLANT
+
+Allows eating grass, bushes and underbushes by pressing E while above them
+
+##### EAT_DEAD
+
+Lets you eat tainted meat and probably other poisoned stuff without suffering from poison or food poison
+
 #### Miscellaneous
 
 ##### ALARMCLOCK

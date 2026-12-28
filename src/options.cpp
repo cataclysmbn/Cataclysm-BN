@@ -4151,8 +4151,6 @@ void options_manager::serialize( JsonOut &json ) const
 
                 json.start_object();
 
-                json.member( "info", opt.getTooltip() );
-                json.member( "default", opt.getDefaultText( false ) );
                 json.member( "name", opt.getName() );
                 json.member( "value", opt.getValue( true ) );
 

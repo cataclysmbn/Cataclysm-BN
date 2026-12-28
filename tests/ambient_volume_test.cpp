@@ -7,7 +7,7 @@
 #include "weather/weather.h"
 
 /// Checks the background noise that monsters, NPCs and gapi.make_sound use. The base is 35 dB above
-/// ground and 25 dB underground. Rain adds 4 dB outdoors, and twice that indoors because of the
+/// ground and 25 dB underground. Rain adds 12 dB outdoors, and twice that indoors because of the
 /// noise on the roof. A 10 m/s wind adds 22 dB outdoors only. Underground there is no weather.
 /// Values are in mdB, so 35 dB is 3500.
 TEST_CASE("ambient_volume_depends_on_weather_and_place", "[sound][weather]") {
@@ -26,7 +26,7 @@ TEST_CASE("ambient_volume_depends_on_weather_and_place", "[sound][weather]") {
     weather.windspeed = units::from_kmh(36);
     REQUIRE(weather.weather_id->sound_attn == 4);
     const auto storm = get_ambient_volumes();
-    CHECK(storm.at(0, false) == 6100);
-    CHECK(storm.at(0, true) == 4300);
+    CHECK(storm.at(0, false) == 6900);
+    CHECK(storm.at(0, true) == 5900);
     CHECK(storm.at(-1, true) == 2500);
 }

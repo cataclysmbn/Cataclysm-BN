@@ -63,29 +63,29 @@ auto zombie_hears_range_30_from(const int distance, const units::speed wind) -> 
 
 } // namespace
 
-/// Checks the conversion from tiles to decibels. A monster hears down to 10 dB below the background
-/// noise, so on a calm day (35 dB) each result is the lowest volume that is still 25 dB after the
-/// loss of the sound flood fill. A 10 m/s wind adds 22 dB to the background noise and to the
-/// result. A range of 0 is the tile of the sound, which has no loss, so it must give exactly 25 dB.
-/// Underground (25 dB) the limits of the game matter: it ignores sounds below 16 dB, and a sound
-/// must be 20 dB on the next tile to go farther than that, so 2 tiles need 27 dB.
-/// 191 dB is the maximum of the game, so a huge range must give 191 and not overflow.
+/// Checks the conversion from tiles to decibels. A monster hears sounds that are louder than 8 dB
+/// below the background noise. On a calm day (35 dB) that is 27 dB, so each result is the lowest
+/// volume that is still louder than 27 dB after the loss of the sound flood fill. A 10 m/s wind
+/// adds 22 dB to the background noise and to the result. A range of 0 is the tile of the sound,
+/// which has no loss, so it must give 28 dB. Underground (25 dB) a limit of the game matters: a
+/// sound must be 20 dB on the next tile to go farther than that, so 2 tiles need 27 dB. 191 dB is
+/// the maximum of the game, so a huge range must give 191 and not overflow.
 TEST_CASE("open_field_volume_for_range_converts_tiles_to_decibels", "[lua][sound]") {
     using cata::detail::open_field_volume_for_range;
     constexpr auto calm = AMBIENT_VOLUME_ABOVEGROUND;
     constexpr auto windy = static_cast<short>(AMBIENT_VOLUME_ABOVEGROUND + 2200);
     constexpr auto underground = AMBIENT_VOLUME_UNDERGROUND;
-    CHECK(open_field_volume_for_range(0, calm) == 25);
-    CHECK(open_field_volume_for_range(1, calm) == 32);
-    CHECK(open_field_volume_for_range(10, calm) == 47);
-    CHECK(open_field_volume_for_range(20, calm) == 53);
-    CHECK(open_field_volume_for_range(60, calm) == 62);
+    CHECK(open_field_volume_for_range(0, calm) == 28);
+    CHECK(open_field_volume_for_range(1, calm) == 34);
+    CHECK(open_field_volume_for_range(10, calm) == 49);
+    CHECK(open_field_volume_for_range(20, calm) == 55);
+    CHECK(open_field_volume_for_range(60, calm) == 64);
     CHECK(open_field_volume_for_range(1e300, calm) == 191);
-    CHECK(open_field_volume_for_range(30, calm) == 56);
-    CHECK(open_field_volume_for_range(30, windy) == 78);
-    CHECK(open_field_volume_for_range(30, underground) == 46);
-    CHECK(open_field_volume_for_range(0, underground) == 16);
-    CHECK(open_field_volume_for_range(1, underground) == 22);
+    CHECK(open_field_volume_for_range(30, calm) == 58);
+    CHECK(open_field_volume_for_range(30, windy) == 80);
+    CHECK(open_field_volume_for_range(30, underground) == 48);
+    CHECK(open_field_volume_for_range(0, underground) == 18);
+    CHECK(open_field_volume_for_range(1, underground) == 24);
     CHECK(open_field_volume_for_range(2, underground) == 27);
 }
 
@@ -143,9 +143,9 @@ TEST_CASE("lua_make_sound_creates_sound_events", "[lua][sound]") {
     CHECK_FALSE(by_volume.movement_noise);
     CHECK_FALSE((by_volume.from_player || by_volume.from_npc || by_volume.from_monster));
 
-    CHECK(instances[1].sound.volume == 53);
+    CHECK(instances[1].sound.volume == 55);
     CHECK(instances[1].sound.variant == "default");
-    CHECK(instances[2].sound.volume == 25);
+    CHECK(instances[2].sound.volume == 28);
     CHECK(instances[5].sound.volume == 191);
 
     const auto& by_avatar = instances[3].sound;

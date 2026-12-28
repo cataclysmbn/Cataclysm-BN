@@ -589,7 +589,7 @@
     "required_skills": [ [ "fabrication", 1 ] ],
     "time": "30 m",
     "qualities": [ [ { "id": "HAMMER", "level": 2 } ] ],
-    "components": [ [ [ "2x4", 14 ] ], [ [ "nail", 28 ] ] ],
+    "components": [ [ [ "2x4", 10 ] ], [ [ "nail", 20 ] ] ],
     "pre_special": "check_empty",
     "post_terrain": "t_floor_noroof"
   },
@@ -869,7 +869,7 @@
     "required_skills": [ [ "fabrication", 3 ] ],
     "time": "90 m",
     "qualities": [ [ { "id": "HAMMER", "level": 2 } ], [ { "id": "SAW_W", "level": 2 } ] ],
-    "components": [ [ [ "wood_sheet", 1 ], [ "wood_panel", 2 ] ], [ [ "2x4", 6 ] ], [ [ "nail", 40 ] ] ],
+    "components": [ [ [ "wood_sheet", 1 ], [ "wood_panel", 2 ], [ "2x4", 16 ] ], [ [ "2x4", 10 ] ], [ [ "nail", 40 ] ] ],
     "pre_note": "Must be supported on at least two sides.",
     "pre_special": "check_support",
     "post_terrain": "t_floor"
@@ -884,8 +884,8 @@
     "qualities": [ { "id": "CUT", "level": 1 } ],
     "components": [
       [ [ "wood_structural", 4, "LIST" ] ],
-      [ [ "straw_pile", 24 ], [ "withered", 24 ], [ "pine_bough", 24 ] ],
-      [ [ "cordage", 2, "LIST" ] ]
+      [ [ "straw_pile", 20 ], [ "withered", 20 ], [ "pine_bough", 20 ] ],
+      [ [ "cordage_short", 4, "LIST" ] ]
     ],
     "pre_special": "check_support",
     "post_terrain": "t_dirtfloor_thatchroof"
@@ -897,12 +897,12 @@
     "category": "CONSTRUCT",
     "required_skills": [ [ "fabrication", 4 ] ],
     "time": "90 m",
-    "qualities": [ [ { "id": "HAMMER", "level": 2 } ] ],
+    "qualities": [ [ { "id": "HAMMER", "level": 2 } ], [ { "id": "SAW_W", "level": 1 } ] ],
     "components": [
-      [ [ "log", 2 ] ],
-      [ [ "wood_structural", 2, "LIST" ] ],
+      [ [ "log", 1 ] ],
+      [ [ "wood_structural", 4, "LIST" ] ],
       [ [ "material_soil", 40 ] ],
-      [ [ "birchbark", 12 ], [ "pine_bough", 12 ] ]
+      [ [ "birchbark", 10 ], [ "pine_bough", 10 ] ]
     ],
     "pre_note": "Must be supported on at least two sides.",
     "pre_special": "check_support",
@@ -916,7 +916,7 @@
     "required_skills": [ [ "fabrication", 3 ] ],
     "time": "40 m",
     "qualities": [ [ { "id": "HAMMER", "level": 2 } ], [ { "id": "SAW_W", "level": 2 } ] ],
-    "components": [ [ [ "wood_panel", 1 ] ], [ [ "2x4", 8 ] ], [ [ "nail", 20 ] ] ],
+    "components": [ [ [ "wood_sheet", 1 ], [ "wood_panel", 2 ], [ "2x4", 16 ] ], [ [ "nail", 20 ] ] ],
     "pre_note": "Must be supported on at least two sides.",
     "pre_special": "check_support",
     "post_terrain": "t_dirtfloor"
@@ -2018,7 +2018,7 @@
       [ { "id": "GLARE", "level": 2 } ]
     ],
     "components": [ [ [ "steel_standard", 2, "LIST" ] ], [ [ "chain", 1 ] ], [ [ "rope_natural_short", 2, "LIST" ] ] ],
-    "pre_note": "Must be adjacent to a brick, concrete, stone, wooden, log, simple metal, junk metal or plastered wooden wall that is itself adjacent to a garage gate in order to open said gate.",
+    "pre_note": "Must be adjacent to a brick, concrete, stone or plastered wooden wall that is itself adjacent to a garage gate in order to open said gate.",
     "pre_special": "check_empty",
     "post_terrain": "t_gates_mech_control"
   },

@@ -844,7 +844,7 @@
         "topic": "TALK_HERMIT_DISCUSS_1_SEVEN",
         "condition": { "and": [ { "not": { "u_has_trait": "PROF_CHALICE" } }, { "not": { "u_has_trait": "PROF_CHALICE2" } } ] }
       },
-      { "text": "Do you know what happened to the other `?", "topic": "TALK_HERMIT_DISCUSS_1_SIX" },
+      { "text": "Do you know what happened to the other six?", "topic": "TALK_HERMIT_DISCUSS_1_SIX" },
       { "text": "What happened to it?", "topic": "TALK_HERMIT_DISCUSS_1_HAPPENED" },
       { "text": "What if I would prefer to destroy this relic?", "topic": "TALK_HERMIT_DISCUSS_1_DESTROY" },
       {

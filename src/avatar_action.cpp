@@ -217,8 +217,6 @@ static const trait_id trait_BRAWLER( "BRAWLER" );
 static const trait_id trait_GUNSHY( "GUNSHY" );
 static const trait_id trait_GUNNUT( "GUNNUT" );
 static const trait_id trait_BURROW( "BURROW" );
-static const trait_id trait_GRAZER( "GRAZER" );
-static const trait_id trait_RUMINANT( "RUMINANT" );
 static const trait_id trait_SHELL2( "SHELL2" );
 
 static const auto weapon_cat_PNEUMATIC = weapon_category_id( "PNEUMATIC" );
@@ -230,6 +228,9 @@ static const std::string flag_LADDER( "LADDER" );
 static const trait_flag_str_id trait_flag_MUTATION_SWIM( "MUTATION_SWIM" );
 
 static const enchantment_value_id ench_val_REACH_RANGE_UNARMED( "REACH_RANGE_UNARMED" );
+
+static const enchantment_flag_id ench_flag_EAT_PLANT( "EAT_PLANT" );
+static const enchantment_flag_id ench_flag_EAT_BUSH( "EAT_BUSH" );
 
 namespace
 {
@@ -1248,7 +1249,7 @@ void avatar_action::mend( avatar &you, item *loc )
 bool avatar_action::eat_here( avatar &you )
 {
     map &here = get_map();
-    if( ( you.has_active_mutation( trait_RUMINANT ) || you.has_active_mutation( trait_GRAZER ) ) &&
+    if( you.has_enchantment_flag( ench_flag_EAT_BUSH ) &&
         ( here.ter( you.bub_pos() ) == t_underbrush || here.ter( you.bub_pos() ) == t_shrub ) ) {
         item &food = *item::spawn_temporary( itype_underbrush, calendar::turn, 1 );
         if( you.get_stored_kcal() > you.max_stored_kcal() -
@@ -1263,7 +1264,7 @@ bool avatar_action::eat_here( avatar &you )
             return true;
         }
     }
-    if( you.has_active_mutation( trait_GRAZER ) && ( here.ter( you.bub_pos() ) == t_grass ||
+    if( ( you.has_enchantment_flag( ench_flag_EAT_PLANT ) ) && ( here.ter( you.bub_pos() ) == t_grass ||
             here.ter( you.bub_pos() ) == t_grass_long || here.ter( you.bub_pos() ) == t_grass_tall ) ) {
         item &food = *item::spawn_temporary( itype_grass, calendar::turn, 1 );
         if( you.get_stored_kcal() > you.max_stored_kcal() -
@@ -1284,7 +1285,7 @@ bool avatar_action::eat_here( avatar &you )
             return true;
         }
     }
-    if( you.has_active_mutation( trait_GRAZER ) ) {
+    if( you.has_enchantment_flag( ench_flag_EAT_PLANT ) ) {
         if( here.ter( you.bub_pos() ) == t_grass_golf ) {
             add_msg( _( "This grass is too short to graze." ) );
             return true;

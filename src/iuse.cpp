@@ -305,7 +305,6 @@ static const trait_id trait_ACIDBLOOD( "ACIDBLOOD" );
 static const trait_id trait_ACIDPROOF( "ACIDPROOF" );
 static const trait_id trait_ALCMET( "ALCMET" );
 static const trait_id trait_CHLOROMORPH( "CHLOROMORPH" );
-static const trait_id trait_EATDEAD( "EATDEAD" );
 static const trait_id trait_GILLS( "GILLS" );
 static const trait_id trait_GILLS_CEPH( "GILLS_CEPH" );
 static const trait_id trait_HYPEROPIC( "HYPEROPIC" );
@@ -370,6 +369,8 @@ static const std::string flag_PLOWABLE( "PLOWABLE" );
 
 // how many characters per turn of radio
 static constexpr int RADIO_PER_TURN = 25;
+
+static const enchantment_flag_id ench_flag_EAT_DEAD( "EAT_DEAD" );
 
 #include "game/iuse_software.h"
 #include "utils/success_chance.h"
@@ -770,7 +771,7 @@ int iuse::antiasthmatic( player *p, item *it, bool, const tripoint_bub_ms & )
 
 int iuse::poison( player *p, item *it, bool, const tripoint_bub_ms & )
 {
-    if( ( p->has_trait( trait_EATDEAD ) ) ) {
+    if( p->has_enchantment_flag( ench_flag_EAT_DEAD ) ) {
         return it->type->charges_to_use();
     }
 
@@ -2659,7 +2660,7 @@ int iuse::dig( player *p, item *it, bool t, const tripoint_bub_ms & )
             p->add_msg_if_player( m_good,
                                   _( "Exhuming a grave is fun now, where there is no one to object." ) );
             g->u.add_morale( MORALE_GRAVEDIGGER, 25, 50, 2_hours, 1_hours );
-        } else if( !g->u.has_trait( trait_EATDEAD ) &&
+        } else if( !g->u.has_enchantment_flag( ench_flag_EAT_DEAD ) &&
                    !g->u.has_trait( trait_SAPROVORE ) ) {
             p->add_msg_if_player( m_bad, _( "Exhuming this grave is utterly disgusting!" ) );
             g->u.add_morale( MORALE_GRAVEDIGGER, -25, -50, 2_hours, 1_hours );

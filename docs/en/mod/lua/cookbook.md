@@ -1323,9 +1323,9 @@ the same `tile_range` gives more decibels in bad weather and fewer underground. 
 
 | Place and weather                        | Volume |
 | ---------------------------------------- | ------ |
-| Above ground, clear weather, no wind     | 56 dB  |
-| Outdoors, clear weather, 36 km/h of wind | 78 dB  |
-| Underground, any weather                 | 46 dB  |
+| Above ground, clear weather, no wind     | 58 dB  |
+| Outdoors, clear weather, 36 km/h of wind | 80 dB  |
+| Underground, any weather                 | 48 dB  |
 
 Use `volume` for a noise that must always have the same loudness. The conversion does not look at what
 is between the noise and the listener, so the real distance can differ:

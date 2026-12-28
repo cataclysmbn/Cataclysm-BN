@@ -11,8 +11,8 @@ auto ambient_volumes::at(const int zlev, const bool is_indoors) const -> short {
 
 auto get_ambient_volumes() -> ambient_volumes {
     const auto& weather = get_weather();
-    // Ranges from 0 to 8 dB.
-    const auto weather_vol = weather.weather_id->sound_attn;
+    // sound_attn ranges from 0-8, *3 gives us 0 - 24dB outdoors, *6 gives us 0 - 48dB indoors.
+    const auto weather_vol = 3 * weather.weather_id->sound_attn;
 
     // Wind can also heavily attenuate sound.
     // This is a bad estimate based on the volume of wind found by this study

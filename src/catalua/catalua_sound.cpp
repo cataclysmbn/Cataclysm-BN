@@ -25,9 +25,9 @@ namespace {
 
 /// How far below the ambient volume a monster with normal hearing notices a sound, in mdB.
 /// Matches the hearing threshold in sounds::process_sounds().
-constexpr auto normal_hearing_below_ambient = 1000;
+constexpr auto normal_hearing_below_ambient = 800;
 
-/// Monsters never notice a sound below this volume, in mdB. Matches sounds::process_sounds().
+/// The hearing threshold is never lower than this, in mdB. Matches sounds::process_sounds().
 constexpr auto min_hearing_threshold = 1000;
 
 /// sounds::sound() ignores a sound below this volume, in dB.
@@ -117,10 +117,11 @@ auto cata::detail::open_field_volume_for_range(const double tiles, const short a
         * mdBspl_to_dBspl_coeff;
     // The flood fill stops at the tiles next to the source if the sound is quieter than this there.
     const auto min_spread_volume = SOUND_MINIMUM_VOLUME_FOR_PROPAGATION * mdBspl_to_dBspl_coeff;
+    // A monster notices only sounds that are louder than its threshold, not equal to it.
     const auto is_heard = [&](const short volume) {
         const auto spreads =
             tiles < 2.0 || volume - open_field_loss(volume, 1.0) >= min_spread_volume;
-        return spreads && volume - open_field_loss(volume, tiles) >= threshold;
+        return spreads && volume - open_field_loss(volume, tiles) > threshold;
     };
     const auto max_volume = mdBspl_to_dBspl(MAXIMUM_VOLUME_ATMOSPHERE);
     // A louder sound has a larger flood radius, which changes the loss. Try each volume in turn.

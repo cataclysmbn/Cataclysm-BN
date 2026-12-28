@@ -597,3 +597,127 @@ TEST_CASE("reads_sides_from_own_covers_for_copied_armor", "[item][armor][issue_2
     CHECK(sided("test_inherit_from_sided"));
     CHECK(sided("test_head_from_sided_portions"));
 }
+
+TEST_CASE("conservative_use_of_sealed_containers", "[item][container]") {
+    clear_avatar();
+    auto& you = get_avatar();
+
+    SECTION("opened container is used before a sealed one") {
+        auto sealed = item::spawn("jar_glass_sealed");
+        sealed->put_in(item::spawn("water_clean", calendar::turn, 2));
+        auto& sealed_ref = you.i_add(std::move(sealed));
+        auto opened = item::spawn("jar_glass");
+        opened->put_in(item::spawn("water_clean", calendar::turn, 2));
+        auto& opened_ref = you.i_add(std::move(opened));
+
+        CHECK(you.use_charges(itype_id("water_clean"), 1).size() == 1);
+
+        CHECK(opened_ref.charges_of(itype_id("water_clean")) == 1);
+        CHECK(sealed_ref.typeId() == itype_id("jar_glass_sealed"));
+    }
+
+    SECTION("oldest opened contents are used first") {
+        auto newer = item::spawn("jar_glass");
+        newer->put_in(item::spawn("jam_fruit", calendar::turn, 2));
+        auto& newer_ref = you.i_add(std::move(newer));
+        auto older = item::spawn("jar_glass");
+        older->put_in(item::spawn("jam_fruit", calendar::turn - 10_days, 2));
+        auto& older_ref = you.i_add(std::move(older));
+
+        CHECK(you.use_charges(itype_id("jam_fruit"), 1).size() == 1);
+
+        CHECK(older_ref.charges_of(itype_id("jam_fruit")) == 1);
+        CHECK(newer_ref.charges_of(itype_id("jam_fruit")) == 2);
+    }
+
+    SECTION("sealed container is used when nothing is opened") {
+        auto sealed = item::spawn("jar_glass_sealed");
+        sealed->put_in(item::spawn("water_clean", calendar::turn, 2));
+        auto& sealed_ref = you.i_add(std::move(sealed));
+
+        CHECK(you.use_charges(itype_id("water_clean"), 1).size() == 1);
+
+        CHECK(sealed_ref.typeId() == itype_id("jar_glass"));
+        CHECK(sealed_ref.charges_of(itype_id("water_clean")) == 1);
+    }
+
+    SECTION("sealed container is opened when opened ones lack charges") {
+        auto sealed = item::spawn("jar_glass_sealed");
+        sealed->put_in(item::spawn("water_clean", calendar::turn, 2));
+        auto& sealed_ref = you.i_add(std::move(sealed));
+        auto opened = item::spawn("jar_glass");
+        opened->put_in(item::spawn("water_clean", calendar::turn, 1));
+        auto& opened_ref = you.i_add(std::move(opened));
+
+        CHECK(you.use_charges(itype_id("water_clean"), 2).size() == 2);
+
+        CHECK(opened_ref.charges_of(itype_id("water_clean")) == 0);
+        CHECK(sealed_ref.typeId() == itype_id("jar_glass"));
+        CHECK(sealed_ref.charges_of(itype_id("water_clean")) == 1);
+    }
+
+    SECTION("multiple sealed containers are opened in order") {
+        auto opened = item::spawn("jar_glass");
+        opened->put_in(item::spawn("water_clean", calendar::turn, 1));
+        auto& opened_ref = you.i_add(std::move(opened));
+        auto sealed_a = item::spawn("jar_glass_sealed");
+        sealed_a->put_in(item::spawn("water_clean", calendar::turn, 2));
+        auto& sealed_a_ref = you.i_add(std::move(sealed_a));
+        auto sealed_b = item::spawn("jar_glass_sealed");
+        sealed_b->put_in(item::spawn("water_clean", calendar::turn, 2));
+        auto& sealed_b_ref = you.i_add(std::move(sealed_b));
+
+        CHECK(you.use_charges(itype_id("water_clean"), 4).size() == 3);
+
+        CHECK(opened_ref.charges_of(itype_id("water_clean")) == 0);
+        CHECK(sealed_a_ref.typeId() == itype_id("jar_glass"));
+        CHECK(sealed_a_ref.charges_of(itype_id("water_clean")) == 0);
+        CHECK(sealed_b_ref.typeId() == itype_id("jar_glass"));
+        CHECK(sealed_b_ref.charges_of(itype_id("water_clean")) == 1);
+    }
+
+    SECTION("request larger than available charges leaves a remainder") {
+        auto opened = item::spawn("jar_glass");
+        opened->put_in(item::spawn("water_clean", calendar::turn, 1));
+        auto& opened_ref = you.i_add(std::move(opened));
+        auto sealed = item::spawn("jar_glass_sealed");
+        sealed->put_in(item::spawn("water_clean", calendar::turn, 2));
+        auto& sealed_ref = you.i_add(std::move(sealed));
+
+        const auto consumed = you.use_charges(itype_id("water_clean"), 10);
+
+        CHECK(consumed.size() == 2);
+        CHECK(consumed[0]->charges + consumed[1]->charges == 3);
+        CHECK(opened_ref.charges_of(itype_id("water_clean")) == 0);
+        CHECK(sealed_ref.typeId() == itype_id("jar_glass"));
+        CHECK(sealed_ref.charges_of(itype_id("water_clean")) == 0);
+    }
+
+    SECTION("nested containers through item::use_charges prefer the opened one") {
+        auto bag = item::spawn("backpack");
+        auto sealed = item::spawn("jar_glass_sealed");
+        sealed->put_in(item::spawn("water_clean", calendar::turn, 2));
+        bag->put_in(std::move(sealed));
+        auto opened = item::spawn("jar_glass");
+        opened->put_in(item::spawn("water_clean", calendar::turn, 2));
+        bag->put_in(std::move(opened));
+
+        auto used = std::vector<detached_ptr<item>>{};
+        auto qty = 1;
+        bag = item::use_charges(
+            std::move(bag), itype_id("water_clean"), qty, used, tripoint_bub_ms::zero());
+        REQUIRE(bag);
+        CHECK(qty == 0);
+
+        const auto sealed_jars = bag->items_with([](const item& e) {
+            return e.typeId() == itype_id("jar_glass_sealed");
+        });
+        REQUIRE(sealed_jars.size() == 1);
+        CHECK(sealed_jars.front()->charges_of(itype_id("water_clean")) == 2);
+        const auto opened_jars = bag->items_with([](const item& e) {
+            return e.typeId() == itype_id("jar_glass");
+        });
+        REQUIRE(opened_jars.size() == 1);
+        CHECK(opened_jars.front()->charges_of(itype_id("water_clean")) == 1);
+    }
+}
