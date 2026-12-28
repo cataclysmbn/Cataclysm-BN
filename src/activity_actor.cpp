@@ -927,7 +927,7 @@ static hack_result hack_attempt( Character &who, const bool using_bionic, item *
         if( using_bionic ) {
             who.mod_power_level( -25_kJ );
         } else if( tool != nullptr ) {
-            tool->ammo_consume( tool->type->charges_to_use(), who.bub_pos() );
+            iexamine::consume_hacking_tool_charges( who, *tool );
         } else if( legacy_electrohack ) {
             who.use_charges( itype_electrohack, 25 );
         }

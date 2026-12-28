@@ -9,6 +9,7 @@
 #include "character_turn.h"
 #include "coordinates.h"
 #include "enums.h"
+#include "flag.h"
 #include "game.h"
 #include "iexamine.h"
 #include "item.h"
@@ -1160,4 +1161,39 @@ TEST_CASE("hacking_tool_charge_cost_is_data_driven", "[activity][hacking]") {
 
     cheap.ammo_set(itype_id("battery"), 10);
     CHECK(iexamine::hacking_tools(you).size() == 1);
+}
+
+TEST_CASE("hacking_tools_use_ups_charges", "[activity][hacking]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    auto& hack = you.i_add(item::spawn("test_hacking_tool"));
+    hack.put_in(item::spawn("battery_ups"));
+    REQUIRE(hack.has_flag(flag_USE_UPS));
+    CHECK(iexamine::hacking_tools(you).empty());
+
+    auto& ups = you.i_add(item::spawn("UPS_off", calendar::turn, 30));
+    CHECK(iexamine::hacking_tools(you).size() == 1);
+
+    iexamine::consume_hacking_tool_charges(you, hack);
+    CHECK(hack.ammo_remaining() == 0);
+    CHECK(ups.ammo_remaining() == 5);
+}
+
+TEST_CASE("hacking_tools_combine_tool_and_ups_charges", "[activity][hacking]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    auto& hack = you.i_add(item::spawn("test_hacking_tool"));
+    hack.put_in(item::spawn("battery_ups"));
+    hack.ammo_set(itype_id("battery"), 10);
+    REQUIRE(hack.ammo_remaining() == 10);
+
+    auto& ups = you.i_add(item::spawn("UPS_off", calendar::turn, 14));
+    CHECK(iexamine::hacking_tools(you).empty());
+
+    ups.ammo_set(itype_id("battery"), 30);
+    CHECK(iexamine::hacking_tools(you).size() == 1);
+
+    iexamine::consume_hacking_tool_charges(you, hack);
+    CHECK(hack.ammo_remaining() == 0);
+    CHECK(ups.ammo_remaining() == 15);
 }

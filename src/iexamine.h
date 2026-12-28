@@ -12,6 +12,7 @@
 #include "ret_val.h"
 #include "type_id.h"
 
+class Character;
 class item;
 class player;
 
@@ -108,6 +109,7 @@ auto can_start_jump_over_tile( const player &p ) -> bool;
 auto can_jump_over_tile( const player &p, const tripoint_bub_ms &examp ) -> bool;
 auto jump_over_tile( player &p, const tripoint_bub_ms &examp ) -> bool;
 auto hacking_tools( const player &p ) -> std::vector<item *>;
+void consume_hacking_tool_charges( Character &who, item &tool );
 void autodoc( player &p, const tripoint_bub_ms &examp );
 void translocator( player &p, const tripoint_bub_ms &examp );
 void on_smoke_out( const tripoint_bub_ms &examp,

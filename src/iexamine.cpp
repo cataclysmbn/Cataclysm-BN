@@ -1175,10 +1175,25 @@ auto iexamine::hacking_tools( const player &p ) -> std::vector<item *>
     std::vector<item *> tools = p.items_with( []( const item & it ) {
         return it.get_quality( qual_HACKING ) > 0;
     } );
-    std::erase_if( tools, []( const item * it ) {
-        return it->ammo_remaining() < it->type->charges_to_use();
+    std::erase_if( tools, [&p]( const item * it ) {
+        const int required = it->type->charges_to_use();
+        if( it->ammo_remaining() >= required ) {
+            return false;
+        }
+        return !it->has_flag( flag_USE_UPS )
+               || !p.has_charges( itype_UPS, required - it->ammo_remaining() );
     } );
     return tools;
+}
+
+void iexamine::consume_hacking_tool_charges( Character &who, item &tool )
+{
+    const int required = tool.type->charges_to_use();
+    const int from_tool = std::min( required, tool.ammo_remaining() );
+    tool.ammo_consume( from_tool, who.bub_pos() );
+    if( tool.has_flag( flag_USE_UPS ) && from_tool < required ) {
+        who.use_charges( itype_UPS, required - from_tool );
+    }
 }
 
 static bool try_start_hacking( player &p, const tripoint_bub_ms &examp )
@@ -1225,7 +1240,7 @@ static bool try_start_hacking( player &p, const tripoint_bub_ms &examp )
         p.assign_activity( std::make_unique<player_activity>( std::make_unique<hacking_activity_actor>(
                                hacking_activity_actor::use_bionic {} ) ) );
     } else {
-        tool->ammo_consume( tool->type->charges_to_use(), p.bub_pos() );
+        iexamine::consume_hacking_tool_charges( p, *tool );
         p.assign_activity( std::make_unique<player_activity>(
                                std::make_unique<hacking_activity_actor>( safe_reference<item>( *tool ) ) ) );
     }
