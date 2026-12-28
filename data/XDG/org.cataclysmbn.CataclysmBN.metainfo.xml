@@ -73,12 +73,12 @@
             <description>
                 <p>Notable Changes</p>
                 <ul>
-                    <li>Liquid puddles!</li>
-                    <li>Multi-liquid support for fluid grid.</li>
+                    <li>Liquids form puddles, and fluid grids can carry several liquids.</li>
                     <li>Digital files revamp.</li>
+                    <li>New locations and new enemies.</li>
                     <li>More animals to tame and new ways to hunt.</li>
-                    <li>Remote controlled drones!</li>
-                    <li>Ton of performance improvement</li>
+                    <li>Remote-controlled drones!</li>
+                    <li>Huge performance improvements: up to 10x faster loading and 3x faster waiting!</li>
                     <li>185 fixed bugs!</li>
                 </ul>
             </description>
