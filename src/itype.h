@@ -775,6 +775,9 @@ struct islot_ammo : common_ranged_data {
     */
     int speed = 1000;
 
+    /** Explosive ammo effects need this much distance from the shooter to trigger */
+    int arming_dist = 0;
+
     /** Recoil (per shot), roughly equivalent to kinetic energy (in Joules) */
     int recoil = 0;
 

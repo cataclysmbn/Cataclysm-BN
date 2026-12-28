@@ -1003,7 +1003,7 @@
     "name": { "str": "explosive homemade rocket" },
     "symbol": ",",
     "color": "dark_gray",
-    "description": "A hand built rocket, consisting of a simple explosive warhead attached onto a pipe, filled with improvised rocket fuel.  Not very powerful, but can be made from scratch.",
+    "description": "A hand built rocket, consisting of a simple explosive warhead attached onto a pipe, filled with improvised rocket fuel.  Not very powerful, but can be made from scratch.  Lacks any sort of safety mechanism to prevent blowing yourself up at close range.",
     "material": [ "steel", "powder" ],
     "volume": "1250 ml",
     "weight": "990 g",
@@ -1014,7 +1014,7 @@
     "recoil": 130,
     "loudness": 60,
     "speed": 250,
-    "effects": [ "COOKOFF", "TRAIL", "EXPLOSIVE" ]
+    "effects": [ "COOKOFF", "TRAIL", "EXPLOSIVE", "NO_PENETRATE_OBSTACLES" ]
   },
   {
     "type": "AMMO",
@@ -1024,7 +1024,7 @@
     "name": { "str": "incendiary homemade rocket" },
     "symbol": ",",
     "color": "red",
-    "description": "A hand built rocket, consisting of a container of flammable gel attached onto a pipe, filled with improvised rocket fuel.  Short-range incendiary - handle with care!",
+    "description": "A hand built rocket, consisting of a container of flammable gel attached onto a pipe, filled with improvised rocket fuel.  Short-range incendiary with no minimum arming distance - handle with care!",
     "material": [ "steel", "powder" ],
     "volume": "1500 ml",
     "weight": "1190 g",
@@ -1035,7 +1035,7 @@
     "recoil": 130,
     "loudness": 60,
     "speed": 250,
-    "effects": [ "COOKOFF", "TRAIL", "NAPALM" ]
+    "effects": [ "COOKOFF", "TRAIL", "NAPALM", "NO_PENETRATE_OBSTACLES" ]
   },
   {
     "type": "AMMO",

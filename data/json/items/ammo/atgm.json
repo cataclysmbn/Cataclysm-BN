@@ -16,6 +16,7 @@
     "casing": "atgm_spent",
     "damage": { "damage_type": "bullet", "amount": 1250, "armor_multiplier": 0.1 },
     "range": 100,
+    "arming_distance": 2,
     "recoil": 6000,
     "loudness": 110,
     "speed": 300,

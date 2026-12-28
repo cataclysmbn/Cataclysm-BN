@@ -43,6 +43,7 @@
     "weight": "230 g",
     "damage": { "damage_type": "bullet", "amount": 125, "armor_penetration": 30 },
     "casing": "40x46mm_casing",
+    "arming_distance": 7,
     "loudness": 120,
     "extend": { "effects": [ "AMMO_M433_HEDP", "NO_PENETRATE_OBSTACLES" ] }
   },
@@ -107,7 +108,8 @@
     "copy-from": "40x46mm_m433",
     "type": "AMMO",
     "name": { "str": "improvised 40x46mm HE" },
-    "description": "A high velocity 40x46mm HEDP grenade, loaded with a homemade explosive round.  Packs quite a punch, though less effective against armor than proper HEDP.",
+    "description": "A high velocity 40x46mm HEDP grenade, loaded with a homemade explosive round.  Packs quite a punch, though less effective against armor than proper HEDP, and lacks a minimum arming distance.",
+    "arming_distance": 0,
     "proportional": { "price_postapoc": 0.8, "damage": { "damage_type": "bullet", "amount": 0.6, "armor_penetration": 0.4 } },
     "extend": { "effects": [ "AMMO_40x46_MAKESHIFT_HE" ] },
     "delete": { "effects": [ "AMMO_M433_HEDP" ] }

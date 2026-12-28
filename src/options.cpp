@@ -2752,6 +2752,10 @@ void options_manager::add_options_debug()
          translate_marker( "If true, armor will be able to take damage from attacks that don't penetrate it, but attacks in general damage armor less frequently." ),
          true );
 
+    add( "MINIMUM_ARMING_DISTANCE", debug, translate_marker( "Minimum arming distance" ),
+         translate_marker( "If true, explosive ammunition with \"arming_distance\" defined will not explode on impacting targets within that distance.  Note that explosive ammo with no arming distance set will still be dangerous to use up close." ),
+         true );
+
     add_empty_line();
 
     add( "USE_LEGACY_PATHFINDING", debug,

@@ -695,9 +695,15 @@ auto projectile_attack( const projectile &proj_arg, const tripoint_bub_ms &sourc
         apply_net_tangle_aoe( tp );
     }
 
-    apply_ammo_effects( tp, proj.get_ammo_effects(), origin );
+    // If you fire a round into a wall right next to you, point of impact will be shifted to shooter's position, resulting in a normally-unobtainable distance of zero.
+    // Don't check if arming distance is zero so ammo that's always supposed to explode will do so in that situation.
+    const bool suppress_explosion = rl_dist( source, tp ) <= proj.arming_dist && proj.arming_dist > 0;
+    if( suppress_explosion && g->u.sees( tp ) ) {
+        add_msg( m_warning, _( "The projectile was too close to detonate!" ) );
+    }
+    apply_ammo_effects( tp, proj.get_ammo_effects(), origin, suppress_explosion );
     const auto &expl = proj.get_custom_explosion();
-    if( expl ) {
+    if( expl && !suppress_explosion ) {
         explosion_handler::explosion( tp, expl, origin );
     }
 

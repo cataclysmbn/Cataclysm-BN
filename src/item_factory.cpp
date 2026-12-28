@@ -1510,6 +1510,9 @@ void Item_factory::check_definitions() const
             if( type->ammo->range != 0 && type->ammo->shape ) {
                 msg += string_format( "shape is set, but range is %d != 0", type->ammo->range );
             }
+            if( type->ammo->arming_dist < 0 ) {
+                msg += "arming_distance should not be negative\n";
+            }
             if( type->ammo->shot ) {
                 if( type->ammo->shot->count <= 0 ) {
                     msg += string_format( "shot.count must be positive, but is %d\n",
@@ -1968,6 +1971,7 @@ void islot_ammo::load( const JsonObject &jo )
     // Damage instance assign reader handles pierce and prop_damage
     assign( jo, "damage", damage );
     assign( jo, "range", range );
+    assign( jo, "arming_distance", arming_dist );
     assign( jo, "dispersion", dispersion );
     assign( jo, "recoil", recoil );
     optional( jo, was_loaded, "count", def_charges, 1 );

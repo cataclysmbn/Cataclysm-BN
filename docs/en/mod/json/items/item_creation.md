@@ -133,6 +133,7 @@ or appearance. See [Field Types](../map/field_type.md) for field properties.
 "dispersion" : 0,           // Inaccuracy of ammo, measured in quarter-degrees
 "recoil" : 18,              // Recoil caused when firing
 "count" : 25,               // Number of rounds that spawn together
+"arming_distance" : 5,      // (Optional) If `Minimum arming distance` is enabled in debug options and this is defined, explosive and field AoE `effects` won't trigger unless the point of impact is greater than this distance from the shooter.  If using this, number should equal the highest `radius` or `range` used by its explosive ammo effects to ensure it'll actually keep the user safe.
 "stack_size" : 50,          // (Optional) How many rounds are in the above-defined volume. If omitted, is the same as 'count'
 "show_stats" : true,        // (Optional) Force stat display for combat ammo. (for projectiles lacking both damage and prop_damage)
 "dont_recover_one_in": 1    // (Optional) 1 in x chance of not recovering the ammo (100 means you have a 99% chance of getting it back)

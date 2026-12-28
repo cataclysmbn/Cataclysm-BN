@@ -35,6 +35,7 @@ projectile &projectile::operator=( const projectile &other )
     range = other.range;
     aimedcritmaxbonus = other.aimedcritmaxbonus;
     aimedcritbonus = other.aimedcritbonus;
+    arming_dist = other.arming_dist;
     proj_effects = other.proj_effects;
     set_drop( item::spawn( *other.get_drop() ) );
     set_custom_explosion( other.get_custom_explosion() );
@@ -113,8 +114,11 @@ auto apply_ammo_trail_effects( const tripoint_bub_ms &p,
 }
 
 void apply_ammo_effects( const tripoint_bub_ms &p, const std::set<ammo_effect_str_id> &effects,
-                         Creature *source )
+                         Creature *source, bool suppress_explosions )
 {
+    if( suppress_explosions ) {
+        return;
+    }
     map &here = get_map();
     for( const ammo_effect_str_id &ae_id : effects ) {
         const ammo_effect &ae = *ae_id;
@@ -141,7 +145,7 @@ void apply_ammo_effects( const tripoint_bub_ms &p, const std::set<ammo_effect_st
 }
 
 void apply_ammo_effects( const tripoint_bub_ms &p, const std::set<std::string> &effects,
-                         Creature *source )
+                         Creature *source, bool suppress_explosions )
 {
     std::set<ammo_effect_str_id> effect_ids;
     for( const std::string &s : effects ) {
@@ -150,7 +154,7 @@ void apply_ammo_effects( const tripoint_bub_ms &p, const std::set<std::string> &
             effect_ids.emplace( id );
         }
     }
-    apply_ammo_effects( p, effect_ids, source );
+    apply_ammo_effects( p, effect_ids, source, suppress_explosions );
 }
 
 static int aoe_of( const ammo_effect_str_id &ae_id )
