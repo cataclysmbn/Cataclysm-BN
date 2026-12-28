@@ -2470,7 +2470,7 @@ bool game::do_turn()
         m.cull_heard_sounds();
         // Apply sounds from previous turn to monster AI.
         // Process sounds marks all sounds in the sound_caches vector as heard by monsters.
-        sounds::process_sounds();
+        sounds::process_sounds( soundperf );
     }
 
     if( !monperf ) {
@@ -13221,7 +13221,9 @@ bool game::walk_move( const tripoint_bub_ms &dest_loc, const bool via_ramp )
     }
     if( !u.has_artifact_with( AEP_STEALTH ) &&
         !u.has_enchantment_flag( enchantment_flag_id( "SILENT" ) ) ) {
-        int volume = u.is_stealthy() ? 40 : 60;
+        // Stealthy is generally from ninjitsu, but can be a couple of other things.
+        // Stealthy is effectively a free -12dB.
+        int volume = u.is_stealthy() ? 40 : 52;
         // Used to be a multiplier on tile distance, this approximates that
         double noisemod = u.mutation_value( "noise_modifier" );
         if( noisemod < 1 ) {
@@ -13236,12 +13238,14 @@ bool game::walk_move( const tripoint_bub_ms &dest_loc, const bool via_ramp )
         }
         volume += u.bonus_from_enchantments( volume, enchantment_value_id( "NOISE" ) );
         if( volume > 0 ) {
+            // +6dB is 2x the pressure, +8dB is perceived as 2x as loud. Ears a wierd.
             if( u.movement_mode_is( CMM_RUN ) ) {
-                volume += 10;
+                volume += 8;
             } else if( u.movement_mode_is( CMM_CROUCH ) ) {
-                volume -= 10;
+                volume -= 8;
             } else if( u.movement_mode_is( CMM_PRONE ) ) {
-                volume -= 20;
+                // Diminishing returns, -12dB is still alot here though. 
+                volume -= 12;
             }
             sound_event se;
             se.origin = dest_loc;
@@ -13253,24 +13257,24 @@ bool game::walk_move( const tripoint_bub_ms &dest_loc, const bool via_ramp )
                 auto mons = u.mounted_creature.get();
                 switch( mons->get_size() ) {
                     case creature_size::tiny:
-                        volume = 0; // No sound for the tinies
+                        volume = -12; // If you are somehow mounted on a tiny creature, -12dB
                         break;
                     case creature_size::small:
-                        volume -= 10;
+                        volume -= 6;
                         break;
                     case creature_size::medium:
                         break;
                     case creature_size::large:
-                        volume += 10;
+                        volume += 8;
                         break;
                     case creature_size::huge:
-                        volume += 20;
+                        volume += 16;
                         break;
                     default:
                         break;
                 }
                 if( mons->has_flag( MF_LOUDMOVES ) ) {
-                    volume += 10;
+                    volume += 12;
                 }
                 se.volume = volume;
                 se.description = mons->type->get_footsteps();
@@ -13292,7 +13296,7 @@ bool game::walk_move( const tripoint_bub_ms &dest_loc, const bool via_ramp )
         if( one_in( 20 ) && u.has_artifact_with( AEP_MOVEMENT_NOISE ) ) {
             sound_event se;
             se.origin = u.bub_pos();
-            se.volume = 80;
+            se.volume = 76;
             se.category = sounds::sound_t::movement;
             se.description = _( "a rattling sound." );
             se.movement_noise = true;
