@@ -13244,7 +13244,7 @@ bool game::walk_move( const tripoint_bub_ms &dest_loc, const bool via_ramp )
             } else if( u.movement_mode_is( CMM_CROUCH ) ) {
                 volume -= 8;
             } else if( u.movement_mode_is( CMM_PRONE ) ) {
-                // Diminishing returns, -12dB is still alot here though. 
+                // Diminishing returns, -12dB is still alot here though.
                 volume -= 12;
             }
             sound_event se;

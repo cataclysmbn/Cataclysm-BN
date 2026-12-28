@@ -460,7 +460,7 @@ void map::cull_heard_sounds()
     soundlistnum = m_sound_cache.sound_list_filtered.size();
     m_sound_cache.sound_list_filtered.clear();
 
-    auto check_if_heard = [](auto& sound) {
+    auto check_if_heard = []( auto & sound ) {
         return sound.heard_by_monsters && sound.heard_by_player && sound.heard_by_npcs;
     };
 
@@ -468,7 +468,7 @@ void map::cull_heard_sounds()
     /*std::erase_if( m_sound_cache.sound_instances, []( const auto & sound ) {
         return sound.heard_by_monsters && sound.heard_by_player && sound.heard_by_npcs;
     } );*/
-    std::erase_if(m_sound_cache.sound_instances, check_if_heard );
+    std::erase_if( m_sound_cache.sound_instances, check_if_heard );
     soundnumafter = m_sound_cache.sound_instances.size();
     m_sound_cache.sounds_culled_this_turn += ( std::max( 0, soundnumbefore - soundnumafter ) );
     m_sound_cache.filtered_sound_lists_cleared += soundlistnum;
@@ -2082,8 +2082,9 @@ static int get_signal_for_hordes( const sound_event centr, const short ambient_v
     }
 }
 
-// Proccess sounds for monsters. 
-void sounds::process_sounds( const bool& soundperf ) {
+// Proccess sounds for monsters.
+void sounds::process_sounds( const bool &soundperf )
+{
     ZoneScoped;
 
     map &map = get_map();
@@ -2095,9 +2096,9 @@ void sounds::process_sounds( const bool& soundperf ) {
     // bool playerunderground = ( get_player_character().pos().z < 0 );
     // Weather conditions are very important for sound attenuation over distance
     const weather_manager &weather = get_weather();
-    // sound_attn ranges from 0-8, *3 gives us 0 - 24dB, *6 gives us 0 - 48dB. 
-    // Baseline aboveground ambient is 35dB. 
-    const short weather_vol = 3*( weather.weather_id->sound_attn );
+    // sound_attn ranges from 0-8, *3 gives us 0 - 24dB, *6 gives us 0 - 48dB.
+    // Baseline aboveground ambient is 35dB.
+    const short weather_vol = 3 * ( weather.weather_id->sound_attn );
 
     // Wind can also heavily attenuate sound.
     // This is a bad estimate based on the volume of wind found by this study https://pubmed.ncbi.nlm.nih.gov/28742424/
@@ -2266,7 +2267,7 @@ void sounds::process_sounds( const bool& soundperf ) {
         // We only need to store the sound_instance_caches iterator value of our loudest sound.
         // We set this initially to -1 so we know if we did not hear anything.
         short loudest_sound_iter = -1;
-        
+
         const bool goodhearing = critter.has_flag( MF_GOODHEARING );
 
 
@@ -2286,7 +2287,7 @@ void sounds::process_sounds( const bool& soundperf ) {
                                                         critterloc.y() )];
         const bool critter_indoors = !level_cache.outside_cache[level_cache.idx( critterloc.x(),
                                                       critterloc.y() )];
-        
+
         // Set this equal to our volume threshold as an additional safety catch.
         short loudest_vol = critter_vol_threshold;
 
@@ -2294,9 +2295,9 @@ void sounds::process_sounds( const bool& soundperf ) {
             const auto &sound = sound_instance_caches[iter];
             const auto &s_category = sound.sound.category;
             // Do a quick check to see if we even have a hope of hearing the sound.
-            if ( ( critter_vol_threshold > dBspl_to_mdBspl( sound.sound.volume ) )
-                || (critter_vol_threshold >= SOUND_MINIMUM_VOLUME_FOR_PROPAGATION && !goodhearing
-                 && rl_dist(critterloc, sound.origin) > sound.approximate_minvol_distance) ) {
+            if( ( critter_vol_threshold > dBspl_to_mdBspl( sound.sound.volume ) )
+                || ( critter_vol_threshold >= SOUND_MINIMUM_VOLUME_FOR_PROPAGATION && !goodhearing
+                     && rl_dist( critterloc, sound.origin ) > sound.approximate_minvol_distance ) ) {
                 continue;
             }
             // Alot of our simpler sorting should already be done by this point.
@@ -2384,18 +2385,18 @@ void sounds::process_sounds( const bool& soundperf ) {
             continue;
         }
         // Tick up our reacting to player diagnostic.
-        if (sound_instance_caches[loudest_sound_iter].sound.from_player) {
+        if( sound_instance_caches[loudest_sound_iter].sound.from_player ) {
             num_critters_reacting_to_player_sound++;
         }
         critter.hear_sound( sound_instance_caches[loudest_sound_iter].sound, loudest_vol,
                             critter_ambient_vol, false, fears_sounds );
     }
-    if (!soundperf) {
+    if( !soundperf ) {
         // We have now processed all monsters!
         // Diagnostic message to check how many monsters are reacting to a sound made by the player
         // this turn.
-        add_msg(m_debug, "%i monsters reacting to player made sound this turn.",
-                num_critters_reacting_to_player_sound);
+        add_msg( m_debug, "%i monsters reacting to player made sound this turn.",
+                 num_critters_reacting_to_player_sound );
     }
 }
 
@@ -2634,7 +2635,8 @@ void sounds::process_sound_markers( Character *who )
     auto &sound_vector = map.m_sound_cache.sound_instances;
     // We want constant ints for our x/y, makes the compiler happier when getting cache[x][y].
     // How far below ambient can this character hear? Default of 16dB, uncapped unlike NPCs.
-    const short below_ambient = std::min( 19100, static_cast<int>(std::floor(800 + (800 * volume_multiplier))));
+    const short below_ambient = std::min( 19100,
+                                          static_cast<int>( std::floor( 800 + ( 800 * volume_multiplier ) ) ) );
     // is the npc underground?
     const bool pcunderground = loc.z() < 0;
     const bool pcoutdoors = map.is_outside( loc );
@@ -2646,9 +2648,9 @@ void sounds::process_sound_markers( Character *who )
     // Weather sound attenuation ranges from 0 - 8. We add this to existing ambient if applicable to approximate the sound of rain, snow, etc.
     // *3 for outdoor ( we are also adding wind volume ), *6 for indoors ( rain on a roof, etc). 0-24dB for outdoor, 0-48dB for indoor.
     const short weather_vol = dBspl_to_mdBspl( ( pcunderground &&
-                              !pcoutdoors ) ? 0 : ( !pcunderground && !pcoutdoors)
-            ? (6 * (weather.weather_id->sound_attn))
-            : (3 * (weather.weather_id->sound_attn)));
+                              !pcoutdoors ) ? 0 : ( !pcunderground && !pcoutdoors )
+                              ? ( 6 * ( weather.weather_id->sound_attn ) )
+                              : ( 3 * ( weather.weather_id->sound_attn ) ) );
 
     // Wind volume should be somewhere VAUGELY around 40dB + 2.24dB per m/s in reality, however Cata frequently simulates absolutely batshit insane steady windspeeds.
     const short wind_volume = dBspl_to_mdBspl( ( pcunderground ||
@@ -2994,7 +2996,10 @@ void sounds::clear_floodfill_que( const bool &soundperf )
 {
     auto &map = get_map();
 
-    const int totalsoundfloodattempts = map.m_sound_cache.attempted_monster_sounds + map.m_sound_cache.attempted_NPC_sounds + map.m_sound_cache.attempted_movement_sounds + map.m_sound_cache.attempted_potential_deafening_sounds + map.m_sound_cache.attempted_non_batch_floodfills;
+    const int totalsoundfloodattempts = map.m_sound_cache.attempted_monster_sounds +
+                                        map.m_sound_cache.attempted_NPC_sounds + map.m_sound_cache.attempted_movement_sounds +
+                                        map.m_sound_cache.attempted_potential_deafening_sounds +
+                                        map.m_sound_cache.attempted_non_batch_floodfills;
 
     if( !soundperf ) {
         add_msg( m_debug,
