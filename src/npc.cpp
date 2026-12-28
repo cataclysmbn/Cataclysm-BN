@@ -1787,34 +1787,27 @@ void npc::say( const std::string &line, const sounds::sound_t spriority ) const
         add_msg( _( "%1$s saying \"%2$s\"" ), name, formatted_line );
         return;
     }
+
+
+    sound_event se;
+    se.origin = bub_pos();
+    se.description = sound;
+    se.from_npc = true;
+    se.faction = get_fac_id();
+    se.monfaction = get_faction()->mon_faction;
+    se.id = "speech";
     // Sound happens even if we can't hear it
     if( spriority == sounds::sound_t::order || spriority == sounds::sound_t::alert ) {
-        sound_event se;
-        se.origin = bub_pos();
         se.volume = get_shout_volume();
         se.category = spriority;
-        se.description = sound;
-        se.from_npc = true;
-        se.faction = get_fac_id();
-        se.monfaction = get_faction()->mon_faction;
-        se.id = "speech";
-        se.variant = male ? "NPC_m" : "NPC_f";
-
-        sounds::sound( se );
-    } else {
-        sound_event se;
-        se.origin = bub_pos();
-        se.volume = 80;
-        se.category = sounds::sound_t::speech;
-        se.description = sound;
-        se.from_npc = true;
-        se.faction = get_fac_id();
-        se.monfaction = get_faction()->mon_faction;
-        se.id = "speech";
         se.variant = male ? "NPC_m_loud" : "NPC_f_loud";
-
-        sounds::sound( se );
+    } else {
+        // Everybody is a little bit deaf, so talk loud.
+        se.volume = 66;
+        se.category = sounds::sound_t::speech;
+        se.variant = male ? "NPC_m" : "NPC_f";
     }
+    sounds::sound( se );
 }
 
 bool npc::wants_to_sell( const item &it ) const

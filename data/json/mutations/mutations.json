@@ -1195,7 +1195,7 @@
     "description": "You make more noise while walking.",
     "starting_trait": true,
     "cancels": [ "LIGHTSTEP" ],
-    "mut_enchantments": [ { "values": [ { "value": "NOISE", "add": 12 } ] } ]
+    "mut_enchantments": [ { "values": [ { "value": "NOISE", "add": 8 } ] } ]
   },
   {
     "type": "mutation",

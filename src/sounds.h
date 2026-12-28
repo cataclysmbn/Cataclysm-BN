@@ -69,7 +69,8 @@ void reset_markers();
 
 // Methods for processing sound events
 // process_sounds() applies the sounds since the last turn to monster AI
-void process_sounds();
+// The soundperf check is redundant for a few cases, but lets us not spam debugmessages when doing tests.
+void process_sounds( const bool &soundperf = true );
 // Processes sounds for a given NPC at their tripoint and applies the sounds to the NPC's AI
 void process_sounds_npc();
 // process_sound_markers applies sound events to the player and records them for display.

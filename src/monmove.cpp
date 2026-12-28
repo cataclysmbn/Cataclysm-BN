@@ -2006,35 +2006,40 @@ void monster::footsteps( const tripoint_bub_ms &p )
         return;
     }
     made_footstep = true;
-    short volume = 50; // same as player's footsteps
+    short volume = 52; // same as player's footsteps
     if( flies() ) {
         // Flying monsters don't have footsteps!
         // Skip them.
         return;
     }
     if( digging() ) {
-        volume = 60;
+        // Digging: +12dB
+        volume = 64;
     }
+    // Sound is wierd. +8dB is perceived by humans as being roughly 2x as loud, but is not 2x the pressure
     switch( type->size ) {
         case creature_size::tiny:
-            volume -= 20;
+            volume -= 12;
             break;
         case creature_size::small:
-            volume -= 10;
+            volume -= 6;
             break;
         case creature_size::medium:
             break;
         case creature_size::large:
-            volume += 10;
+            // Perceived as 2x as loud
+            volume += 8;
             break;
         case creature_size::huge:
-            volume += 20;
+            // Perceived as 4x as loud
+            volume += 16;
             break;
         default:
             break;
     }
     if( has_flag( MF_LOUDMOVES ) ) {
-        volume += 10;
+        // Loud fella, +12dB
+        volume += 12;
     }
     if( volume == 0 ) {
         return;
