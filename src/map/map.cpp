@@ -1584,7 +1584,7 @@ auto map::vehicle_vehicle_collision(
     add_msg(m_bad, _("The %1$s's %2$s collides with %3$s's %4$s."), veh.name,
             veh.part_info(c.part).name(), veh2.name, veh2.part_info(c.target_part).name());
 
-    const bool vertical = veh.abs_sm_pos.z() != veh2.abs_sm_pos.z();
+    const auto vertical = c.vertical;
 
     // Used to calculate the epicenter of the collision.
     tripoint_rel_veh epicenter1;

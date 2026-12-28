@@ -606,6 +606,7 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
     // The map takes care of the dynamic stuff.
     if (is_veh_collision) {
         ret.type = veh_coll_veh;
+        ret.vertical = vert_coll;
         //"imp" is too simplistic for vehicle-vehicle collisions
         ret.target = &ovp->vehicle();
         ret.target_part = ovp->part_index();

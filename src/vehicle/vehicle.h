@@ -116,6 +116,7 @@ struct veh_collision {
     void* target = nullptr;
     // vehicle partnum
     int target_part = 0;
+    bool vertical = false;
     std::string target_name;
 
     veh_collision() = default;
