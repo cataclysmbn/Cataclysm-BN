@@ -1,11 +1,17 @@
+#include "cata_utility.h"
 #include "catch/catch.hpp"
+#include "filesystem.h"
+#include "fstream_utils.h"
 #include "json.h"
 #include "mod_manager.h"
 #include "options.h"
 #include "options_helpers.h"
+#include "utils/path_info.h"
+#include "world.h"
 #include "worldfactory.h"
 
 #include <algorithm>
+#include <set>
 #include <sstream>
 
 TEST_CASE("json_option_definitions_are_loaded", "[options][json]") {
@@ -165,4 +171,72 @@ TEST_CASE("override_option_restores_external_int_option", "[options][json]") {
         CHECK(get_option<int>("MIN_MOVE_COST") == 1);
     }
     CHECK(get_option<int>("MIN_MOVE_COST") == before);
+}
+
+TEST_CASE("options_info_default_fields_no_longer_saved_but_still_loaded", "[options][json]") {
+    auto saved_options = std::ostringstream();
+    {
+        auto saved_output = JsonOut(saved_options);
+        get_options().serialize(saved_output);
+    }
+
+    auto serialized = std::istringstream(saved_options.str());
+    auto saved_input = JsonIn(serialized);
+    saved_input.start_array();
+    auto checked = 0;
+    while (!saved_input.end_array()) {
+        saved_input.start_object();
+        auto keys = std::set<std::string>();
+        while (!saved_input.end_object()) {
+            keys.insert(saved_input.get_member_name());
+            saved_input.skip_value();
+        }
+        CHECK(keys == std::set<std::string>{"name", "value"});
+        checked++;
+    }
+    CHECK(checked > 0);
+
+    auto& default_character_name = get_options().get_option("DEF_CHAR_NAME");
+    const auto original_name = default_character_name.getValue(true);
+    auto legacy_options = std::istringstream(R"([
+      {"info":"Character name","default":"Urist","name":"DEF_CHAR_NAME","value":"Maribel Hearn"}
+    ])");
+    auto legacy_input = JsonIn(legacy_options);
+    get_options().deserialize(legacy_input);
+    CHECK(default_character_name.getValue(true) == "Maribel Hearn");
+    default_character_name.setValue(original_name);
+}
+
+TEST_CASE("world_options_info_default_fields_no_longer_saved_but_still_loaded", "[options][json]") {
+    auto world = WORLDINFO("test_worldoptions_metadata_" + get_pid_string());
+    const auto remove_world = on_out_of_scope([&]() { remove_tree(world.folder_path()); });
+    world.WORLD_OPTIONS["MONSTER_SPEED"].setValue(50);
+    REQUIRE(world.save());
+    const auto world_options_file = world.folder_path() + "/" + PATH_INFO::worldoptions();
+
+    REQUIRE(read_from_file_json(
+        world_options_file,
+        [](JsonIn& jsin) {
+            jsin.start_array();
+            auto checked = 0;
+            while (!jsin.end_array()) {
+                jsin.start_object();
+                auto keys = std::set<std::string>();
+                while (!jsin.end_object()) {
+                    keys.insert(jsin.get_member_name());
+                    jsin.skip_value();
+                }
+                CHECK(keys == std::set<std::string>{"name", "value"});
+                checked++;
+            }
+            CHECK(checked > 0);
+        },
+        false));
+
+    const auto legacy = std::string(
+        R"([{"info":"Monster speed","default":"100%","name":"MONSTER_SPEED","value":"50%"}])");
+    REQUIRE(write_to_file(
+        world_options_file, [&legacy](std::ostream& fout) { fout << legacy; }, nullptr));
+    REQUIRE(world.load_options());
+    CHECK(world.WORLD_OPTIONS["MONSTER_SPEED"].getValue(true) == "50%");
 }
