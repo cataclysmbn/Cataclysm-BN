@@ -80,7 +80,6 @@
 #include "npc.h"
 #include "options.h"
 #include "output.h"
-#include "pathfinding.h"
 #include "player.h"
 #include "point_float.h"
 #include "profile.h"
@@ -455,7 +454,7 @@ auto map_stack::max_volume() const -> units::volume {
 
 // Map class methods.
 
-map::map(int mapsize) {
+map::map(int mapsize): z_pf_dirty(static_cast<size_t>(mapsize) * mapsize) {
     my_MAPSIZE = mapsize;
 
     for (auto& ptr : caches) {
@@ -472,6 +471,8 @@ auto map::operator=(map&&) noexcept -> map& = default;
 
 auto map::resize(int new_mapsize) -> void {
     my_MAPSIZE = new_mapsize;
+    z_pf_dirty = cata_dynamic_bitset(static_cast<size_t>(new_mapsize) * new_mapsize);
+    z_pf_dirty.set();
     for (auto& ptr : caches) {
         ptr = std::make_unique<level_cache>(SEEX * new_mapsize, SEEY * new_mapsize);
     }
@@ -701,9 +702,13 @@ void map::set_floor_cache_dirty(const int zlev) {
     set_absorption_cache_dirty(zlev - 1);
 }
 
-void map::set_vehicle_cache_dirty(const int zlev) {
+void map::set_vehicle_cache_dirty(const int zlev, const std::optional<point_bub_sm> sm) {
     if (inbounds_z(zlev)) {
-        if (!is_pool_worker_thread()) { Pathfinding::mark_dirty_z_cache(); }
+        if (!sm) {
+            z_pf_dirty.set();
+        } else if (inbounds(*sm)) {
+            z_pf_dirty.set(sm->x() * my_MAPSIZE + sm->y());
+        }
         get_cache(zlev).vehicle_caches_dirty = true;
         get_cache(zlev).vehicle_floor_cache_dirty = true;
     }
@@ -866,7 +871,7 @@ void map::add_vehicle_to_cache(vehicle* veh) {
         }
         level_cache& ch = get_cache(p.z());
         ch.veh_in_active_range = true;
-        set_vehicle_cache_dirty(p.z());
+        set_vehicle_cache_dirty(p.z(), project_to<coords::sm>(p.xy()));
 
         if (!ch.veh_cached_parts.contains(p)
             || !veh->part_info(vpr.part_index()).has_flag(VPFLAG_NOCOLLIDE)
@@ -886,7 +891,7 @@ void map::clear_vehicle_point_from_cache(vehicle* veh, const tripoint_bub_ms& pt
     }
 
     level_cache& ch = get_cache(pt.z());
-    set_vehicle_cache_dirty(pt.z());
+    set_vehicle_cache_dirty(pt.z(), project_to<coords::sm>(pt.xy()));
     auto it = ch.veh_cached_parts.find(pt);
     if (it != ch.veh_cached_parts.end() && it->second.first == veh) {
         if (inbounds(pt)) { ch.veh_exists_at[ch.idx(pt.x(), pt.y())] = false; }
@@ -1043,7 +1048,6 @@ void map::on_vehicle_moved(
     ch.veh_in_active_range = true;
 
     // Vehicle
-    set_vehicle_cache_dirty(smz);
     invalidate_lightmap_caches();
     set_seen_cache_dirty(smz);
     mark_visibility_cache_dirty(smz);
@@ -1067,6 +1071,7 @@ void map::on_vehicle_moved(
     // Mark dirty only the submaps the vehicle actually occupies (union of old
     // and new footprint), rather than the entire z-level.
     for_clamped_submaps(sm_min.xy(), sm_max.xy(), [&](const point_bub_sm& p) {
+        set_vehicle_cache_dirty(smz, p);
         const auto idx = static_cast<size_t>(ch.bidx(p.x(), p.y()));
         ch.transparency_cache_dirty.set(idx);
         ch.floor_cache_dirty.set(idx);

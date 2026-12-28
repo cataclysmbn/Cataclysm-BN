@@ -839,7 +839,9 @@ public:
     void set_outside_cache_dirty(const tripoint_bub_ms& p);
 
     void set_floor_cache_dirty(const int zlev);
-    void set_vehicle_cache_dirty(const int zlev);
+    void set_vehicle_cache_dirty(int zlev, std::optional<point_bub_sm> sm = std::nullopt);
+    auto dirty_z_submaps() const -> const cata_dynamic_bitset& { return z_pf_dirty; } // *NOPAD*
+    void clear_dirty_z_submaps() { z_pf_dirty.reset(); }
     // Point-level: marks only the tile's own submap (no horizontal neighbour dependency).
     void set_floor_cache_dirty(const tripoint_bub_ms& p);
 
@@ -2474,6 +2476,8 @@ private:
     bool last_full_vehicle_list_dirty = true;
     std::map<tripoint_bub_ms, std::pair<vehicle*, int>> cached_veh_rope;
 
+    /// One flag per submap footprint, shared across levels for vertical connections.
+    cata_dynamic_bitset z_pf_dirty;
     // Note: no bounds check
     auto get_cache(int zlev) const -> level_cache& { return *caches[zlev + OVERMAP_DEPTH]; }
 

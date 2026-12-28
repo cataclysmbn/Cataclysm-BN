@@ -373,32 +373,59 @@ std::vector<Pathfinding::ZLevelChange> &Pathfinding::get_z_cache( const int z )
 void Pathfinding::update_z_caches( bool update_open_air,
                                    const optional_vpart_position &ramp_source )
 {
-    const map &here = get_map();
+    auto &here = get_map();
     auto &buffer = MAPBUFFER_REGISTRY.get( here.get_bound_dimension() );
-
+    const auto &dirty = here.dirty_z_submaps();
     auto cur_z_area = project_to<coords::ms>( here.get_abs_sub() );
     const auto *ramp_vehicle = ramp_source ? &ramp_source->vehicle() : nullptr;
     const auto ramp_deck = ramp_source ? ramp_source->mount().z() : 0;
 
-    if( !Pathfinding::z_caches_dirty && cur_z_area == Pathfinding::z_area &&
-        cached_ramp_vehicle == ramp_vehicle && cached_ramp_deck == ramp_deck &&
-        ( !update_open_air || Pathfinding::z_caches_include_open_air ) ) {
+    const auto reuse = !z_caches_dirty && cur_z_area == z_area &&
+                       cached_ramp_vehicle == ramp_vehicle && cached_ramp_deck == ramp_deck &&
+                       ( !update_open_air || z_caches_include_open_air );
+    if( reuse && dirty.none() ) {
         return;
     }
 
-    for( auto &target : Pathfinding::z_caches ) {
-        target.clear();
+    auto partial = reuse && !dirty.all() && update_open_air == z_caches_include_open_air;
+    const auto changed = [&]( const point_bub_sm & sm ) { return dirty[sm.x() * here.getmapsize() + sm.y()]; };
+    if( partial ) {
+        for( auto &target : z_caches ) {
+            std::erase_if( target, [&]( const auto & edge ) {
+                const auto from = project_to<coords::sm>( edge.from.xy() );
+                const auto sm = abs_to_map_local( here, from );
+                if( !here.inbounds( sm ) || !changed( sm ) ) {
+                    return false;
+                }
+                // Terrain stairs generate both directions, possibly from another submap.
+                if( edge.from.xy() != edge.to.xy() && from != project_to<coords::sm>( edge.to.xy() ) ) {
+                    partial = false;
+                }
+                return true;
+            } );
+            if( !partial ) {
+                break;
+            }
+        }
     }
-    for( auto &target : Pathfinding::z_caches_open_air ) {
-        target.clear();
+    if( !partial ) {
+        for( auto &target : z_caches ) {
+            target.clear();
+        }
+        for( auto &target : Pathfinding::z_caches_open_air ) {
+            target.clear();
+        }
     }
     Pathfinding::cached_closest_z_changes.clear();
     const auto tile_reader = buffer.make_abs_tile_reader( pathfinding_lookup_options() );
 
-    for( const int z : std::views::iota( -OVERMAP_DEPTH, OVERMAP_HEIGHT + 1 ) ) {
-        for( const tripoint_bub_ms &cur : here.points_on_zlevel( z ) ) {
+    const auto scan = [&]( int z, const auto & points ) {
+        for( const tripoint_bub_ms &cur : points ) {
             const auto bubble_pos = tripoint_bub_ms( cur );
             const auto abs_pos = map_local_to_abs( here, bubble_pos );
+            if( partial && update_open_air ) {
+                get_z_cache_open_air( z ).erase( abs_pos.xy() );
+            }
             const auto cur_tile = tile_reader.get_tile( abs_pos );
             if( !cur_tile ) {
                 continue;
@@ -523,8 +550,23 @@ void Pathfinding::update_z_caches( bool update_open_air,
                 Pathfinding::get_z_cache( z - 1 ).push_back( ramp_down );
             }
         }
+    };
+    for( auto z = -OVERMAP_DEPTH; z <= OVERMAP_HEIGHT; ++z ) {
+        if( !partial ) {
+            scan( z, here.points_on_zlevel( z ) );
+            continue;
+        }
+        const auto last = here.getmapsize() - 1;
+        for( const auto &sm : point_range<point_bub_sm>( point_bub_sm::zero(), point_bub_sm( last,
+                last ) ) ) {
+            if( changed( sm ) ) {
+                const auto bounds = project_bounds<coords::ms>( tripoint_bub_sm( sm, z ) );
+                scan( z, here.points_in_rectangle( bounds.p_min, bounds.p_max ) );
+            }
+        }
     }
 
+    here.clear_dirty_z_submaps();
     Pathfinding::z_area = cur_z_area;
     cached_ramp_vehicle = ramp_vehicle;
     cached_ramp_deck = ramp_deck;
