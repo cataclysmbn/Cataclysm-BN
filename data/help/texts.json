@@ -1,7 +1,6 @@
 [
   {
     "type": "help",
-    "order": 0,
     "name": "<a|A>: Introduction",
     "messages": [
       "Cataclysm is a survival roguelike with a monster apocalypse setting.  You have survived the original onslaught, but the future looks pretty grim.",
@@ -12,7 +11,6 @@
   },
   {
     "type": "help",
-    "order": 1,
     "name": "<b|B>: Movement",
     "messages": [
       "Movement is performed using the numpad, or vikeys.",
@@ -25,7 +23,6 @@
   },
   {
     "type": "help",
-    "order": 2,
     "name": "<c|C>: Viewing",
     "messages": [
       "The player can often see more than can be displayed on the screen at a time.  Pressing <press_look> enters \"look around mode\", which allows you to scroll around using the movement keys and view items on the map as well as monsters and their stance toward the character.  Pressing <press_listitems> provides a list of nearby visible items, though items shut away in crates, cupboards, refrigerators and the like won't be displayed until you are close enough.  Pressing Shift+vikeys (h,j,k,l,y,u,b,n) will scroll the view persistently, allowing you to keep an eye on things as you move around.  You can also ",
@@ -34,7 +31,6 @@
   },
   {
     "type": "help",
-    "order": 3,
     "name": "<d|D>: Interaction",
     "messages": [
       "Cataclym allows for a wide range of options with everything around you; if you're ever unsure of what you're able to do, you can press the <press_examine> key to examine things near you and choose what to do with them.  You can also use the <press_construction> key to open the construction menu, allowing you to build or disassemble furniture, plug in electronics, and more.",
@@ -43,7 +39,6 @@
   },
   {
     "type": "help",
-    "order": 4,
     "name": "<e|E>: Hunger, thirst, and sleep",
     "messages": [
       "As time passes, you will begin to feel hunger and thirst, and your stomach will remind you of that.  Your character thankfully knows how much food they need, and your hunger meter and caloric needs are the same.  You will also never gain or lose weight from eating or not eating.",
@@ -56,7 +51,6 @@
   },
   {
     "type": "help",
-    "order": 5,
     "name": "<f|F>: Pain and stimulants",
     "messages": [
       "When you take damage from almost any source, you'll start to feel pain.  Pain slows you down and reduces your stats, and finding a way to manage pain is an early imperative.  The most common is drugs: aspirin, codeine, tramadol, oxycodone, and more are all great options.  Be aware that while under the influence of many painkillers, the physiological side effects may slow you or reduce your stats.",
@@ -69,7 +63,6 @@
   },
   {
     "type": "help",
-    "order": 6,
     "name": "<g|G>: Healing and medication",
     "messages": [
       "When you take damage it will change status of affected body part shown in the sidebar.  Its overall wellness is represented by bars that will deplete the more damage you take, though you can change it to raw numbers in the options menu if you prefer. If your head or torso run out of hit points, you will die.  For other body parts, running out of hit points means broken bones, significant penalties, and a long process of healing after placing affected limb in a splint.",
@@ -82,7 +75,6 @@
   },
   {
     "type": "help",
-    "order": 7,
     "name": "<h|H>: Addiction",
     "messages": [
       "Many drugs (and some consumables) have a potential for addiction.  Each time you consume such there is a chance that you will grow dependent on it, though small doses used only occasionally have only a tiny chance to be addicting, while multiple and regular doses increase that chance.  Effects vary greatly between addictive substances, but all addictions have only two cures: going cold turkey, and specific rare medicines that help treat addiction.  The first may last for days and will leave you very weak, so try to do it in a safe area.",
@@ -91,7 +83,6 @@
   },
   {
     "type": "help",
-    "order": 8,
     "name": "<i|I>: Morale and learning",
     "messages": [
       "Your character has a morale level, which affects you in many ways.  The depressing post-apocalypse world is tough to deal with, and your mood will naturally decrease very slowly.",
@@ -106,7 +97,6 @@
   },
   {
     "type": "help",
-    "order": 9,
     "name": "<j|J>: Radioactivity and mutation",
     "messages": [
       "Though it is relatively rare, certain areas of the world may be contaminated with radiation.  It will gradually accumulate in your body, weakening you more and more.  While in radiation-free areas, your radiation level will slowly decrease.  Taking Prussian blue tablets will help speed the process.  Get yourself a measuring device, as radiation is invisible and you may not know it that you are under its influence until it results in radiation sickness.",
@@ -116,7 +106,6 @@
   },
   {
     "type": "help",
-    "order": 10,
     "name": "<k|K>: Bionics",
     "messages": [
       "Bionics are biomechanical upgrades to your body.  While many are simply 'built-in' versions of items you would otherwise have to carry, some bionics have unique effects that are otherwise unobtainable.  Some bionics are constantly working, whereas others need to be toggled on and off as needed.",
@@ -129,7 +118,6 @@
   },
   {
     "type": "help",
-    "order": 11,
     "name": "<l|L>: Crafting",
     "messages": [
       "Many important items can be very hard to find or will cost a great deal of money to trade for.  Fortunately, it is possible to craft a wide variety of goods (as best you can) with the proper tools, materials, and training.",
@@ -151,7 +139,6 @@
   },
   {
     "type": "help",
-    "order": 12,
     "name": "<m|M>: Traps",
     "messages": [
       "Before sleeping in a dangerous territory, it may be wise to set traps to ward off unwanted intrusions.  There are a few traps to be found in the world, most notably bubble wrap (which will make a loud noise if stepped on, helping to wake you up) and bear traps (which make noise AND damage, and trap anything that steps on them).  Others need to be crafted; this requires the Traps skill and possibly Mechanics.",
@@ -163,7 +150,6 @@
   },
   {
     "type": "help",
-    "order": 13,
     "name": "<n|N>: Items overview",
     "messages": [
       "There is a wide variety of items available for your use.  You may find them lying on the ground; if so, simply press <press_pickup> to pick up items on the same square.  Some items are found inside a container, drawn as a { with a blue background. Pressing <press_examine>, then a direction key, will allow you to examine these containers and loot their contents.",
@@ -180,7 +166,6 @@
   },
   {
     "type": "help",
-    "order": 14,
     "name": "<o|O>: Combat",
     "messages": [
       "Zombies in cities will spawn at the start of the game but may also wander around.  All monsters are represented by letters on your screen; a list of monster names, and their positions relative to you, is displayed on the right side of the screen.  The so called compass will display monsters that you see but are outside the screen.",
@@ -199,7 +184,6 @@
   },
   {
     "type": "help",
-    "order": 15,
     "name": "<p|P>: Martial arts styles",
     "messages": [
       "A variety of fighting styles are available, particularly for the unarmed fighter.  You can start with your choice of a single, commonly-taught style by starting with the Martial Arts Training trait.  Many, many more can be found in their own traits or trained from manuals.",
@@ -211,7 +195,6 @@
   },
   {
     "type": "help",
-    "order": 16,
     "name": "<q|Q>: Survival tips",
     "messages": [
       "Survival hierarchy of needs in most cases is as follows: shelter, fire, water, food.  The rest is the process of trying to answer a question what would you do in a survival situation?",
@@ -229,7 +212,6 @@
   },
   {
     "type": "help",
-    "order": 17,
     "name": "<r|R>: Vehicles and Driving",
     "messages": [
       "You control vehicles using the numpad, or vikeys. However, you control their controls, rather than the vehicle directly.",
@@ -261,7 +243,6 @@
   },
   {
     "type": "help",
-    "order": 18,
     "name": "<1>: Electricity",
     "messages": [
       "Many things run on electricity, and the power is off in most places. You'll have to find or make your own power sources to do that.",
@@ -273,7 +254,6 @@
   },
   {
     "type": "help",
-    "order": 19,
     "name": "<2>: List of item types and data",
     "messages": [
       "~       Liquid\n%%       Food\n!       Medication\nThese are all consumed by using <press_eat>.  They provide a certain amount of nutrition, quench your thirst, may be a stimulant or a depressant, and may provide morale. There may also be more subtle effects.",
@@ -288,7 +268,6 @@
   },
   {
     "type": "help",
-    "order": 20,
     "name": "<3>: Description of map symbols",
     "messages": [
       "MAP SYMBOLS:",
@@ -316,7 +295,6 @@
   },
   {
     "type": "help",
-    "order": 21,
     "name": "<4>: Description of gun types",
     "messages": [
       "<color_light_gray>( Handguns</color>\nHandguns are small weapons held in one or both hands.  They are much more difficult to aim and control than larger firearms, and this is reflected in their poor accuracy.  However, their small size makes them appropriate for short-range combat.  They are also relatively quick to reload and use a very wide selection of ammunition.  Their small size and low weight make it possible to carry several loaded handguns, switching from one to the next once their ammo is spent.",
@@ -332,7 +310,6 @@
   },
   {
     "type": "help",
-    "order": 22,
     "name": "<5>: FAQ (contains spoilers!)",
     "messages": [
       "Q: What is Safe Mode, and why does it prevent me from moving?\nA: Safe Mode is a way to guarantee that you won't die by holding a movement key down.  When a monster comes into view, your movement will be ignored until Safe Mode is turned off with the ! key. This ensures that the sudden appearance of a monster won't catch you off guard.",
@@ -352,7 +329,6 @@
   },
   {
     "type": "help",
-    "order": 23,
     "name": "<6>: Resolved game directories",
     "messages": [ "<GAME_DIRECTORIES>" ]
   }

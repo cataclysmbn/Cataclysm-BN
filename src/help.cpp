@@ -7,6 +7,7 @@
 #include <list>
 #include <numeric>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "action.h"
@@ -28,53 +29,10 @@
 #include "ui_manager.h"
 #include "path_display.h"
 
-help &get_help()
+namespace
 {
-    static help single_instance;
-    return single_instance;
-}
 
-void help::load()
-{
-    read_from_file_json( PATH_INFO::help(), [&]( JsonIn & jsin ) {
-        deserialize( jsin );
-    }, true );
-}
-
-void help::deserialize( JsonIn &jsin )
-{
-    hotkeys.clear();
-
-    std::string note_colors = get_note_colors();
-    std::string dir_grid = get_dir_grid();
-
-    jsin.start_array();
-    while( !jsin.end_array() ) {
-        JsonObject jo = jsin.get_object();
-
-        std::vector<std::string> messages;
-        jo.read( "messages", messages );
-
-        for( auto &line : messages ) {
-            if( line == "<DRAW_NOTE_COLORS>" ) {
-                line = replace_all( line, "<DRAW_NOTE_COLORS>", note_colors );
-                continue;
-            } else if( line == "<HELP_DRAW_DIRECTIONS>" ) {
-                line = replace_all( line, "<HELP_DRAW_DIRECTIONS>", dir_grid );
-                continue;
-            } else if( line == "<GAME_DIRECTORIES>" ) {
-                line = resolved_game_paths();
-            }
-        }
-
-        jo.get_string( "type" ); // Mark as visited
-        std::string name = jo.get_string( "name" );
-        help_texts[jo.get_int( "order" )] = std::make_pair( name, messages );
-        hotkeys.push_back( get_hotkeys( name ) );
-    }
-}
-
-std::string help::get_dir_grid()
+auto get_dir_grid() -> std::string
 {
     static const std::array<action_id, 9> movearray = {{
             ACTION_MOVE_FORTH_LEFT, ACTION_MOVE_FORTH, ACTION_MOVE_FORTH_RIGHT,
@@ -105,6 +63,68 @@ std::string help::get_dir_grid()
     return movement;
 }
 
+auto get_note_colors() -> std::string
+{
+    std::string text = _( "Note colors: " );
+    for( const auto &color_pair : get_note_color_names() ) {
+        text += string_format( "%s:%s, ", colorize( color_pair.first, get_note_color( color_pair.first ) ),
+                               _( color_pair.second ) );
+    }
+
+    return text;
+}
+
+} // namespace
+
+help &get_help()
+{
+    static help single_instance;
+    return single_instance;
+}
+
+void help::load()
+{
+    read_from_file_json( PATH_INFO::help(), [&]( JsonIn & jsin ) {
+        deserialize( jsin );
+    }, true );
+}
+
+void help::deserialize( JsonIn &jsin )
+{
+    help_texts = parse_help_entries( jsin );
+}
+
+auto parse_help_entries( JsonIn &jsin ) -> std::vector<help_entry>
+{
+    std::string note_colors = get_note_colors();
+    std::string dir_grid = get_dir_grid();
+    std::vector<help_entry> entries;
+
+    jsin.start_array();
+    while( !jsin.end_array() ) {
+        JsonObject jo = jsin.get_object();
+
+        std::vector<std::string> messages;
+        jo.read( "messages", messages );
+
+        for( auto &line : messages ) {
+            if( line == "<DRAW_NOTE_COLORS>" ) {
+                line = replace_all( line, "<DRAW_NOTE_COLORS>", note_colors );
+            } else if( line == "<HELP_DRAW_DIRECTIONS>" ) {
+                line = replace_all( line, "<HELP_DRAW_DIRECTIONS>", dir_grid );
+            } else if( line == "<GAME_DIRECTORIES>" ) {
+                line = resolved_game_paths();
+            }
+        }
+
+        jo.get_string( "type" ); // Mark as visited
+        std::string name = jo.get_string( "name" );
+        entries.push_back( { .name = name, .messages = std::move( messages ),
+                             .hotkeys = get_hotkeys( name ) } );
+    }
+    return entries;
+}
+
 void help::draw_menu( const catacurses::window &win )
 {
     werase( win );
@@ -116,7 +136,7 @@ void help::draw_menu( const catacurses::window &win )
     size_t half_size = help_texts.size() / 2 + 1;
     int second_column = divide_round_up( getmaxx( win ), 2 );
     for( size_t i = 0; i < help_texts.size(); i++ ) {
-        std::string cat_name = _( help_texts[i].first );
+        std::string cat_name = _( help_texts[i].name );
         if( i < half_size ) {
             second_column = std::max( second_column, utf8_width( cat_name ) + 4 );
         }
@@ -126,18 +146,6 @@ void help::draw_menu( const catacurses::window &win )
     }
 
     wnoutrefresh( win );
-}
-
-std::string help::get_note_colors()
-{
-    std::string text = _( "Note colors: " );
-    for( const auto &color_pair : get_note_color_names() ) {
-        // The color index is not translatable, but the name is.
-        text += string_format( "%s:%s, ", colorize( color_pair.first, get_note_color( color_pair.first ) ),
-                               _( color_pair.second ) );
-    }
-
-    return text;
 }
 
 void help::display_help()
@@ -177,12 +185,12 @@ void help::display_help()
 
         action = ctxt.handle_input();
         std::string sInput = ctxt.get_raw_input().text;
-        for( size_t i = 0; i < hotkeys.size(); ++i ) {
-            for( const std::string &hotkey : hotkeys[i] ) {
+        for( size_t i = 0; i < help_texts.size(); ++i ) {
+            for( const std::string &hotkey : help_texts[i].hotkeys ) {
                 if( sInput == hotkey ) {
                     std::vector<std::string> i18n_help_texts;
-                    i18n_help_texts.reserve( help_texts[i].second.size() );
-                    std::transform( help_texts[i].second.begin(), help_texts[i].second.end(),
+                    i18n_help_texts.reserve( help_texts[i].messages.size() );
+                    std::transform( help_texts[i].messages.begin(), help_texts[i].messages.end(),
                     std::back_inserter( i18n_help_texts ), [&]( std::string & line ) {
                         std::string line_proc = _( line );
                         size_t pos = line_proc.find( "<press_", 0, 7 );

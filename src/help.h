@@ -1,14 +1,20 @@
 #pragma once
 
-#include <map>
 #include <string>
 #include <vector>
-#include <utility>
 
 #include "cursesdef.h"
 #include "input.h"
 
 class JsonIn;
+
+struct help_entry {
+    std::string name;
+    std::vector<std::string> messages;
+    std::vector<std::string> hotkeys;
+};
+
+auto parse_help_entries( JsonIn &jsin ) -> std::vector<help_entry>;
 
 class help
 {
@@ -19,11 +25,8 @@ class help
     private:
         void deserialize( JsonIn &jsin );
         void draw_menu( const catacurses::window &win );
-        std::string get_note_colors();
-        std::string get_dir_grid();
 
-        std::map<int, std::pair<std::string, std::vector<std::string> > > help_texts;
-        std::vector< std::vector<std::string> > hotkeys;
+        std::vector<help_entry> help_texts;
 
         input_context ctxt;
 };
