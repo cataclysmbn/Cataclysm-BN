@@ -347,16 +347,25 @@ auto player_activity::progress_percent() const -> std::optional<int> // *NOPAD*
     return std::nullopt;
 }
 
+namespace
+{
+auto with_batch_size( std::string name, const int batch_size ) -> std::string // *NOPAD*
+{
+    return batch_size > 1 ? string_format( _( "%1$s (%2$d)" ), name, batch_size ) : name;
+}
+} // namespace
+
 auto player_activity::target_name() const -> std::optional<std::string> // *NOPAD*
 {
     if( type == ACT_CRAFT ) {
         if( const auto *craft = dynamic_cast<const craft_activity_actor *>( actor.get() ) ) {
             if( craft->get_recipe() != nullptr ) {
-                return craft->get_recipe()->result_name();
+                return with_batch_size( craft->get_recipe()->result_name(), craft->get_batch_size() );
             }
         }
         if( !targets.empty() && targets.front() && targets.front()->is_craft() ) {
-            return targets.front()->get_making().result_name();
+            return with_batch_size( targets.front()->get_making().result_name(),
+                                    targets.front()->charges );
         }
         return std::nullopt;
     }
