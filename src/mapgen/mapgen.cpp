@@ -288,17 +288,32 @@ void mapgen_function_builtin::generate(mapgendata& mgd) {
 
 class mapgen_basic_container {
 private:
-    std::vector<std::shared_ptr<mapgen_function>> mapgens_;
+    struct candidate {
+        std::shared_ptr<mapgen_function> func;
+        std::string src; //< id of the mod that defined it, empty for hardcoded functions.
+    };
+    std::vector<candidate> mapgens_;
+    bool overridden_ = false;
     weighted_int_list<std::shared_ptr<mapgen_function>> weights_;
 
 public:
-    auto add(const std::shared_ptr<mapgen_function>& ptr) -> int {
+    auto add(const std::shared_ptr<mapgen_function>& ptr, const std::string& src) -> int {
         assert(ptr);
-        if (std::find(mapgens_.begin(), mapgens_.end(), ptr) != mapgens_.end()) {
+        if (std::ranges::contains(mapgens_, ptr, &candidate::func)) {
             debugmsg("Adding duplicate mapgen to container!");
         }
-        mapgens_.push_back(ptr);
+        mapgens_.push_back({.func = ptr, .src = src});
         return mapgens_.size() - 1;
+    }
+    /// Drops the candidates that were not defined by the mod @p src.
+    auto override_by(const std::string& src) -> void {
+        std::erase_if(mapgens_, [&](const candidate& c) { return c.src != src; });
+        overridden_ = true;
+    }
+    /// Whether a mod replaced the original candidates.
+    auto is_overridden() const -> bool { return overridden_; }
+    auto sources() const -> std::vector<std::string> {
+        return mapgens_ | std::views::transform(&candidate::src) | std::ranges::to<std::vector>();
     }
     /**
      * Pick a mapgen function randomly and call its generate function.
@@ -347,12 +362,12 @@ public:
      */
     /// Calls `fn` with each mapgen function that @ref setup is going to set up.
     template <typename Fn> auto for_each_pending(Fn&& fn) const -> void {
-        for (const auto& ptr : mapgens_) {
-            if (ptr->weight >= 1) { fn(*ptr); }
+        for (const auto& c : mapgens_) {
+            if (c.func->weight >= 1) { fn(*c.func); }
         }
     }
     void setup() {
-        for (const std::shared_ptr<mapgen_function>& ptr : mapgens_) {
+        for (const auto& [ptr, src] : mapgens_) {
             const int weight = ptr->weight;
             if (weight < 1) {
                 continue; // rejected!
@@ -454,8 +469,23 @@ public:
      */
     auto has(const std::string& key) const -> bool { return mapgens_.contains(key); }
     /// @see mapgen_basic_container::add
-    auto add(const std::string& key, const std::shared_ptr<mapgen_function>& ptr) -> int {
-        return mapgens_[key].add(ptr);
+    auto add(const std::string& key, const std::shared_ptr<mapgen_function>& ptr,
+             const std::string& src) -> int {
+        return mapgens_[key].add(ptr, src);
+    }
+    /// @see mapgen_basic_container::override_by
+    auto override_by(const std::string& key, const std::string& src) -> void {
+        mapgens_[key].override_by(src);
+    }
+    /// @see mapgen_basic_container::is_overridden
+    auto is_overridden(const std::string& key) const -> bool {
+        const auto iter = mapgens_.find(key);
+        return iter != mapgens_.end() && iter->second.is_overridden();
+    }
+    /// @see mapgen_basic_container::sources
+    auto sources(const std::string& key) const -> std::vector<std::string> {
+        const auto iter = mapgens_.find(key);
+        return iter == mapgens_.end() ? std::vector<std::string>{} : iter->second.sources();
     }
     /// @see mapgen_basic_container::generate
     auto generate(mapgendata& dat, const std::string& key, const int hardcoded_weight = 0) const
@@ -733,21 +763,55 @@ auto load_mapgen_function(
     }
 }
 
-void load_and_add_mapgen_function(
-    const JsonObject& jio, const std::string& id_base, const point_rel_omt& offset,
-    const point_rel_omt& total) {
-    std::shared_ptr<mapgen_function> f = load_mapgen_function(jio, offset, total);
-    if (f) { oter_mapgen.add(id_base, f); }
+namespace {
+
+/// Reads "override". Throws if the definition is also turned off, as that would leave its id
+/// without any mapgen.
+auto read_mapgen_override(const JsonObject& jo) -> bool {
+    if (!jo.get_bool("override", false)) { return false; }
+    if (jo.get_int("weight", 1000) <= 0) {
+        jo.throw_error("a mapgen with \"override\" needs a positive weight", "weight");
+    }
+    if (jo.get_bool("disabled", false)) {
+        jo.throw_error("a mapgen with \"override\" can not be disabled", "disabled");
+    }
+    return true;
 }
 
-static void load_nested_mapgen(const JsonObject& jio, const std::string& id_base) {
+auto add_oter_mapgen(
+    const JsonObject& jo, const std::string& src, const std::string& id,
+    const std::shared_ptr<mapgen_function>& func) -> void {
+    if (read_mapgen_override(jo)) { oter_mapgen.override_by(id, src); }
+    if (func) { oter_mapgen.add(id, func, src); }
+}
+
+} // namespace
+
+void load_and_add_mapgen_function(
+    const JsonObject& jio, const std::string& src, const std::string& id_base,
+    const point_rel_omt& offset, const point_rel_omt& total) {
+    add_oter_mapgen(jio, src, id_base, load_mapgen_function(jio, offset, total));
+}
+
+static void load_nested_mapgen(
+    const JsonObject& jio, const std::string& src, const std::string& id_base) {
     const std::string mgtype = jio.get_string("method");
     if (mgtype == "json") {
         if (jio.has_object("object")) {
             int weight = jio.get_int("weight", 1000);
             // Only the location is needed here; the object is parsed during setup.
             const json_source_location jsrc = jio.get_member_source_location("object");
-            nested_mapgen[id_base].add(std::make_shared<mapgen_function_json_nested>(jsrc), weight);
+            auto& candidates = nested_mapgen[id_base];
+            if (read_mapgen_override(jio)) {
+                auto kept = nested_mapgen_function_list{};
+                for (const auto& entry : candidates) {
+                    if (entry.obj->mod_source == src) { kept.add(entry.obj, entry.weight); }
+                }
+                candidates = std::move(kept);
+            }
+            const auto func = std::make_shared<mapgen_function_json_nested>(jsrc);
+            func->mod_source = src;
+            candidates.add(func, weight);
         } else {
             debugmsg("Nested mapgen: Invalid mapgen function (missing \"object\" object)",
                      id_base.c_str());
@@ -758,13 +822,20 @@ static void load_nested_mapgen(const JsonObject& jio, const std::string& id_base
     }
 }
 
-static void load_update_mapgen(const JsonObject& jio, const std::string& id_base) {
+static void load_update_mapgen(
+    const JsonObject& jio, const std::string& src, const std::string& id_base) {
     const std::string mgtype = jio.get_string("method");
     if (mgtype == "json") {
         if (jio.has_object("object")) {
             // Only the location is needed here; the object is parsed during setup.
             const json_source_location jsrc = jio.get_member_source_location("object");
-            update_mapgen[id_base].push_back(std::make_unique<update_mapgen_function_json>(jsrc));
+            auto& candidates = update_mapgen[id_base];
+            if (read_mapgen_override(jio)) {
+                std::erase_if(candidates, [&](const auto& c) { return c->mod_source != src; });
+            }
+            auto func = std::make_unique<update_mapgen_function_json>(jsrc);
+            func->mod_source = src;
+            candidates.push_back(std::move(func));
         } else {
             debugmsg("Update mapgen: Invalid mapgen function (missing \"object\" object)",
                      id_base.c_str());
@@ -779,7 +850,7 @@ static void load_update_mapgen(const JsonObject& jio, const std::string& id_base
  * feed bits `o json from standalone file to load_mapgen_function. (standalone json "type":
  * "mapgen")
  */
-void load_mapgen(const JsonObject& jo) {
+void load_mapgen(const JsonObject& jo, const std::string& src) {
     // NOLINTNEXTLINE(cata-use-named-point-constants)
     static constexpr point_rel_omt point_one(1, 1);
 
@@ -790,7 +861,7 @@ void load_mapgen(const JsonObject& jo) {
             point_rel_omt total(ja.get_array(0).size(), ja.size());
             for (JsonArray row_items : ja) {
                 for (const std::string mapgenid : row_items) {
-                    load_and_add_mapgen_function(jo, mapgenid, offset, total);
+                    load_and_add_mapgen_function(jo, src, mapgenid, offset, total);
                     offset.x()++;
                 }
                 offset.y()++;
@@ -801,23 +872,44 @@ void load_mapgen(const JsonObject& jo) {
             for (const std::string line : ja) { mapgenid_list.push_back(line); }
             if (!mapgenid_list.empty()) {
                 const auto mgfunc = load_mapgen_function(jo, point_rel_omt::zero(), point_one);
-                if (mgfunc) {
-                    for (auto& i : mapgenid_list) { oter_mapgen.add(i, mgfunc); }
-                }
+                for (const auto& id : mapgenid_list) { add_oter_mapgen(jo, src, id, mgfunc); }
             }
         }
     } else if (jo.has_string("om_terrain")) {
         load_and_add_mapgen_function(
-            jo, jo.get_string("om_terrain"), point_rel_omt::zero(), point_one);
+            jo, src, jo.get_string("om_terrain"), point_rel_omt::zero(), point_one);
     } else if (jo.has_string("nested_mapgen_id")) {
-        load_nested_mapgen(jo, jo.get_string("nested_mapgen_id"));
+        load_nested_mapgen(jo, src, jo.get_string("nested_mapgen_id"));
     } else if (jo.has_string("update_mapgen_id")) {
-        load_update_mapgen(jo, jo.get_string("update_mapgen_id"));
+        load_update_mapgen(jo, src, jo.get_string("update_mapgen_id"));
     } else {
         debugmsg(
             "mapgen entry requires \"om_terrain\" or \"nested_mapgen_id\"(string, array of strings, or array of array of strings)\n%s\n",
             jo.str());
     }
+}
+
+auto get_mapgen_sources(const mapgen_id_kind kind, const std::string& id)
+    -> std::vector<std::string> {
+    using namespace std::views;
+    namespace ranges = std::ranges;
+    switch (kind) {
+        case mapgen_id_kind::om_terrain:
+            return oter_mapgen.sources(id);
+        case mapgen_id_kind::nested: {
+            const auto iter = nested_mapgen.find(id);
+            if (iter == nested_mapgen.end()) { return {}; }
+            return iter->second | transform([](const auto& c) { return c.obj->mod_source; })
+                 | ranges::to<std::vector>();
+        }
+        case mapgen_id_kind::update: {
+            const auto iter = update_mapgen.find(id);
+            if (iter == update_mapgen.end()) { return {}; }
+            return iter->second | transform([](const auto& c) { return c->mod_source; })
+                 | ranges::to<std::vector>();
+        }
+    }
+    return {};
 }
 
 void reset_mapgens() {
@@ -6482,8 +6574,10 @@ auto get_map_special_params(const std::string& mapgen_id) -> mapgen_parameters {
 }
 
 auto register_mapgen_function(const std::string& key) -> int {
+    // Every redefinition of the overmap terrain ends up here, do not undo an override.
+    if (oter_mapgen.is_overridden(key)) { return -1; }
     if (const auto ptr = get_mapgen_cfunction(key)) {
-        return oter_mapgen.add(key, std::make_shared<mapgen_function_builtin>(ptr));
+        return oter_mapgen.add(key, std::make_shared<mapgen_function_builtin>(ptr), "");
     }
     return -1;
 }
