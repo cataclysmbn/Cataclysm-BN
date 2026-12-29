@@ -44,21 +44,17 @@ std::vector<faction_template> all_templates;
 
 namespace
 {
-/// Status text for an NPC busy with an activity, e.g. "crafting (42%): lantern" or "sorting loot".
-/// The target name is trimmed so the whole text fits in `max_width` columns.
 auto activity_status( const player_activity &act, const int max_width ) -> std::string // *NOPAD*
 {
     auto verb = act.get_verb().translated();
     if( const auto percent = act.progress_percent() ) {
-        //~ %1$s: activity verb (e.g. "crafting"), %2$d: percent complete
         verb = string_format( _( "%1$s (%2$d%%)" ), verb, *percent );
     }
     const auto target = act.target_name();
     if( !target ) {
         return verb;
     }
-    //~ %1$s: activity verb with progress (e.g. "crafting (42%)"), %2$s: what is being crafted
-    const auto format = _( "%1$s: %2$s" );
+    const auto format = _( "%1$s %2$s" );
     const auto name_width = max_width - utf8_width( string_format( format, verb, "" ) );
     if( name_width < 4 ) {
         return verb;

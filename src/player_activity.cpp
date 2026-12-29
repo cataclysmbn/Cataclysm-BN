@@ -57,10 +57,6 @@ static const activity_id ACT_CONSUME_DRINK_MENU( "ACT_CONSUME_DRINK_MENU" );
 static const activity_id ACT_CONSUME_FOOD_MENU( "ACT_CONSUME_FOOD_MENU" );
 static const activity_id ACT_CONSUME_MEDS_MENU( "ACT_CONSUME_MEDS_MENU" );
 static const activity_id ACT_CRAFT( "ACT_CRAFT" );
-static const activity_id ACT_TOGGLE_GATE( "ACT_TOGGLE_GATE" );
-static const activity_id ACT_AUTODRIVE( "ACT_AUTODRIVE" );
-static const activity_id ACT_GUNMOD_ADD( "ACT_GUNMOD_ADD" );
-static const activity_id ACT_RELOAD( "ACT_RELOAD" );
 static constexpr auto craft_bench_type_idx = 1;
 static constexpr auto craft_tools_mult_percent_idx = 2;
 static const activity_id ACT_DIG( "ACT_DIG" );
@@ -330,7 +326,6 @@ static std::string format_spd( float level, std::string name, int indent = 0,
 auto player_activity::progress_percent() const -> std::optional<int> // *NOPAD*
 {
     if( type == ACT_CRAFT ) {
-        // Crafts driven by craft_activity_actor (NPCs included) track progress in the actor.
         if( const auto *craft = dynamic_cast<const craft_activity_actor *>( actor.get() ) ) {
             return std::clamp( craft->get_craft_counter() / 100'000, 0, 100 );
         }
@@ -365,19 +360,12 @@ auto player_activity::target_name() const -> std::optional<std::string> // *NOPA
         }
         return std::nullopt;
     }
-    // These two record placeholder names in their progress queue.
-    if( type == ACT_AUTODRIVE || type == ACT_TOGGLE_GATE ) {
-        return std::nullopt;
-    }
-    // Actor-based activities (construction, digging, salvage, ...) name their current task.
-    if( actor && !actor->progress.empty() && !actor->progress.front().target_name.empty() ) {
+    else if( actor && !actor->progress.empty() && !actor->progress.front().target_name.empty() ) {
         return actor->progress.front().target_name;
     }
-    // Legacy activities whose first target is the item being worked on.
-    if( type == ACT_READ || type == ACT_RELOAD || type == ACT_GUNMOD_ADD ) {
-        if( !targets.empty() && targets.front() ) {
-            return targets.front()->tname( 1, false );
-        }
+    // Some activities, like ACT_READ, use targets.front() instead of progress.front().target_name
+    else if( !targets.empty() && targets.front() ) {
+        return targets.front()->tname( 1, false );
     }
     return std::nullopt;
 }

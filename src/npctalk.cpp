@@ -2034,13 +2034,10 @@ void parse_tags( std::string &phrase, const Character &u, const Character &me,
         } else if( tag == "<current_activity>" ) {
             std::string activity_name;
             const npc *npc_ = dynamic_cast<const npc *>( &me );
-            if( npc_->current_activity_id ) {
-                activity_name = npc_->current_activity_id.obj().verb().translated();
-                if( npc_->current_activity_id == activity_id( "ACT_READ" ) && npc_->activity &&
-                    !npc_->activity->targets.empty() && npc_->activity->targets.front() ) {
-                    //~ %1$s: activity verb (e.g. "reading"), %2$s: book name
-                    activity_name = string_format( _( "%1$s %2$s" ), activity_name,
-                                                   npc_->activity->targets.front()->tname( 1, false ) );
+            if( const auto &act = npc_->activity; act && !act->is_null() ) {
+                activity_name = act->get_verb().translated();
+                if( const auto target = act->target_name() ) {
+                    activity_name = string_format( _( "%1$s %2$s" ), activity_name, *target );
                 }
             } else {
                 activity_name = _( "doing this and that" );
