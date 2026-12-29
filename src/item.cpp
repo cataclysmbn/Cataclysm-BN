@@ -1635,14 +1635,12 @@ double item::effective_dps( const player &you, const monster &mon,
     double num_hits = num_all_hits - num_crits;
     // sum average damage past armor and return the number of moves required to achieve
     // that damage
-    // @todo Update for attack_statblock
-    const attack_statblock default_attack = melee::default_attack( *this );
     const auto calc_effective_damage = [ &, moves_per_attack]( const double num_strikes,
     const bool crit, const player & you, const monster & mon ) {
         monster temp_mon( mon );
         double subtotal_damage = 0;
         damage_instance base_damage;
-        melee::roll_all_damage( you, crit, base_damage, true, *this, default_attack );
+        melee::roll_all_damage( you, crit, base_damage, true, *this, attack );
         damage_instance dealt_damage = base_damage;
         temp_mon.absorb_hit( bodypart_id( "torso" ), dealt_damage );
         dealt_damage_instance dealt_dams;
@@ -1661,7 +1659,7 @@ double item::effective_dps( const player &you, const monster &mon,
         if( has_technique( rapid_strike ) ) {
             monster temp_rs_mon( mon );
             damage_instance rs_base_damage;
-            melee::roll_all_damage( you, crit, rs_base_damage, true, *this, default_attack );
+            melee::roll_all_damage( you, crit, rs_base_damage, true, *this, attack );
             damage_instance dealt_rs_damage = rs_base_damage;
             for( damage_unit &dmg_unit : dealt_rs_damage.damage_units ) {
                 dmg_unit.damage_multiplier *= 0.66;
@@ -3871,6 +3869,10 @@ void item::combat_info( std::vector<iteminfo> &info, const iteminfo_query *parts
 
         for( const auto &attack_pr : get_attacks() ) {
             const auto &attack = attack_pr.second;
+            // get_attacks() already applies this item's modifiers, and dps() applies them again.
+            // Give dps() the unmodified attack. Attacks from gunmods are not in the item type.
+            const auto base_attack = type->attacks.find( attack_pr.first );
+            const auto &dps_attack = base_attack != type->attacks.end() ? base_attack->second : attack;
 
             if( parts->test( iteminfo_parts::BASE_DAMAGE ) ) {
                 insert_separation_line( info );
@@ -3902,7 +3904,7 @@ void item::combat_info( std::vector<iteminfo> &info, const iteminfo_query *parts
                 // This would be a bar if iteminfo was not very insistent on numbers
                 info.emplace_back( "BASE", _( "Stamina Cost: " ), "", iteminfo::lower_is_better, stamina_cost() );
                 info.emplace_back( "BASE", _( "Typical damage per second:" ), "" );
-                const std::map<std::string, double> &dps_data = dps( true, false, attack );
+                const std::map<std::string, double> &dps_data = dps( true, false, dps_attack );
                 std::string sep;
                 for( const std::pair<const std::string, double> &dps_entry : dps_data ) {
                     info.emplace_back( "BASE", sep + dps_entry.first + ": ", "",

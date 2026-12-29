@@ -2,7 +2,9 @@
 #include "cata_utility.h"
 #include "catch/catch.hpp"
 #include "game.h"
+#include "game/damage.h"
 #include "item.h"
+#include "itype.h"
 #include "melee.h"
 #include "monster.h"
 #include "player_helpers.h"
@@ -15,8 +17,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
-
-struct itype;
+#include <vector>
 
 // Zero leaves the RNG unchanged instead of seeding it.
 static constexpr auto deterministic_dps_seed = 1U;
@@ -252,4 +253,52 @@ TEST_CASE("accuracy increases success", "[accuracy][dps]") {
     SECTION("survivor zombie") {
         check_accuracy_dps(dummy, survivor, clumsy_sword, normal_sword, good_sword);
     }
+}
+
+/// Checks that effective_dps() uses the damage of the attack that it gets.
+/// It used the damage of the first attack for all attacks, so the item info was wrong.
+/// The test hammer has a bash attack and a stab attack. Each monster is immune to one of them.
+TEST_CASE("effective dps uses the damage of the given attack", "[effective][dps][multiattack]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    clear_character(you);
+
+    const auto& hammer = *item::spawn_temporary("test_lucern_hammer");
+    const auto& bash = hammer.type->attacks.at("BASH");
+    const auto& thrust = hammer.type->attacks.at("THRUST");
+    const auto unbashable = monster(mtype_id("mon_test_bash"));
+    const auto unstabbable = monster(mtype_id("mon_test_stab"));
+
+    CHECK(hammer.effective_dps(you, unbashable, bash) == Approx(0.0));
+    CHECK(hammer.effective_dps(you, unbashable, thrust) > 1.0);
+    // The strength bonus adds some bash damage to the stab attack, so its DPS is not zero.
+    CHECK(hammer.effective_dps(you, unstabbable, thrust)
+          < hammer.effective_dps(you, unstabbable, bash) * 0.5);
+}
+
+/// Checks that the item info shows the correct DPS for each attack of a modified weapon.
+/// The info must not add the damage bonus of the item two times.
+/// The test gives the hammer a damage bonus, then compares the "Best" DPS values in the info
+/// with effective_dps() for the same attacks.
+TEST_CASE("item info shows dps for each attack", "[item][iteminfo][dps][multiattack]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    clear_character(you);
+
+    auto& hammer = *item::spawn_temporary("test_lucern_hammer");
+    auto bonus = damage_instance();
+    bonus.add_damage(DT_BASH, 20.0f);
+    bonus.add_damage(DT_STAB, 10.0f);
+    hammer.set_melee_damage_bonus(bonus);
+
+    auto shown = std::vector<double>();
+    for (const auto& entry : hammer.info()) {
+        if (entry.sName == "Best: ") { shown.push_back(entry.dValue); }
+    }
+
+    const auto target = monster(mtype_id("debug_mon"));
+    const auto& attacks = hammer.type->attacks;
+    REQUIRE(shown.size() == 2);
+    CHECK(shown[0] == Approx(hammer.effective_dps(you, target, attacks.at("BASH"))));
+    CHECK(shown[1] == Approx(hammer.effective_dps(you, target, attacks.at("THRUST"))));
 }
