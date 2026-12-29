@@ -57,6 +57,10 @@ static const activity_id ACT_CONSUME_DRINK_MENU( "ACT_CONSUME_DRINK_MENU" );
 static const activity_id ACT_CONSUME_FOOD_MENU( "ACT_CONSUME_FOOD_MENU" );
 static const activity_id ACT_CONSUME_MEDS_MENU( "ACT_CONSUME_MEDS_MENU" );
 static const activity_id ACT_CRAFT( "ACT_CRAFT" );
+static const activity_id ACT_TOGGLE_GATE( "ACT_TOGGLE_GATE" );
+static const activity_id ACT_AUTODRIVE( "ACT_AUTODRIVE" );
+static const activity_id ACT_GUNMOD_ADD( "ACT_GUNMOD_ADD" );
+static const activity_id ACT_RELOAD( "ACT_RELOAD" );
 static constexpr auto craft_bench_type_idx = 1;
 static constexpr auto craft_tools_mult_percent_idx = 2;
 static const activity_id ACT_DIG( "ACT_DIG" );
@@ -321,6 +325,61 @@ static std::string format_spd( float level, std::string name, int indent = 0,
     std::string spaces = "";
     std::string colorized = colorize( std::to_string( percent ) + '%', col );
     return string_format( _( " %s- %s: %s\n" ), spaces.insert( 0, indent, ' ' ), name, colorized );
+}
+
+auto player_activity::progress_percent() const -> std::optional<int> // *NOPAD*
+{
+    if( type == ACT_CRAFT ) {
+        // Crafts driven by craft_activity_actor (NPCs included) track progress in the actor.
+        if( const auto *craft = dynamic_cast<const craft_activity_actor *>( actor.get() ) ) {
+            return std::clamp( craft->get_craft_counter() / 100'000, 0, 100 );
+        }
+        if( targets.empty() || !targets.front() ) {
+            return std::nullopt;
+        }
+        return std::clamp( targets.front()->get_counter() / 100'000, 0, 100 );
+    }
+    if( actor ) {
+        if( actor->progress.empty() || actor->progress.get_moves_total() <= 0 ) {
+            return std::nullopt;
+        }
+        return std::clamp( 100 - actor->progress.get_moves_left() * 100 /
+                           actor->progress.get_moves_total(), 0, 100 );
+    }
+    if( moves_total > 0 ) {
+        return std::clamp( 100 - moves_left * 100 / moves_total, 0, 100 );
+    }
+    return std::nullopt;
+}
+
+auto player_activity::target_name() const -> std::optional<std::string> // *NOPAD*
+{
+    if( type == ACT_CRAFT ) {
+        if( const auto *craft = dynamic_cast<const craft_activity_actor *>( actor.get() ) ) {
+            if( craft->get_recipe() != nullptr ) {
+                return craft->get_recipe()->result_name();
+            }
+        }
+        if( !targets.empty() && targets.front() && targets.front()->is_craft() ) {
+            return targets.front()->get_making().result_name();
+        }
+        return std::nullopt;
+    }
+    // These two record placeholder names in their progress queue.
+    if( type == ACT_AUTODRIVE || type == ACT_TOGGLE_GATE ) {
+        return std::nullopt;
+    }
+    // Actor-based activities (construction, digging, salvage, ...) name their current task.
+    if( actor && !actor->progress.empty() && !actor->progress.front().target_name.empty() ) {
+        return actor->progress.front().target_name;
+    }
+    // Legacy activities whose first target is the item being worked on.
+    if( type == ACT_READ || type == ACT_RELOAD || type == ACT_GUNMOD_ADD ) {
+        if( !targets.empty() && targets.front() ) {
+            return targets.front()->tname( 1, false );
+        }
+    }
+    return std::nullopt;
 }
 
 std::optional<std::string> player_activity::get_progress_message( const avatar &u ) const

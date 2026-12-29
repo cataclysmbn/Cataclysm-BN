@@ -195,6 +195,15 @@ class player_activity
          */
         std::optional<std::string> get_progress_message( const avatar &u ) const;
 
+        /**
+         * Percent complete (0-100) for activities with a fixed amount of work,
+         * or nullopt when there is no meaningful progress (e.g. sorting loot).
+         */
+        auto progress_percent() const -> std::optional<int>; // *NOPAD*
+
+        /// Name of what the activity works on (e.g. item crafted, book read, terrain dug), if known.
+        auto target_name() const -> std::optional<std::string>; // *NOPAD*
+
         void serialize( JsonOut &json ) const;
         void deserialize( JsonIn &jsin );
 
