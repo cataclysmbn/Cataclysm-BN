@@ -743,9 +743,10 @@ std::vector<item *> temp_visitable<inventory>::remove_items_with( const
         }
     }
 
-    // Invalidate binning cache
+    // Invalidate binning and weight caches
     inv->binned = false;
     inv->items_type_cached = false;
+    inv->cached_weight_dirty = true;
     inv->locked = false;
     return res;
 }
@@ -811,9 +812,10 @@ void location_visitable<location_inventory>::remove_items_with( const
         }
     }
 
-    // Invalidate binning cache
+    // Invalidate binning and weight caches
     inv->inv.binned = false;
     inv->inv.items_type_cached = false;
+    inv->inv.cached_weight_dirty = true;
     inv->inv.locked = false;
 }
 
