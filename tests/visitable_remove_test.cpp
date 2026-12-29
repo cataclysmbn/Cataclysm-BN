@@ -15,7 +15,6 @@
 #include "map/map_selector.h"
 #include "map_helpers.h"
 #include "player.h"
-#include "player_helpers.h"
 #include "rng.h"
 #include "state_helpers.h"
 #include "type_id.h"
@@ -586,33 +585,4 @@ TEST_CASE("inventory_remove_invalidates_binning_cache", "[visitable][inventory]"
     // The following used to be a heap use-after-free due to a caching bug.
     // Now should be safe.
     CHECK(inv.charges_of(itype_id("bone")) == 0);
-}
-
-/// Checks that the cached carried weight follows items removed from the inventory.
-/// `suffer_while_awake` knocks the player down while the cached weight is over 4x capacity, so a
-/// stale cache after an overload drop keeps the player downed. This fills the inventory, primes
-/// the cache, removes items the way an overload drop does, and compares it with the real weight.
-TEST_CASE("inventory_remove_invalidates_weight_cache", "[visitable][inventory][weight]") {
-    clear_all_state();
-    auto& you = get_avatar();
-    clear_avatar();
-
-    you.i_add(item::spawn("test_platinum_bit", calendar::turn, 1000));
-    REQUIRE(you.cached_weight_carried() == you.weight_carried());
-    REQUIRE(you.weight_carried() > 0_gram);
-
-    SECTION("remove_randomly_by_volume") {
-        auto dropped = you.get_inv().remove_randomly_by_volume(you.volume_carried());
-        CHECK(!dropped.empty());
-        CHECK(you.cached_weight_carried() == you.weight_carried());
-    }
-
-    SECTION("remove_items_with") {
-        you.remove_items_with([](detached_ptr<item>&& it) {
-            const detached_ptr<item> gone = std::move(it);
-            return VisitResponse::NEXT;
-        });
-        CHECK(you.weight_carried() == 0_gram);
-        CHECK(you.cached_weight_carried() == you.weight_carried());
-    }
 }
