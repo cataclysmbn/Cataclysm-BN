@@ -1197,3 +1197,22 @@ TEST_CASE("hacking_tools_combine_tool_and_ups_charges", "[activity][hacking]") {
     CHECK(hack.ammo_remaining() == 0);
     CHECK(ups.ammo_remaining() == 15);
 }
+
+TEST_CASE("hacking_tools_toggle_ups_mod", "[activity][hacking]") {
+    clear_all_state();
+    auto& you = get_avatar();
+    auto& hack = you.i_add(item::spawn("electrohack"));
+    hack.put_in(item::spawn("battery_ups_toggle"));
+    REQUIRE(hack.has_use());
+    REQUIRE(hack.has_flag(flag_ADD_UPS_TOGGLE));
+    CHECK_FALSE(hack.has_flag(flag_USE_UPS));
+    CHECK_FALSE(you.has_enough_charges(hack, false));
+
+    you.i_add(item::spawn("UPS_off", calendar::turn, 30));
+    CHECK(iexamine::hacking_tools(you).empty());
+
+    REQUIRE(you.invoke_item(&hack, "TOGGLE_UPS_CHARGING"));
+    CHECK(hack.has_flag(flag_USE_UPS));
+    CHECK(you.has_enough_charges(hack, false));
+    CHECK(iexamine::hacking_tools(you).size() == 1);
+}
