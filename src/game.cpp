@@ -2356,12 +2356,12 @@ bool game::do_turn()
                     ++moves_since_last_save;
                 }
 
-                if (!soundperf) {
+                if( !soundperf ) {
                     // Because of sound attribution wierdness, we need to try to floodfill the batch
                     // queue every player turn incase the player made a very loud noise not properly
                     // attributed to them. The batch code has a jump out catch if the que is empty, so calling it is cheap.
                     m.batch_flood_fill_sounds();
-                    if ( u.moves != moves_before_action ) {
+                    if( u.moves != moves_before_action ) {
                         sounds::reset_markers();
                         u.volume = 0;
                     }

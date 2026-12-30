@@ -904,7 +904,7 @@ void map::batch_flood_fill_sounds()
     // Our que of sound events to flood fill
     auto &batch_que = sound_batch_floodfill_que;
     // Check to see if we even have anything in the batch que. Skip all this if we dont.
-    if (batch_que.empty()) { 
+    if( batch_que.empty() ) {
         return;
     }
 
