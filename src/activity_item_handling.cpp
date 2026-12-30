@@ -177,6 +177,19 @@ static bool same_type( const std::vector<detached_ptr<item>> &items )
     } );
 }
 
+namespace
+{
+auto drop_surface_name( map &here, const tripoint_bub_ms &where,
+                        const vehicle_part *full_cargo = nullptr ) -> std::string
+{
+    const auto floor = here.veh_at( where ).part_with_feature( VPFLAG_BOARDABLE, true );
+    if( floor && floor->mount().z() > floor->vehicle().min_mount_z() ) {
+        return &floor->part() == full_cargo ? _( "vehicle deck" ) : floor->info().name();
+    }
+    return here.name( where );
+}
+} // namespace
+
 static void put_into_vehicle( Character &c, item_drop_reason reason,
                               std::vector<detached_ptr<item>> &items,
                               vehicle &veh, int part )
@@ -187,7 +200,6 @@ static void put_into_vehicle( Character &c, item_drop_reason reason,
 
     const auto where = veh.bub_part_location( part );
     auto &here = get_map();
-    const auto ter_name = here.name( where );
     auto fallen_count = 0;
     auto into_vehicle = false;
 
@@ -273,6 +285,7 @@ static void put_into_vehicle( Character &c, item_drop_reason reason,
     }
 
     if( fallen_count > 0 ) {
+        const auto ter_name = drop_surface_name( here, where, &veh.part( part ) );
         if( into_vehicle ) {
             c.add_msg_if_player(
                 m_warning,
@@ -311,11 +324,11 @@ static void stash_on_pet( std::vector<detached_ptr<item>> &items, monster &pet,
         item &obj = *it;
         if( it->volume() > remaining_volume ) {
             add_msg( m_bad, _( "%1$s did not fit and fell to the %2$s." ), it->display_name(),
-                     here.name( pet.bub_pos() ) );
+                     drop_surface_name( here, pet.bub_pos() ) );
             here.add_item_or_charges( pet.bub_pos(), std::move( it ) );
         } else if( it->weight() > remaining_weight ) {
             add_msg( m_bad, _( "%1$s is too heavy and fell to the %2$s." ), it->display_name(),
-                     here.name( pet.bub_pos() ) );
+                     drop_surface_name( here, pet.bub_pos() ) );
             here.add_item_or_charges( pet.bub_pos(), std::move( it ) );
         } else {
             pet.add_item( std::move( it ) );
@@ -368,7 +381,7 @@ void drop_on_map( Character &c, item_drop_reason reason,
         return;
     }
     map &here = get_map();
-    const std::string ter_name = here.name( where );
+    const auto ter_name = drop_surface_name( here, where );
     const bool can_move_there = here.passable( where );
 
     if( same_type( items ) ) {
