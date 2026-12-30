@@ -335,7 +335,8 @@ auto player_activity::progress_percent() const -> std::optional<int> // *NOPAD*
         return std::clamp( targets.front()->get_counter() / 100'000, 0, 100 );
     }
     if( actor ) {
-        if( actor->progress.empty() || actor->progress.get_moves_total() <= 0 ) {
+        if( actor->progress.empty() || actor->progress.get_moves_total() <= 0 ||
+            actor->progress.get_moves_left() == calendar::INDEFINITELY_LONG ) {
             return std::nullopt;
         }
         return std::clamp( 100 - actor->progress.get_moves_left() * 100 /
