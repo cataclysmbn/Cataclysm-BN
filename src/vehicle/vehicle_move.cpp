@@ -565,7 +565,6 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
     const auto part = options.part;
     const auto& p = options.pos;
     const auto just_detect = options.just_detect;
-    const auto bash_floor = options.bash_floor;
     // Vertical collisions need to be handled differently
     // All collisions have to be either fully vertical or fully horizontal for now
     const auto vert_coll = options.vertical;
@@ -585,6 +584,14 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
     }
 
     map& here = get_map();
+    const auto stacked =
+        parts[part].mount.z() > min_mount_z()
+        && relative_parts.contains(parts[part].mount + tripoint_below);
+    // A shove can lift the upper deck through a roof while the lower deck is still below it.
+    const auto caught_floor =
+        stacked && (!vert_coll || p.z() > bub_part_location(part).z())
+        && floor_splits_decks(here, p);
+    const auto bash_floor = options.bash_floor || (vert_coll && caught_floor);
     const optional_vpart_position ovp = here.veh_at(p);
     // Disable vehicle/critter collisions when bashing floor
     // TODO: More elegant code
@@ -671,10 +678,6 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
     // part density
     float part_dens = 0;
 
-    const auto stacked =
-        !vert_coll && parts[part].mount.z() > min_mount_z()
-        && relative_parts.contains(parts[part].mount + tripoint_below);
-    const auto caught_floor = stacked && floor_splits_decks(here, p);
     if (is_body_collision) {
         // Check any monster/NPC/player on the way
         // body
