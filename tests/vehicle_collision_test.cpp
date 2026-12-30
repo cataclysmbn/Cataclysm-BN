@@ -102,6 +102,7 @@ TEST_CASE("vehicle_collision_with_hallucination_terminates", "[vehicle]") {
     auto& hallucination = spawn_test_monster("mon_chicken", hallucination_pos);
     hallucination.hallucination = true;
     REQUIRE(g->critter_at<monster>(hallucination_pos, true) == &hallucination);
+    const auto target_name = hallucination.disp_name();
 
     veh_ptr->velocity = 5000;
     const auto ret = veh_ptr->part_collision(vehicle_part_collision_options{
@@ -110,6 +111,7 @@ TEST_CASE("vehicle_collision_with_hallucination_terminates", "[vehicle]") {
     });
 
     CHECK(ret.type == veh_coll_body);
+    CHECK(ret.target_name == target_name);
     CHECK(ret.imp == 0);
     CHECK(hallucination.is_dead());
     CHECK(veh_ptr->velocity == 5000);
