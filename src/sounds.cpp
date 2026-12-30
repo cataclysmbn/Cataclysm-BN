@@ -900,8 +900,14 @@ void map::flood_fill_sound( const sound_event soundevent, const int zlev )
 void map::batch_flood_fill_sounds()
 {
     ZoneScoped;
+
     // Our que of sound events to flood fill
     auto &batch_que = sound_batch_floodfill_que;
+    // Check to see if we even have anything in the batch que. Skip all this if we dont.
+    if( batch_que.empty() ) {
+        return;
+    }
+
     const bool is_winter =  season_of_year( calendar::turn ) == WINTER;
     const auto &snowbonus = ( is_winter ) ? SOUND_ABSORPTION_SNOW_BONUS : SOUND_ABSORPTION_OPEN_FIELD;
 

@@ -101,7 +101,7 @@
       "success_message": "You pry open the gate.",
       "fail_message": "You pry, but cannot pry open the gate.",
       "pry_quality": 1,
-      "noise": 18,
+      "noise": 66,
       "sound": "metal screeching!",
       "difficulty": 8,
       "new_ter_type": "t_chaingate_o"
