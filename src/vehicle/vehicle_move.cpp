@@ -511,6 +511,7 @@ struct terrain_smash_options {
     float mass;
     float velocity;
     const vehicle* veh;
+    bool stacked;
 };
 
 struct terrain_smash_result {
@@ -518,21 +519,29 @@ struct terrain_smash_result {
     float velocity;
 };
 
+auto floor_splits_decks(const map& here, const tripoint_bub_ms& p) -> bool {
+    return here.has_floor(p, here.has_flag_ter(TFLAG_RAMP_DOWN, p), true)
+        && !(here.has_flag_ter(TFLAG_SWIMMABLE, p)
+             && here.has_flag_ter(TFLAG_SWIMMABLE, p + tripoint_below)
+             && !here.has_flag_furn(TFLAG_SUN_ROOF_ABOVE, p + tripoint_below));
+}
+
 /// Break the terrain at `pos` with the kinetic energy of the vehicle.
 /// Each break costs energy for the resistance that `map::bash` rolled, and the vehicle continues
 /// with what is left. The vehicle stops when a bash fails or the tile stays impassable.
 auto smash_terrain(const terrain_smash_options& o) -> terrain_smash_result {
     auto energy = 0.5f * o.mass * o.velocity * o.velocity;
     auto smashed = false;
-    for (auto i = 0;
-         i < max_terrain_smashes && o.here.is_bashable_ter_furn(o.pos, false)
-         && (i == 0 || o.here.impassable_ter_furn(o.pos));
-         ++i) {
+    const auto caught_floor = [&] { return o.stacked && floor_splits_decks(o.here, o.pos); };
+    for (auto i = 0; i < max_terrain_smashes; ++i) {
+        const auto bash_floor = caught_floor();
+        if (i > 0 && !bash_floor && o.here.passable_ter_furn(o.pos)) { break; }
+        if (!o.here.is_bashable_ter_furn(o.pos, bash_floor)) { break; }
         const auto params = bash_params{
             .strength = static_cast<int>(std::sqrt(energy / terrain_bash_joules_per_resistance_sq)),
             .silent = false,
             .destroy = false,
-            .bash_floor = false,
+            .bash_floor = bash_floor,
             .roll = static_cast<float>(rng_float(0, 1)),
             .bashing_from_above = false,
         };
@@ -544,7 +553,9 @@ auto smash_terrain(const terrain_smash_options& o) -> terrain_smash_result {
         energy = std::max(0.0f, energy - std::max(1.0f, cost));
         smashed = true;
     }
-    if (o.here.impassable_ter_furn(o.pos)) { return {.smashed = smashed, .velocity = 0}; }
+    if (o.here.impassable_ter_furn(o.pos) || caught_floor()) {
+        return {.smashed = smashed, .velocity = 0};
+    }
     return {.smashed = smashed, .velocity = sgn(o.velocity) * std::sqrt(2 * energy / o.mass)};
 }
 
@@ -660,6 +671,10 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
     // part density
     float part_dens = 0;
 
+    const auto stacked =
+        !vert_coll && parts[part].mount.z() > min_mount_z()
+        && relative_parts.contains(parts[part].mount + tripoint_below);
+    const auto caught_floor = stacked && floor_splits_decks(here, p);
     if (is_body_collision) {
         // Check any monster/NPC/player on the way
         // body
@@ -670,7 +685,7 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
         mass2 = units::to_kilogram(critter->get_weight());
         ret.target_name = critter->disp_name();
     } else if (
-        (bash_floor && here.is_bashable_ter_furn(p, true))
+        ((bash_floor || caught_floor) && here.is_bashable_ter_furn(p, true))
         || (here.is_bashable_ter_furn(p, false) && here.move_cost_ter_furn(p) != 2 &&
             // Don't collide with tiny things, like flowers, unless we have a wheel in our space.
             (part_with_feature(ret.part, VPFLAG_WHEEL, true) >= 0
@@ -685,20 +700,11 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
             !here.has_flag_ter_or_furn("NOCOLLIDE", p) &&
             // Do not collide with track tiles if we can use rails
             !(here.has_flag_ter_or_furn(TFLAG_RAIL, p) && this->can_use_rails()))) {
-        // Movecost 2 indicates flat terrain like a floor, no collision there.
         ret.type = veh_coll_bashable;
-        terrain_collision_data(p, bash_floor, mass2, part_dens, e);
+        terrain_collision_data(p, bash_floor || caught_floor, mass2, part_dens, e);
         ret.target_name = here.disp_name(p);
-    } else if (
-        here.impassable_ter_furn(p)
-        || (bash_floor && !here.has_flag_ter_or_furn(TFLAG_NO_FLOOR, p))
-        // A walkable floor is a horizontal obstruction if it splits a stacked mount.
-        || (!vert_coll && parts[part].mount.z() > min_mount_z()
-            && relative_parts.contains(parts[part].mount + tripoint_below)
-            && here.has_floor(p, here.has_flag_ter(TFLAG_RAMP_DOWN, p), true)
-            && !(here.has_flag_ter(TFLAG_SWIMMABLE, p)
-                 && here.has_flag_ter(TFLAG_SWIMMABLE, p + tripoint_below)
-                 && !here.has_flag_furn(TFLAG_SUN_ROOF_ABOVE, p + tripoint_below)))) {
+    } else if (here.impassable_ter_furn(p)
+               || (bash_floor && !here.has_flag_ter_or_furn(TFLAG_NO_FLOOR, p)) || caught_floor) {
         // not destructible
         ret.type = veh_coll_other;
         mass2 = 1000;
@@ -765,13 +771,14 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
         smashed = false;
         if (ret.type == veh_coll_bashable && !bash_floor && !vert_coll) {
             const auto vel1 = static_cast<float>(cmps_to_mps(coll_velocity));
-            const auto bash_max = static_cast<float>(here.bash_strength(p));
+            const auto bash_max = static_cast<float>(here.bash_strength(p, caught_floor));
             const auto result = smash_terrain({
                 .here = here,
                 .pos = p,
                 .mass = mass,
                 .velocity = vel1,
                 .veh = this,
+                .stacked = stacked,
             });
             smashed = result.smashed;
             // Part damage uses the impulse of an impact with the terrain mass, as for other
