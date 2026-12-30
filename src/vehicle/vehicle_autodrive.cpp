@@ -717,10 +717,12 @@ void vehicle::autodrive_controller::enqueue_if_ramp(
     point_queue& ramp_points, const map& here, const tripoint_bub_ms& p) const {
     if (!data.land_ok) { return; }
     ramp_points.visited.emplace(p);
-    if (p.z() < OVERMAP_HEIGHT && here.ter(p).obj().has_flag("RAMP_UP")) {
+    const auto road = p + tripoint_rel_ms(0, 0, driven_veh.min_mount_z());
+    if (p.z() + driven_veh.max_mount_z() < OVERMAP_HEIGHT
+        && here.ter(road).obj().has_flag("RAMP_UP")) {
         ramp_points.enqueue(p + tripoint_above);
     }
-    if (p.z() > -OVERMAP_DEPTH && here.ter(p).obj().has_flag("RAMP_DOWN")) {
+    if (road.z() > -OVERMAP_DEPTH && here.ter(road).obj().has_flag("RAMP_DOWN")) {
         ramp_points.enqueue(p + tripoint_below);
     }
 }

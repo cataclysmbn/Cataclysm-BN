@@ -3629,7 +3629,7 @@ auto vehicle::mount_to_bubble(const tripoint_mnt_veh& mount, const bool terrain)
     }
     auto& here = get_map();
     if (here.get_mapbuffer().has_loaded_vehicle(this)) {
-        auto line = bub_ms_location();
+        auto line = bub_ms_location() + tripoint_rel_ms(0, 0, min_mount_z());
         while (true) {
             line.z() +=
                 here.has_flag(TFLAG_RAMP_UP, line) ? 1
@@ -3640,7 +3640,7 @@ auto vehicle::mount_to_bubble(const tripoint_mnt_veh& mount, const bool terrain)
             line.x() += (pos.x() > line.x()) - (pos.x() < line.x());
             line.y() += (pos.y() > line.y()) - (pos.y() < line.y());
         }
-        pos.z() = line.z() + mount.z();
+        pos.z() = line.z() + mount.z() - min_mount_z();
     }
     return pos;
 }

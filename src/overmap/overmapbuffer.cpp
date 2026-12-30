@@ -919,13 +919,18 @@ static auto get_terrain_cost(
     const tripoint_abs_omt& omt_pos, const overmap_path_params& params, overmapbuffer& omb) -> int {
     if (params.only_known_by_player && !omb.seen(omt_pos)) { return -1; }
     if (params.avoid_danger && omb.is_marked_dangerous(omt_pos)) { return -1; }
-    const oter_id& oter = omb.ter_existing(omt_pos);
+    return omb.travel_terrain_cost(omt_pos, params);
+}
+
+auto overmapbuffer::travel_terrain_cost(
+    const tripoint_abs_omt& omt_pos, const overmap_path_params& params) -> int {
+    const oter_id& oter = ter_existing(omt_pos);
     if (is_ot_match("road", oter, ot_match_type::type)
         || is_ot_match("bridge", oter, ot_match_type::type)
         || is_ot_match("bridge_road", oter, ot_match_type::type)
         || is_ot_match("bridgehead_ground", oter, ot_match_type::type)
         || is_ot_match("bridgehead_ramp", oter, ot_match_type::type)
-        || is_ot_match("road_nesw_manhole", oter, ot_match_type::type) || omb.is_path(omt_pos)) {
+        || is_ot_match("road_nesw_manhole", oter, ot_match_type::type) || is_path(omt_pos)) {
         return params.road_cost;
     } else if (is_ot_match("field", oter, ot_match_type::type)) {
         return params.field_cost;

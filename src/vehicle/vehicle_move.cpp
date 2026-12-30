@@ -1668,7 +1668,7 @@ void vehicle::shift_zlevel() {
 
     int z_shift = 0;
     if (center_it == parts.end()) {
-        const auto global_center = mount_to_bubble(tripoint_mnt_veh::zero());
+        const auto global_center = mount_to_bubble(tripoint_mnt_veh(0, 0, min_mount_z()));
         if (here.has_flag(TFLAG_RAMP_DOWN, global_center)) {
             z_shift = -1;
         } else if (here.has_flag(TFLAG_RAMP_UP, global_center)) {
@@ -1704,8 +1704,9 @@ static auto ramp_z_delta_at(const map& here, const tripoint_bub_ms& pos) -> int 
 
 void vehicle::adjust_zlevel(int idir, const tripoint_rel_ms& offset) {
     auto& m = get_map();
-    const auto global_pos = bub_ms_location();
-    const auto base = bub_ms_location() + offset;
+    // Trace ramps at the lowest deck. All decks share the resulting terrain offset.
+    const auto global_pos = bub_ms_location() + tripoint_rel_ms(0, 0, min_mount_z());
+    const auto base = global_pos + offset;
 
     auto new_center = base;
     new_center.z() += ramp_z_delta_at(m, new_center);

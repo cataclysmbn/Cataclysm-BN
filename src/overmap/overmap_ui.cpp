@@ -1940,21 +1940,21 @@ static void set_special_args(tripoint_abs_omt& curs) {
     *maybe_args = args;
 }
 
-static auto get_overmap_path_to(const tripoint_abs_omt dest, bool driving)
+static auto get_overmap_path_to(tripoint_abs_omt dest, bool driving)
     -> std::vector<tripoint_abs_omt> {
     if (!ACTIVE_OVERMAP_BUFFER.seen(dest)) { return {}; }
     const Character& player_character = get_player_character();
     map& here = get_map();
     const tripoint_abs_omt player_omt_pos = player_character.abs_omt_pos();
     overmap_path_params params;
-    vehicle* player_veh = nullptr;
+    auto start_omt_pos = player_omt_pos;
     if (driving) {
         const optional_vpart_position vp = here.veh_at(player_character.bub_pos());
         if (!vp.has_value()) {
             debugmsg("Failed to find driven vehicle");
             return {};
         }
-        player_veh = &vp->vehicle();
+        auto* player_veh = &vp->vehicle();
         // for now we can only handle flyers if already in the air
         const bool can_fly = player_veh->is_aircraft() && player_veh->is_flying_in_air();
         const bool can_float = player_veh->can_float();
@@ -1972,6 +1972,15 @@ static auto get_overmap_path_to(const tripoint_abs_omt dest, bool driving)
         } else {
             return {};
         }
+        // The vehicle origin can be on a different overmap tile or above the road or water.
+        start_omt_pos = project_to<coords::omt>(player_veh->abs_sm_pos);
+        const auto travel_deck = can_fly ? 0 : player_veh->min_mount_z();
+        start_omt_pos.z() += travel_deck;
+        // Keep usable destinations such as elevated bridges, even if no route reaches them.
+        if (vp->mount().z() != travel_deck && dest.z() == player_omt_pos.z()
+            && ACTIVE_OVERMAP_BUFFER.travel_terrain_cost(dest, params) < 0) {
+            dest.z() = start_omt_pos.z();
+        }
     } else {
         params = overmap_path_params::for_player();
         const oter_id dest_ter = ACTIVE_OVERMAP_BUFFER.ter_existing(dest);
@@ -1980,9 +1989,6 @@ static auto get_overmap_path_to(const tripoint_abs_omt dest, bool driving)
             params.water_cost = 100;
         }
     }
-    // literal "edge" case: the vehicle may be in a different OMT than the player
-    const tripoint_abs_omt start_omt_pos =
-        driving ? project_to<coords::omt>(player_veh->abs_sm_pos) : player_omt_pos;
     if (dest == player_omt_pos || dest == start_omt_pos) {
         return {};
     } else {
