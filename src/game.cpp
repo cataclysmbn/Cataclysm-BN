@@ -2329,8 +2329,9 @@ bool game::do_turn()
             while( u.moves > 0 || uquit == QUIT_WATCH ) {
                 cleanup_dead();
                 mon_info_update();
-                // Process any new sounds the player caused during their turn.
+
                 if( !soundperf ) {
+                    // Process any new sounds the player caused during their turn.
                     sounds::process_sound_markers( &u );
                 }
                 if( !u.activity && !u.has_distant_destination() && uquit != QUIT_WATCH && wait_popup ) {
@@ -2355,9 +2356,15 @@ bool game::do_turn()
                     ++moves_since_last_save;
                 }
 
-                if( !soundperf && u.moves != moves_before_action ) {
-                    sounds::reset_markers();
-                    u.volume = 0;
+                if (!soundperf) {
+                    // Because of sound attribution wierdness, we need to try to floodfill the batch
+                    // queue every player turn incase the player made a very loud noise not properly
+                    // attributed to them. The batch code has a jump out catch if the que is empty, so calling it is cheap.
+                    m.batch_flood_fill_sounds();
+                    if ( u.moves != moves_before_action ) {
+                        sounds::reset_markers();
+                        u.volume = 0;
+                    }
                 }
 
                 if( is_game_over() ) {
