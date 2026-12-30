@@ -1976,10 +1976,18 @@ static auto get_overmap_path_to(tripoint_abs_omt dest, bool driving)
         start_omt_pos = project_to<coords::omt>(player_veh->abs_sm_pos);
         const auto travel_deck = can_fly ? 0 : player_veh->min_mount_z();
         start_omt_pos.z() += travel_deck;
-        // Keep usable destinations such as elevated bridges, even if no route reaches them.
-        if (vp->mount().z() != travel_deck && dest.z() == player_omt_pos.z()
-            && ACTIVE_OVERMAP_BUFFER.travel_terrain_cost(dest, params) < 0) {
-            dest.z() = start_omt_pos.z();
+        if (vp->mount().z() != travel_deck) {
+            if (dest.z() == player_omt_pos.z()
+                && ACTIVE_OVERMAP_BUFFER.travel_terrain_cost(dest, params) < 0) {
+                dest.z() = start_omt_pos.z();
+            }
+            // From a bridge the road can be below both the driver and the wheels.
+            if (!can_fly && dest.z() == start_omt_pos.z()) {
+                while (dest.z() > 0 && ACTIVE_OVERMAP_BUFFER.seen(dest)
+                       && ACTIVE_OVERMAP_BUFFER.travel_terrain_cost(dest, params) < 0) {
+                    --dest.z();
+                }
+            }
         }
     } else {
         params = overmap_path_params::for_player();
