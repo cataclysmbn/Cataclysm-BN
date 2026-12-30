@@ -9,7 +9,7 @@
     "item": "crt_airship_balloon_item",
     "height": 90,
     "requirements": {
-      "install": { "skills": [ [ "mechanics", 2 ] ], "time": "60 m", "using": [ [ "rope_natural_short", 1 ] ] },
+      "install": { "skills": [ [ "mechanics", 2 ] ], "time": "60 m", "using": [  ] },
       "removal": { "skills": [ [ "mechanics", 2 ] ], "time": "60 m", "using": [  ] },
       "repair": { "skills": [ [ "mechanics", 3 ] ], "time": "60 m", "using": [ [ "adhesive", 1 ], [ "plastics", 1 ] ] }
     },
@@ -36,7 +36,7 @@
     "symbol": "o",
     "color": "light_gray",
     "name": { "str": "C.R.I.T. airship balloon" },
-    "description": "A big plastic airbag lined with solar panels and filled with hydrogen gas.  Provides lift if installed on a vehicle, but you'll need a propeller to do anything more than float up and down.",
+    "description": "A big plastic airbag lined with solar panels and filled with hydrogen gas, ready to be attached to a vehicle with a length of rope.  Provides lift if installed on a vehicle, but you'll need a propeller to do anything more than float up and down.",
     "price": "5 USD",
     "price_postapoc": "25 cent",
     "material": [ "plastic" ],
