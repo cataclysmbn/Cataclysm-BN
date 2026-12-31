@@ -41,7 +41,7 @@
     "id": "drugs_misc",
     "type": "item_group",
     "//": "Drugs not contained within any other category",
-    "items": [ [ "bfipowder", 100 ], [ "dayquil", 50 ], [ "nyquil", 50 ], [ "vaccine_shot", 50 ], [ "lactaid", 50 ] ]
+    "items": [ [ "bfipowder", 100 ], [ "vaccine_shot", 50 ], [ "lactaid", 50 ] ]
   },
   {
     "id": "drugs_pharmacy",
@@ -167,8 +167,6 @@
       [ "pills_sleep", 15 ],
       [ "iodine", 5 ],
       [ "prussian_blue", 5 ],
-      [ "dayquil", 70 ],
-      [ "nyquil", 70 ],
       [ "lactaid", 35 ],
       [ "disinfectant", 35 ],
       [ "vaccine_shot", 10 ],
@@ -254,6 +252,6 @@
   {
     "type": "item_group",
     "id": "meth_ingredients",
-    "items": [ [ "dayquil", 2 ], [ "aspirin", 40 ], [ "adderall", 5 ], [ "energy_drink", 2 ], [ "caffeine", 20 ] ]
+    "items": [ [ "aspirin", 40 ], [ "adderall", 5 ], [ "energy_drink", 2 ], [ "caffeine", 20 ] ]
   }
 ]

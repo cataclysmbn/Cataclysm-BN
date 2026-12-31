@@ -241,7 +241,6 @@
       [ "eyedrops", 10 ],
       [ "holy_symbol", 5 ],
       [ "pills_sleep", 5 ],
-      [ "nyquil", 5 ],
       { "group": "harddrugs", "prob": 1 },
       [ "joint", 1 ],
       [ "hairbrush", 5 ],

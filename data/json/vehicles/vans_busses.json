@@ -1343,12 +1343,6 @@
     ],
     "items": [
       { "x": 0, "y": 0, "chance": 100, "items": [ "porkpie" ] },
-      { "x": -2, "y": 0, "chance": 30, "items": [ "dayquil" ] },
-      { "x": -2, "y": 0, "chance": 8, "items": [ "dayquil" ] },
-      { "x": -2, "y": 0, "chance": 5, "items": [ "dayquil" ] },
-      { "x": -2, "y": 0, "chance": 5, "items": [ "dayquil" ] },
-      { "x": -2, "y": 0, "chance": 1, "items": [ "dayquil" ] },
-      { "x": -2, "y": 0, "chance": 1, "items": [ "dayquil" ] },
       { "x": -2, "y": 0, "chance": 5, "item_groups": [ "methlab" ] },
       { "x": -2, "y": 2, "chance": 30, "items": [ "aspirin" ] },
       { "x": -2, "y": 2, "chance": 10, "items": [ "aspirin" ] },

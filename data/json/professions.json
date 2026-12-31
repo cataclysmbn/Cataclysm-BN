@@ -5286,7 +5286,7 @@
     "items": {
       "both": {
         "items": [ "striped_shirt", "striped_pants", "sneakers", "socks", "adderall", "matches" ],
-        "entries": [ { "item": "condom", "contents-item": "dayquil" } ]
+        "entries": [ { "item": "condom" } ]
       },
       "male": [ "briefs" ],
       "female": [ "bra", "panties" ]
