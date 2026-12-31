@@ -120,13 +120,14 @@ static void build_line(
 
 void spell_effect::teleport_random(const spell& sp, Creature& caster, const tripoint_bub_ms&) {
     bool safe = !sp.has_flag(spell_flag::UNSAFE_TELEPORT);
+    bool glowing = sp.has_flag(spell_flag::TELEPORT_WITH_TELEGLOW);
     const int min_distance = sp.range();
     const int max_distance = sp.range() + sp.aoe();
     if (min_distance > max_distance || min_distance < 0 || max_distance < 0) {
         debugmsg("ERROR: Teleport argument(s) invalid");
         return;
     }
-    teleport::teleport(caster, min_distance, max_distance, safe, false);
+    teleport::teleport(caster, min_distance, max_distance, safe, glowing);
 }
 
 static void swap_pos(Creature& caster, const tripoint_bub_ms& target) {

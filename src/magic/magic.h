@@ -76,6 +76,7 @@ enum spell_flag {
     MOD_MELEE_MOVES, // Use melee attack cost as a base and add spell cost on top
     MOD_MELEE_STAM,  // Use melee stamina cost as a base and add spell cost on top
     DAMAGE_TERRAIN,  // Enables the spell to damage the terrain
+    TELEPORT_WITH_TELEGLOW // Teleport spell also triggers teleglow (successful teleports only)
     LAST
 };
 

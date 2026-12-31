@@ -153,6 +153,8 @@ template <> auto enum_to_string<spell_flag>(spell_flag data) -> std::string {
             return "MOD_MELEE_STAM";
         case spell_flag::DAMAGE_TERRAIN:
             return "DAMAGE_TERRAIN";
+        case spell_flag::TELEPORT_WITH_TELEGLOW:
+            return "TELEPORT_WITH_TELEGLOW";
         case spell_flag::LAST:
             break;
     }
