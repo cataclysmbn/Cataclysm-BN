@@ -4833,5 +4833,44 @@
       "digital_reader_mode": "books_and_snippets",
       "digital_read_charge_interval_minutes": "2"
     }
+  },
+  {
+    "id": "dayquil",
+    "type": "COMESTIBLE",
+    "comestible_type": "MED",
+    "name": { "str_sp": "non-drowsy cough syrup" },
+    "description": "Daytime cold and flu medication.  Non-drowsy formula.  Will suppress coughing, aching, headaches and runny noses, but you'll still need lots of fluids and rest.",
+    "weight": "48 g",
+    "volume": "250 ml",
+    "price": "8 USD",
+    "price_postapoc": "10 USD",
+    "charges": 5,
+    "symbol": "~",
+    "color": "yellow",
+    "phase": "liquid",
+    "container": "bottle_plastic_small",
+    "use_action": "FLUMED",
+    "flags": [ "NPC_SAFE" ]
+  },
+  {
+    "id": "nyquil",
+    "type": "COMESTIBLE",
+    "comestible_type": "MED",
+    "name": { "str_sp": "cough syrup" },
+    "description": "Nighttime cold and flu medication.  Useful when trying to sleep with a head full of virions.  Will cause drowsiness.",
+    "weight": "48 g",
+    "volume": "250 ml",
+    "price": "8 USD",
+    "price_postapoc": "750 cent",
+    "charges": 5,
+    "symbol": "~",
+    "color": "blue",
+    "phase": "liquid",
+    "container": "bottle_plastic_small",
+    "stim": -7,
+    "fun": 8,
+    "addiction_potential": 20,
+    "addiction_type": "sleeping pill",
+    "use_action": "FLUSLEEP"
   }
 ]
