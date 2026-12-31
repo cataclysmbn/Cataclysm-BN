@@ -24,6 +24,7 @@
 #include "inventory_ui.h"
 #include "item.h"
 #include "item_category.h"
+#include "item_factory.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
@@ -892,7 +893,8 @@ class activatable_inventory_preset : public pickup_inventory_preset
                 return _( "Your biology is not compatible with that item." );
             }
 
-            if( !p.has_enough_charges( it, false ) && !uses.contains( iuse_TOGGLE_UPS_CHARGING ) ) {
+            if( !p.has_enough_charges( it, false ) && !uses.contains( iuse_TOGGLE_UPS_CHARGING ) &&
+                !it.has_flag( flag_ADD_UPS_TOGGLE ) ) {
                 return string_format(
                            vgettext( "Needs at least %d charge",
                                      "Needs at least %d charges", loc->ammo_required() ),
@@ -908,7 +910,11 @@ class activatable_inventory_preset : public pickup_inventory_preset
 
     protected:
         std::string get_action_name( const item &it ) const {
-            const auto &uses = it.type->use_methods;
+            auto uses = it.type->use_methods;
+            if( it.has_flag( flag_ADD_UPS_TOGGLE ) ) {
+                uses.emplace( iuse_TOGGLE_UPS_CHARGING,
+                              item_controller->usage_from_string( iuse_TOGGLE_UPS_CHARGING ) );
+            }
 
             if( uses.size() == 1 ) {
                 return uses.begin()->second.get_name();

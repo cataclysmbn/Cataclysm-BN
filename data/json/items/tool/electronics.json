@@ -479,7 +479,7 @@
     "type": "TOOL",
     "category": "electronics",
     "name": { "str": "electrohack" },
-    "description": "This device has many ports attached, allowing it to connect to almost any control panel or other electronic machine (but not computers).  With a little skill, it can be used to crack passwords and more.  It requires 25 charges of battery power per use.",
+    "description": "This device has many ports attached, allowing it to connect to almost any control panel or other electronic machine (but not computers).  With a little skill, it can be used to crack passwords and more.  It requires battery power per use.",
     "weight": "114 g",
     "volume": "500 ml",
     "price": "400 USD",
@@ -490,6 +490,8 @@
     "symbol": ",",
     "color": "green",
     "ammo": "battery",
+    "charges_per_use": 25,
+    "qualities": [ [ "HACKING", 1 ] ],
     "magazines": [ [ "battery", [ "light_battery_cell", "light_minus_battery_cell" ] ] ],
     "magazine_well": "250 ml"
   },
