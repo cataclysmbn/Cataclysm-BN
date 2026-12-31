@@ -1968,12 +1968,22 @@ void item::basic_info( std::vector<iteminfo> &info, const iteminfo_query *parts,
 void item::med_info( const item *med_item, std::vector<iteminfo> &info, const iteminfo_query *parts,
                      int batch, bool ) const
 {
+    avatar &you = get_avatar();
+    
     const cata::value_ptr<islot_comestible> &med_com = med_item->get_comestible();
     // Values set by Lua are shown even when they are 0.
     const auto values = effective_consume_values( get_avatar(), *med_item );
     if( ( values.thirst != 0 || values.overrides.thirst ) &&
         parts->test( iteminfo_parts::MED_QUENCH ) ) {
         info.emplace_back( "MED", _( "Quench: " ), values.thirst );
+    }
+
+    const auto healthy = med_item->get_comestible()->healthy;
+    // PROJUNK2 characters get no negative healthy effect, see Character::consume_effects
+    const auto ignores_healthy = healthy < 0 && you.has_trait( trait_PROJUNK2 ) &&
+                                 !med_item->has_flag( flag_NO_INGEST );
+    if( healthy != 0 && !ignores_healthy && parts->test( iteminfo_parts::FOOD_HEALTHY ) ) {
+        info.emplace_back( "MED", _( "Healthy: " ), healthy );
     }
 
     if( ( med_item->get_comestible_fun() != 0 || values.overrides.fun ) &&
