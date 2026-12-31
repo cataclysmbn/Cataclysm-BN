@@ -29,6 +29,7 @@
 #include "iuse_actor.h"
 #include "map/map.h"
 #include "item/material.h"
+#include "item/melee_attack_text.h"
 #include "npc.h"
 #include "options.h"
 #include "output.h"
@@ -53,6 +54,7 @@
 #include "value_ptr.h"
 
 #include <algorithm>
+#include <array>
 #include <bitset>
 #include <cmath>
 #include <cstddef>
@@ -1337,21 +1339,21 @@ class weapon_inventory_preset: public inventory_selector_preset
                 }
             }, pgettext( "Shot as damage", "SHOT" ) );
 
-            append_cell( [ this ]( const item * loc ) {
-                return get_damage_string( loc->damage_melee( DT_BASH ) );
+            append_cell( []( const item * loc ) {
+                return melee_attack_text::damage( *loc, DT_BASH );
             }, _( "BASH" ) );
 
-            append_cell( [ this ]( const item * loc ) {
-                return get_damage_string( loc->damage_melee( DT_CUT ) );
+            append_cell( []( const item * loc ) {
+                return melee_attack_text::damage( *loc, DT_CUT );
             }, _( "CUT" ) );
 
-            append_cell( [ this ]( const item * loc ) {
-                return get_damage_string( loc->damage_melee( DT_STAB ) );
+            append_cell( []( const item * loc ) {
+                return melee_attack_text::damage( *loc, DT_STAB );
             }, _( "STAB" ) );
 
             append_cell( [ this ]( const item * loc ) {
                 if( deals_melee_damage( *loc ) ) {
-                    return good_bad_none( loc->type->m_to_hit );
+                    return melee_attack_text::to_hit( *loc );
                 }
                 return std::string();
             }, _( "MELEE" ) );
@@ -1376,7 +1378,9 @@ class weapon_inventory_preset: public inventory_selector_preset
 
     private:
         bool deals_melee_damage( const item &it ) const {
-            return it.damage_melee( DT_BASH ) || it.damage_melee( DT_CUT ) || it.damage_melee( DT_STAB );
+            return std::ranges::any_of( std::array{ DT_BASH, DT_CUT, DT_STAB }, [&]( const auto dt ) {
+                return !melee_attack_text::damage( it, dt ).empty();
+            } );
         }
 
         std::string get_damage_string( float damage, bool display_zeroes = false ) const {
