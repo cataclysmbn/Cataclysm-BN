@@ -17,6 +17,7 @@
 #include "overmap/overmapbuffer.h"
 #include "overmap/overmapbuffer_registry.h"
 #include "pimpl.h"
+#include "player_activity.h"
 #include "player.h"
 #include "math/point.h"
 #include "skill.h"
@@ -40,6 +41,27 @@ namespace npc_factions
 {
 std::vector<faction_template> all_templates;
 } // namespace npc_factions
+
+namespace
+{
+auto activity_status( const player_activity &act, const int max_width ) -> std::string // *NOPAD*
+{
+    auto verb = act.get_verb().translated();
+    if( const auto percent = act.progress_percent() ) {
+        verb = string_format( _( "%1$s (%2$d%%)" ), verb, *percent );
+    }
+    const auto target = act.target_name();
+    if( !target ) {
+        return verb;
+    }
+    const auto format = _( "%1$s %2$s" );
+    const auto name_width = max_width - utf8_width( string_format( format, verb, "" ) );
+    if( name_width < 4 ) {
+        return verb;
+    }
+    return string_format( format, verb, trim_by_length( *target, name_width ) );
+}
+} // namespace
 
 faction_template::faction_template()
 {
@@ -562,6 +584,11 @@ int npc::faction_display( const catacurses::window &fac_w, const int width ) con
         current_status += _( "Patrolling" );
     } else if( is_guarding() ) {
         current_status += _( "Guarding" );
+    } else if( activity && !activity->is_null() ) {
+        current_status += activity_status( *activity,
+                                           getmaxx( fac_w ) - width - utf8_width( current_status ) - 1 );
+    } else if( attitude == NPCATT_NULL && mission == NPC_MISSION_NULL ) {
+        current_status += _( "Idle" );
     }
     mvwprintz( fac_w, point( width, ++y ), status_col, current_status );
 
