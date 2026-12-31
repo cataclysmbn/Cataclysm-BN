@@ -7,7 +7,7 @@
 
 #include "cata_arena.h"
 
-#if defined (_WIN32) && !defined (_MSC_VER)
+#if defined(_WIN32) && defined(__GLIBCXX__)
 namespace __gnu_cxx
 {
 template<typename _CharT, typename _Traits >
@@ -53,7 +53,7 @@ struct cata_ofstream {
 
     private:
         cata_ios_mode _mode = cata_ios_mode::none;
-#if defined (_WIN32) && !defined (_MSC_VER)
+#if defined(_WIN32) && defined(__GLIBCXX__)
         std::unique_ptr<std::ostream> _stream;
         std::unique_ptr<__gnu_cxx::stdio_filebuf<char, std::char_traits<char>>> _buffer;
         FILE *_file = nullptr;
@@ -89,7 +89,7 @@ struct cata_ifstream {
 
     private:
         cata_ios_mode _mode = cata_ios_mode::none;
-#if defined (_WIN32) && !defined (_MSC_VER)
+#if defined(_WIN32) && defined(__GLIBCXX__)
         std::unique_ptr<std::istream> _stream;
         std::unique_ptr<__gnu_cxx::stdio_filebuf<char, std::char_traits<char>>> _buffer;
         FILE *_file = nullptr;

@@ -16,7 +16,7 @@ Deno.test("playtest installs the Android PR APK before launching its experimenta
           return JSON.stringify([{
             artifacts: [{
               id: 10,
-              name: "android-x64-pr-123",
+              name: "android-arm64-pr-123",
               expired: false,
               workflow_run: { id: 20, head_sha: sha },
             }],

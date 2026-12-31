@@ -1,0 +1,7 @@
+{
+    global:
+        SDL_main;
+        Java_org_libsdl_app_SDLActivity_onNativeVisibleDisplayFrameChanged;
+    local:
+        *;
+};

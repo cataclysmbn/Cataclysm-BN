@@ -70,7 +70,7 @@
 
 #if defined(SDL_SOUND)
 #   include <thread>
-#   if defined(_WIN32) && !defined(_MSC_VER)
+#   if defined(_WIN32) && defined(__GLIBCXX__)
 #       include "mingw.thread.h"
 #   endif
 #endif

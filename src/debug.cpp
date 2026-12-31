@@ -71,10 +71,12 @@
 #       endif
 #   elif defined(__ANDROID__)
 #       include <unwind.h>
-#       include <dlfcn.h>
 #   else
 #       include <execinfo.h>
 #       include <unistd.h>
+#   endif
+#   if defined(__linux__) || defined(__APPLE__) || defined(__ANDROID__)
+#       include <dlfcn.h>
 #   endif
 #endif
 
@@ -1154,6 +1156,32 @@ static void write_demangled_frame( std::ostream &out, const char *frame )
 #endif // !defined(_WIN32) && !defined(__ANDROID__)
 
 
+#if defined(__linux__) || defined(__APPLE__) || defined(__ANDROID__)
+namespace
+{
+/// Record the image offset even if stripping removed the function name.
+auto write_module_offset( std::ostream &out, const void *address ) -> void
+{
+    auto info = Dl_info{};
+    if( dladdr( address, &info ) == 0 ) {
+        return;
+    }
+    if( info.dli_fname && info.dli_fbase ) {
+        const auto slash = std::strrchr( info.dli_fname, '/' );
+        const auto offset = reinterpret_cast<uintptr_t>( address ) -
+                            reinterpret_cast<uintptr_t>( info.dli_fbase );
+        out << " [" << ( slash ? slash + 1 : info.dli_fname ) << "+0x" << std::hex << offset
+            << std::dec << ']';
+    }
+#if defined(__ANDROID__)
+    if( info.dli_sname ) {
+        out << ' ' << demangle( info.dli_sname );
+    }
+#endif
+}
+} // namespace
+#endif
+
 #if !defined(__ANDROID__)
 void debug_write_backtrace( std::ostream &out )
 {
@@ -1170,6 +1198,9 @@ void debug_write_backtrace( std::ostream &out )
         out << "\n    0x" << std::hex << pc << std::dec
             << "    " << file << ":" << lineno
             << "    " << ( function ? demangle( function ) : "[unknown func]" );
+#if defined(__linux__) || defined(__APPLE__)
+        write_module_offset( out, reinterpret_cast<const void *>( pc ) );
+#endif
         return 0;
     };
 #endif
@@ -1393,7 +1424,17 @@ void debug_write_backtrace( std::ostream &out )
     int count = backtrace( bt, bt_cnt );
     char **funcNames = backtrace_symbols( bt, count );
     for( int i = 0; i < count; ++i ) {
-        write_demangled_frame( out, funcNames[i] );
+        if( funcNames ) {
+            write_demangled_frame( out, funcNames[i] );
+        } else {
+            out << "\n    " << bt[i];
+        }
+#if defined(__linux__) || defined(__APPLE__)
+        write_module_offset( out, bt[i] );
+#endif
+    }
+    if( !funcNames ) {
+        return;
     }
     out << "\n\n    Attempting to repeat stack trace using debug symbols…\n";
     // Try to print the backtrace again, but this time using addr2line
@@ -1560,11 +1601,9 @@ void debug_write_backtrace( std::ostream &out )
     const std::size_t count = state.current - buffer;
     // Start from 1: skip debug_write_backtrace ourselves
     for( size_t idx = 1; idx < count && idx < max; ++idx ) {
-        const void *addr = buffer[idx];
-        Dl_info info;
-        if( dladdr( addr, &info ) && info.dli_sname ) {
-            out << "#" << std::setw( 2 ) << idx << ": " << addr << " " << demangle( info.dli_sname ) << "\n";
-        }
+        out << "#" << std::setw( 2 ) << idx << ": " << buffer[idx];
+        write_module_offset( out, buffer[idx] );
+        out << '\n';
     }
 }
 #endif

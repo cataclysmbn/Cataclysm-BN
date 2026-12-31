@@ -4,7 +4,7 @@ name: Prune duplicate caches
 # Old copies fill the 10 GB repository limit and evict the caches that other jobs need.
 on:
   workflow_run:
-    workflows: [matrix, Nightly Release, Experimental Release, Manual release, Clang-tidy (tiles)]
+    workflows: [CI, Nightly Release, Experimental Release, Manual release, Clang-tidy (tiles)]
     types: [completed]
   workflow_dispatch:
 
