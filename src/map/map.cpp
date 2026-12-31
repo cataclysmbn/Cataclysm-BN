@@ -4,6 +4,7 @@
 #include "active_tile_data.h"
 #include "artifact.h"
 #include "avatar.h"
+#include "bubble_origin.h"
 #include "cached_options.h"
 #include "calendar.h"
 #include "cata_cartesian_product.h"
@@ -89,6 +90,7 @@
 #include "rot.h"
 #include "safe_reference.h"
 #include "scent_map.h"
+#include "shift_cache.h"
 #include "sounds.h"
 #include "submap.h"
 #include "submap_fields.h"
@@ -118,6 +120,7 @@
 #include <cassert>
 #include <climits>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
@@ -128,6 +131,7 @@
 #include <queue>
 #include <ranges>
 #include <shared_mutex>
+#include <span>
 #include <type_traits>
 #include <unordered_map>
 #include <variant>
@@ -240,6 +244,15 @@ void hash_character_light_state(std::size_t& seed, const Character& who) {
     cata::hash_combine(seed, has_cached_light);
 }
 
+/// True if the player sees a tile of the level directly or through a vehicle camera or mirror.
+/// apparent_light_at reads the lightmap only on such tiles. Skip caches that are known dark:
+/// most levels are dark, and a scan of each one costs time on every turn.
+auto has_seen_tile(const level_cache& c) -> bool {
+    const auto visible = [](const float v) { return v > LIGHT_TRANSPARENCY_SOLID; };
+    return (c.seen_cache_lit && std::ranges::any_of(c.seen_cache, visible))
+        || (c.camera_cache_lit && std::ranges::any_of(c.camera_cache, visible));
+}
+
 } // namespace
 
 #define dbg(x) DebugLog((x), DC::Map)
@@ -274,8 +287,21 @@ auto reality_bubble_center_from_origin(const tripoint_abs_sm& origin, const int 
     return origin + tripoint_rel_sm(half_mapsize, half_mapsize, 0);
 }
 
+auto player_fits_bubble_origin(const tripoint_abs_ms& pos, const point_abs_sm& origin) -> bool {
+    const auto local = pos.xy() - project_to<coords::ms>(origin);
+    return local.x() >= g_half_mapsize_x - 1 && local.x() <= g_half_mapsize_x + SEEX
+        && local.y() >= g_half_mapsize_y - 1 && local.y() <= g_half_mapsize_y + SEEY;
+}
+
 auto player_reality_bubble_origin() -> tripoint_abs_sm {
-    return reality_bubble_origin_from_player(get_avatar().abs_pos(), g_reality_bubble_size);
+    const auto pos = get_avatar().abs_pos();
+    // While walking along a submap edge the loaded grid can lag by one tile.
+    // Teleports and detached maps still use the origin derived from the player.
+    if (g && g->m.has_active_load_region()) {
+        const auto origin = g->m.get_abs_sub();
+        if (player_fits_bubble_origin(pos, origin)) { return tripoint_abs_sm(origin, pos.z()); }
+    }
+    return reality_bubble_origin_from_player(pos, g_reality_bubble_size);
 }
 
 auto is_in_reality_bubble_bounds(const tripoint_bub_sm& p) -> bool {
@@ -6382,22 +6408,59 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
 #endif
     visibility_variables_cache = make_visibility_variables(zlev);
 
+    // Terminal movement can skip a redraw. Remember visible symbols as soon as the
+    // view is complete, while wall connections can read all four neighbours.
+    const auto memorize_visible_symbols = [&]([[maybe_unused]] const bool reused) {
+#if !defined(TILES) && !defined(_WIN32)
+        if (this != &g->m || zlev != player_pos.z()) { return; }
+        auto& level = get_cache(zlev);
+        const auto params = drawsq_params().memorize(true).output(false).show_items(false);
+        const auto remember = [&](const tripoint_bub_ms& p) {
+            const auto light = level.visibility_cache[level.idx(p.x(), p.y())];
+            if (get_visibility(light, visibility_variables_cache) != VIS_CLEAR) { return false; }
+            if (check_seen_cache(p)) { draw_maptile({}, p, maptile_at_internal(p), params); }
+            return true;
+        };
+        // A cached view already recorded its clear squares. Keep hidden changes
+        // pending until a view that sees them comes back.
+        std::erase_if(level.map_memory_seen_cache_dirty_points, remember);
+        if (reused && !level.map_memory_seen_cache_dirty_all) { return; }
+        for (auto x = 0; x < level.cache_x; ++x) {
+            for (auto y = 0; y < level.cache_y; ++y) { remember({x, y, zlev}); }
+        }
+        if (level.map_memory_seen_cache_dirty_all) {
+            for (auto& view : level.recent_views) { view.key.reset(); }
+            mark_memory_seen_cache_dirty_all_clean(zlev);
+        }
+#endif
+    };
+
+    // Count contiguous runs of SEEY cells once the whole view is ready. This also
+    // covers cached views and avoids dividing both tile coordinates on every visit.
+    const auto finish_visibility = [&](const bool reused) {
+        const auto& level = get_cache_ref(zlev);
+        const auto lit = [](const auto light) {
+            return light == lit_level::BRIGHT || light == lit_level::LIT;
+        };
+        auto counts = std::vector<int>(static_cast<std::size_t>(my_MAPSIZE) * my_MAPSIZE);
+        const auto grid = std::span(level.visibility_cache);
+        for (const auto p : flat_bubble_submaps()) {
+            const auto start = project_to<coords::ms>(p);
+            auto count = 0;
+            for (auto dx = 0; dx < SEEX; ++dx) {
+                const auto column = grid.subspan(level.idx(start.x() + dx, start.y()), SEEY);
+                count += std::ranges::count_if(column, lit);
+            }
+            counts[p.x() * my_MAPSIZE + p.y()] = count;
+        }
+        mark_visibility_caches_clean();
+        mark_overmap_seen(counts);
+        memorize_visible_symbols(reused);
+    };
+
 #if defined(CATA_SDL)
     if (cata_compute::uses_sdl_gpu_compute()) {
         SDL_GPUDevice* const gpu_device = cata_gpu::get_device();
-        auto const mark_overmap_seen_from_visibility = [this](const level_cache& vc_cache) {
-            auto sm_squares_seen =
-                std::vector<int>(static_cast<size_t>(my_MAPSIZE) * my_MAPSIZE, 0);
-            for (const auto x : std::views::iota(0, vc_cache.cache_x)) {
-                for (const auto y : std::views::iota(0, vc_cache.cache_y)) {
-                    const auto ll = vc_cache.visibility_cache[vc_cache.idx(x, y)];
-                    sm_squares_seen[(x / SEEX) * my_MAPSIZE + y / SEEY] +=
-                        (ll == lit_level::BRIGHT || ll == lit_level::LIT);
-                }
-            }
-            mark_overmap_seen(sm_squares_seen);
-        };
-
         const auto gpu_params = gpu_visibility_params(zlev, visibility_variables_cache);
         const auto rebuild_seen_cache = gpu_params.rebuild_seen_cache;
         auto gpu_visibility_work = cata_gpu::adopt_gpu_visibility(gpu_device, gpu_params);
@@ -6420,15 +6483,13 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
             std::fill(origin_cache.camera_cache.begin(), origin_cache.camera_cache.end(), 0.0f);
             m_last_seen_cache_origin = player_pos;
         }
-        mark_visibility_caches_clean();
-        mark_overmap_seen_from_visibility(get_cache_ref(zlev));
+        finish_visibility(false);
         return;
     }
 #endif
 
     (void)while_gpu_pending;
-
-    auto sm_squares_seen = std::vector<int>(static_cast<size_t>(my_MAPSIZE) * my_MAPSIZE, 0);
+    auto reused_view = false;
 
     const int min_z = -OVERMAP_DEPTH;
     const int max_z = OVERMAP_HEIGHT;
@@ -6438,8 +6499,8 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
     const auto* const distance_table =
         trigdist
             ? &get_rl_dist_lookup_table(rl_dist_lookup_table_dimensions{
-                  .max_dx = reference_cache.cache_x - 1,
-                  .max_dy = reference_cache.cache_y - 1,
+                  .max_dx = reference_cache.cache_y - 1,
+                  .max_dy = reference_cache.cache_x - 1,
                   .max_dz = max_delta_z,
                   .trigdist = trigdist,
               })
@@ -6450,70 +6511,92 @@ auto map::update_visibility_cache(const int zlev, const std::function<void()>& w
         level_cache& vc_cache = get_cache(z);
         auto& visibility_cache = vc_cache.visibility_cache;
         const auto dz = std::abs(z - player_pos.z());
+        // Skip a clean level that clairvoyance cannot reach: apparent_light_at would only copy its
+        // cached values. Every tile of the level is at least dz away from the player.
+        if (z != zlev && !vc_cache.visibility_cache_dirty
+            && dz > visibility_variables_cache.u_clairvoyance) {
+            continue;
+        }
+        const auto& vars = visibility_variables_cache;
+        if (vc_cache.lightmap_deferred && has_seen_tile(vc_cache)) { ensure_lightmap(z); }
 
-        // Fill visibility_cache.  apparent_light_at is read-only per tile.
-        if (parallel_enabled && parallel_map_cache) {
-            parallel_for(0, vc_cache.cache_x, [&](int x) {
-                const auto dx = std::abs(x - player_pos.x());
-                for (const auto y : std::views::iota(0, vc_cache.cache_y)) {
-                    const auto dy = std::abs(y - player_pos.y());
-                    const auto dist =
-                        distance_table != nullptr
-                            ? distance_table->distance_3d(dx, dy, dz)
-                            : std::max({dx, dy, dz});
-                    visibility_cache[vc_cache.idx(x, y)] = apparent_light_at(
-                        tripoint_bub_ms{x, y, z}, visibility_variables_cache, dist);
-                }
-            });
-            // Overmap discovery accumulation: serial, reads from the parallel-filled cache.
-            // Kept separate because sm_squares_seen is not thread-safe to write from workers.
-            if (z == zlev) {
-                for (const auto x : std::views::iota(0, vc_cache.cache_x)) {
-                    for (const auto y : std::views::iota(0, vc_cache.cache_y)) {
-                        const auto ll = visibility_cache[vc_cache.idx(x, y)];
-                        sm_squares_seen[(x / SEEX) * my_MAPSIZE + y / SEEY] +=
-                            (ll == lit_level::BRIGHT || ll == lit_level::LIT);
-                    }
-                }
+        // Keep the previous brightness grid until lighting, sight or the viewer changes.
+        // A clean level already contains the values apparent_light_at would read.
+        auto reuse = false;
+        if (reusable_sight && m_last_seen_cache_origin == player_pos
+            && vc_cache.visibility_cache_dirty && !vc_cache.camera_cache_lit) {
+            const auto key = level_cache::visibility_key{
+                .origin = player_pos,
+                .variables = vars,
+                .light_generation = vc_cache.lm_cpu_cache_generation,
+                .circular = trigdist};
+            if (vc_cache.current_view && vc_cache.current_view->origin != player_pos
+                && view_slot < vc_cache.recent_views.size()) {
+                auto& view = vc_cache.recent_views[view_slot];
+                view.brightness.resize(visibility_cache.size());
+                view.brightness.swap(visibility_cache);
+                std::swap(vc_cache.current_view, view.key);
             }
+            reuse = vc_cache.current_view == key;
+            if (z == zlev) { reused_view = reuse; }
+            vc_cache.current_view = key;
         } else {
-            // Serial path: merge visibility fill and overmap discovery into one pass,
-            // avoiding a second full scan of the cache at the player's z-level.
-            const bool count_discovery = (z == zlev);
-            for (const auto x : std::views::iota(0, vc_cache.cache_x)) {
-                const auto dx = std::abs(x - player_pos.x());
-                for (const auto y : std::views::iota(0, vc_cache.cache_y)) {
-                    const auto dy = std::abs(y - player_pos.y());
-                    const auto dist =
-                        distance_table != nullptr
-                            ? distance_table->distance_3d(dx, dy, dz)
-                            : std::max({dx, dy, dz});
-                    const auto ll = apparent_light_at(
-                        tripoint_bub_ms{x, y, z}, visibility_variables_cache, dist);
-                    visibility_cache[vc_cache.idx(x, y)] = ll;
-                    if (count_discovery) {
-                        sm_squares_seen[(x / SEEX) * my_MAPSIZE + y / SEEY] +=
-                            (ll == lit_level::BRIGHT || ll == lit_level::LIT);
-                    }
+            vc_cache.current_view.reset();
+        }
+
+        if (reuse) { continue; }
+
+        // With no rays, cameras or clairvoyance, apparent_light_at returns BLANK within
+        // unimpaired range and DARK beyond it. A column needs only two range boundaries.
+        const auto unseen =
+            !vc_cache.seen_cache_lit && !vc_cache.camera_cache_lit && z != zlev
+            && vc_cache.visibility_cache_dirty && dz > vars.u_clairvoyance
+            && vars.vision_threshold > 0.0f;
+        const auto parallel = !unseen && parallel_enabled && parallel_map_cache;
+        const auto fill_column = [&](const auto x) {
+            const auto dx = std::abs(x - player_pos.x());
+            // Horizontal distance is symmetric. Use a contiguous row as y varies.
+            const auto distances =
+                distance_table ? distance_table->row_3d(dx, dz) : std::span<const uint16_t>{};
+            const auto column =
+                std::span(visibility_cache).subspan(vc_cache.idx(x, 0), vc_cache.cache_y);
+            if (unseen) {
+                const auto range = vars.u_unimpaired_range;
+                const auto count =
+                    distance_table
+                        ? static_cast<int>(
+                              std::ranges::upper_bound(distances, range) - distances.begin())
+                        : (std::max(dx, dz) <= range ? range + 1 : 0);
+                std::ranges::fill(column, lit_level::DARK);
+                if (count > 0) {
+                    const auto first = std::max(0, player_pos.y() - count + 1);
+                    const auto last = std::min(vc_cache.cache_y, player_pos.y() + count);
+                    std::fill(column.begin() + first, column.begin() + last, lit_level::BLANK);
                 }
+                return;
             }
+            for (auto y = 0; y < vc_cache.cache_y; ++y) {
+                const auto dy = std::abs(y - player_pos.y());
+                const auto dist = distance_table ? distances[dy] : std::max({dx, dy, dz});
+                column[y] = apparent_light_at(tripoint_bub_ms{x, y, z}, vars, dist);
+            }
+        };
+        if (parallel) {
+            parallel_for(0, vc_cache.cache_x, fill_column);
+        } else {
+            std::ranges::for_each(std::views::iota(0, vc_cache.cache_x), fill_column);
         }
     }
-
-    mark_overmap_seen(sm_squares_seen);
-
-    // Mark all z-levels touched by this run as clean so subsequent draws within
-    // the same turn can skip the rebuild entirely.
-    mark_visibility_caches_clean();
+    finish_visibility(reused_view);
 }
 
 auto map::mark_overmap_seen(const std::vector<int>& sm_squares_seen) -> void {
     // Four submaps share one overmap tile: set each tile once.
     auto& overmaps = get_overmapbuffer(bound_dimension_);
     auto seen_omts = std::vector<point_abs_omt>{};
-    for (const auto p : bubble_submaps()) {
+    for (const auto p : flat_bubble_submaps()) {
         if (sm_squares_seen[p.x() * my_MAPSIZE + p.y()] > 36) { // 25% of the submap is visible
-            const auto omt = project_to<coords::omt>(map_local_to_abs(*this, p)).xy();
+            const auto omt = project_to<coords::omt>(map_local_to_abs(*this, p));
             if (std::ranges::find(seen_omts, omt) == seen_omts.end()) {
                 seen_omts.push_back(omt);
                 overmaps.set_seen(tripoint_abs_omt(omt, 0), true);
@@ -6577,7 +6660,10 @@ void map::draw(const catacurses::window& w, const tripoint_bub_ms& center) {
 
     g->reset_light_level();
 
-    update_visibility_cache(center.z());
+    // Update the visibility cache only when it is dirty or was built for another z-level.
+    if (visibility_caches_dirty() || center.z() != g->visibility_cache_z()) {
+        update_visibility_cache(center.z());
+    }
     const visibility_variables& cache = get_visibility_variables_cache();
 
     const level_cache& draw_lc = get_cache_ref(center.z());
@@ -6657,6 +6743,9 @@ void map::draw(const catacurses::window& w, const tripoint_bub_ms& center) {
         }
     }
 
+#if !defined(TILES) && !defined(_WIN32)
+    if (center.z() == g->u.bub_pos().z()) { return; }
+#endif
     // Memorize off-screen tiles
     half_open_rectangle<point_bub_ms> display(offs.xy(), offs.xy() + point_rel_ms(wnd_w, wnd_h));
     drawsq_params mm_params = drawsq_params().memorize(true).output(false);
@@ -7580,52 +7669,6 @@ void map::shift(const point_rel_sm& sp) {
         boundaries_2d(point_bub_ms::zero(), point_bub_ms(g_mapsize_x, g_mapsize_y));
     const point_rel_ms shift_offset_pt(-sp.x() * SEEX, -sp.y() * SEEY);
 
-    auto const shift_flat_cache =
-        [&](auto& cache, auto& scratch, level_cache& gc, const auto fill_value) {
-            using cache_value =
-                std::ranges::range_value_t<std::remove_reference_t<decltype(cache)>>;
-            scratch.assign(cache.begin(), cache.end());
-
-            const auto source_offset_x = sp.x() * SEEX;
-            const auto source_offset_y = sp.y() * SEEY;
-            const auto fill = static_cast<cache_value>(fill_value);
-            const auto row_size = gc.cache_y;
-            const auto valid_y_count = std::max(0, row_size - std::abs(source_offset_y));
-            const auto dst_y_begin = std::max(0, -source_offset_y);
-            const auto source_y_begin = dst_y_begin + source_offset_y;
-
-            auto const fill_row = [&](const auto x) {
-                std::fill_n(cache.begin() + gc.idx(x, 0), row_size, fill);
-            };
-
-            if (valid_y_count <= 0) {
-                for (const auto x : std::views::iota(0, gc.cache_x)) { fill_row(x); }
-                return;
-            }
-
-            for (const auto x : std::views::iota(0, gc.cache_x)) {
-                const auto source_x = x + source_offset_x;
-                if (source_x < 0 || source_x >= gc.cache_x) {
-                    fill_row(x);
-                    continue;
-                }
-
-                if (dst_y_begin > 0) {
-                    std::fill_n(cache.begin() + gc.idx(x, 0), dst_y_begin, fill);
-                }
-                std::copy_n(scratch.begin() + gc.idx(source_x, source_y_begin), valid_y_count,
-                            cache.begin() + gc.idx(x, dst_y_begin));
-                const auto dst_y_end = dst_y_begin + valid_y_count;
-                if (dst_y_end < row_size) {
-                    std::fill_n(cache.begin() + gc.idx(x, dst_y_end), row_size - dst_y_end, fill);
-                }
-            }
-        };
-    auto float_shift_scratch = std::vector<float>{};
-    auto char_shift_scratch = std::vector<char>{};
-    auto short_shift_scratch = std::vector<short>{};
-    auto bool_shift_scratch = std::vector<bool>{};
-
     auto const shift_submap_dirty_bits = [&](cata_dynamic_bitset& dirty_bits, level_cache& gc) {
         const auto old_dirty = dirty_bits;
         dirty_bits.reset();
@@ -7738,31 +7781,37 @@ void map::shift(const point_rel_sm& sp) {
         ZoneScopedN("shift_grid_copy_load");
         for (const auto gridz : std::views::iota(-OVERMAP_DEPTH, OVERMAP_HEIGHT + 1)) {
             clear_vehicle_list(gridz);
+            auto& gc = get_cache(gridz);
+            const auto shift_flat_cache = [&](auto& cache, const auto fill) {
+                cata::shift_flat_cache(
+                    cache,
+                    {.size_x = gc.cache_x,
+                     .size_y = gc.cache_y,
+                     .source_x = sp.x() * SEEX,
+                     .source_y = sp.y() * SEEY,
+                     .fill = fill});
+            };
             {
                 ZoneScopedN("shift_memory_seen_cache");
-                auto& gc = get_cache(gridz);
                 shift_bitset_cache(gc.map_memory_seen_cache, gc.cache_x, SEEX, sp);
                 gc.map_memory_seen_cache_dirty_points.clear();
                 gc.map_memory_seen_cache_dirty_all = true;
             }
             {
                 ZoneScopedN("shift_prerequisite_caches");
-                auto& gc = get_cache(gridz);
-                shift_flat_cache(
-                    gc.transparency_cache, float_shift_scratch, gc, LIGHT_TRANSPARENCY_OPEN_AIR);
-                shift_flat_cache(gc.floor_cache, char_shift_scratch, gc, '\x01');
-                shift_flat_cache(gc.outside_cache, char_shift_scratch, gc, '\0');
-                shift_flat_cache(gc.sheltered_cache, char_shift_scratch, gc, '\x01');
+                shift_flat_cache(gc.transparency_cache, LIGHT_TRANSPARENCY_OPEN_AIR);
+                shift_flat_cache(gc.floor_cache, '\x01');
+                shift_flat_cache(gc.outside_cache, '\0');
+                shift_flat_cache(gc.sheltered_cache, '\x01');
                 shift_submap_dirty_bits(gc.transparency_cache_dirty, gc);
                 shift_submap_dirty_bits(gc.floor_cache_dirty, gc);
                 shift_submap_dirty_bits(gc.outside_cache_dirty, gc);
             }
             {
                 ZoneScopedN("shift_absorption_cache");
-                auto& gc = get_cache(gridz);
-                shift_flat_cache(gc.absorption_cache, short_shift_scratch, gc,
-                                 static_cast<short>(SOUND_ABSORPTION_OPEN_FIELD));
-                shift_flat_cache(gc.sound_wall_cache, bool_shift_scratch, gc, false);
+                shift_flat_cache(
+                    gc.absorption_cache, static_cast<short>(SOUND_ABSORPTION_OPEN_FIELD));
+                shift_flat_cache(gc.sound_wall_cache, false);
                 shift_submap_dirty_bits(gc.absorption_cache_dirty, gc);
             }
             // Iterate in shift-direction order so copy_grid never reads an
@@ -7809,7 +7858,7 @@ void map::shift(const point_rel_sm& sp) {
             mark_visibility_cache_dirty(gridz);
             set_pathfinding_cache_dirty(gridz);
             set_suspension_cache_dirty(gridz);
-            mark_shifted_absorption_cache_dirty(get_cache(gridz), gridz);
+            mark_shifted_absorption_cache_dirty(gc, gridz);
         }
     } // shift_grid_copy_load
 
@@ -8181,7 +8230,8 @@ auto map::spawn_monsters_new_submaps(const point_rel_sm& shift_amount) -> void {
         return;
     }
     for (const auto gp : bubble_submaps()) {
-        if (inbounds(gp + shift_amount)) { spawn_monsters_submap(gp, false); }
+        // In the old grid this submap was at gp + shift_amount.
+        if (!inbounds(gp + shift_amount)) { spawn_monsters_submap(gp, false); }
     }
 }
 
@@ -8334,8 +8384,9 @@ void map::build_outside_cache(const int zlev) {
                 continue;
             }
             const auto sm_pos = tripoint_bub_sm(smx, smy, zlev);
-            auto* cur_submap = get_mapbuffer().lookup_submap_in_memory(
-                map_local_to_abs(*this, sm_pos));
+            const auto pos = map_local_to_abs(*this, sm_pos);
+            auto* cur_submap = has_active_load_region() ? active_submaps_.get_submap(pos) : nullptr;
+            if (!cur_submap) { cur_submap = get_mapbuffer().lookup_submap_in_memory(pos); }
             if (cur_submap == nullptr) { continue; }
             cur_submap->rebuild_outside_cache(above, sm_pos);
 
@@ -8816,7 +8867,7 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
 
         // Only include levels whose lightmap is actually stale this redraw.
         // lightmap_dirty is set by explicit cache invalidation or dynamic light
-        // source changes, then cleared after generate_lightmap runs.
+        // source changes, then cleared after generate_lightmaps runs.
         std::ranges::sort(dirty_lightmap_levels);
         dirty_lightmap_levels
             .erase(std::ranges::unique(dirty_lightmap_levels).begin(), dirty_lightmap_levels.end());
@@ -8898,7 +8949,62 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
     const auto need_seen_rebuild =
         seen_cache_dirty || force_seen_rebuild_for_gpu_residency || m_last_seen_cache_origin != p;
     TracyPlot("Map Need Seen Rebuild", need_seen_rebuild ? int64_t{1} : int64_t{0});
+    // A terrain or vehicle change can affect rays from every saved origin.
+    // Cameras and remote vehicles have their own view origins.
+    if (sees_inputs_changed || gpu_vehicle_floor_dirty || force_seen_rebuild_for_gpu_residency
+        || m_last_seen_cache_origin == tripoint_bub_ms(tripoint_min)
+#if defined(CATA_SDL)
+        || use_sdl_gpu_compute
+#endif
+    ) {
+        reusable_sight = false;
+        recent_origins.clear();
+    }
     if (need_seen_rebuild) {
+        const auto rebuild_cpu_sight = [&] {
+            const auto ordinary =
+                zlev == p.z() && inbounds(p) && !g->remoteveh() && !veh_at(p)
+                && !g->u.movement_mode_is(CMM_CROUCH) && !g->u.movement_mode_is(CMM_PRONE);
+            const auto keep = ordinary && reusable_sight && m_last_seen_cache_origin.z() == p.z();
+            auto reuse = false;
+            if (keep) {
+                // Allow 16 MiB for recent CPU grids, keeping at least one step back even
+                // with the largest bubble. Evict in rotation without copying any tiles.
+                constexpr auto budget = std::size_t{16} * 1024 * 1024;
+                const auto cells = get_cache_ref(zlev).seen_cache.size() * OVERMAP_LAYERS;
+                const auto bytes = cells * (sizeof(float) + sizeof(lit_level));
+                const auto capacity = std::clamp<std::size_t>(budget / bytes, 1, 8);
+                recent_origins.resize(capacity, tripoint_bub_ms(tripoint_min));
+                const auto found = std::ranges::find(recent_origins, p);
+                reuse = found != recent_origins.end();
+                if (reuse) {
+                    view_slot = static_cast<std::size_t>(found - recent_origins.begin());
+                } else {
+                    view_slot = next_view_slot % capacity;
+                    next_view_slot = (view_slot + 1) % capacity;
+                }
+                recent_origins[view_slot] = m_last_seen_cache_origin;
+            } else {
+                recent_origins.clear();
+                next_view_slot = 0;
+            }
+            for (auto z = -OVERMAP_DEPTH; z <= OVERMAP_HEIGHT; ++z) {
+                auto& c = get_cache(z);
+                if (keep) {
+                    c.recent_views.resize(recent_origins.size());
+                    auto& view = c.recent_views[view_slot];
+                    view.seen.resize(c.seen_cache.size());
+                    view.seen.swap(c.seen_cache);
+                    std::swap(view.lit, c.seen_cache_lit);
+                } else {
+                    c.current_view.reset();
+                    for (auto& view : c.recent_views) { view.key.reset(); }
+                }
+            }
+            if (!reuse) { build_seen_cache(p, zlev); }
+            reusable_sight = ordinary && !get_cache_ref(zlev).camera_cache_lit;
+            m_last_seen_cache_origin = p;
+        };
 #if defined(CATA_SDL)
         if (use_sdl_gpu_compute) {
             if (gpu_device == nullptr) {
@@ -8910,15 +9016,30 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
             m_last_seen_cache_origin = tripoint_bub_ms(tripoint_min);
             for (const int z : dirty_seen_cache_levels) { get_cache(z).seen_cache_dirty = false; }
         } else {
-            build_seen_cache(p, zlev);
-            m_last_seen_cache_origin = p;
+            rebuild_cpu_sight();
         }
 #else
-        build_seen_cache(p, zlev);
-        m_last_seen_cache_origin = p;
+        rebuild_cpu_sight();
 #endif
         // seen_cache changed (or will be updated by GPU pass); mark visibility stale.
         mark_visibility_cache_dirty(zlev);
+    }
+    // Levels with creatures need current lightmaps: monsters read the light on worker threads,
+    // where ensure_lightmap does not build. Only the CPU path defers lightmaps.
+    auto creature_levels = std::bitset<OVERMAP_LAYERS>{};
+    const auto add_creature_level = [&](const Creature& critter) {
+        const auto z = critter.bub_pos().z();
+        if (!inbounds_z(z) || creature_levels.test(z + OVERMAP_DEPTH)) { return; }
+        creature_levels.set(z + OVERMAP_DEPTH);
+        if (skip_lightmap) { ensure_lightmap(z); }
+    };
+#if defined(CATA_SDL)
+    if (!use_sdl_gpu_compute)
+#endif
+    {
+        add_creature_level(g->u);
+        for (const npc& npc_ : g->all_npcs()) { add_creature_level(npc_); }
+        for (const monster& critter : g->all_monsters()) { add_creature_level(critter); }
     }
     if (!skip_lightmap) {
 #if defined(CATA_SDL)
@@ -8946,87 +9067,20 @@ void map::build_map_cache(const int zlev, bool skip_lightmap) {
         } else
 #endif
         {
-            if (!dirty_lightmap_levels.empty()) {
-                auto colored_light_levels = std::vector<int>{};
-                std::ranges::copy(std::views::iota(-OVERMAP_DEPTH, OVERMAP_HEIGHT + 1),
-                                  std::back_inserter(colored_light_levels));
-                for (const auto z : colored_light_levels) {
-                    auto& c = get_cache(z);
-                    std::ranges::fill(c.colored_light_cache, 0u);
-                    c.colored_light_cache_active = false;
-                }
-
-                if (dirty_lightmap_levels.size() > 1 && parallel_enabled && parallel_map_cache) {
-                    // Multiple dirty levels: hoist shared initialization outside the
-                    // parallel loop so worker threads never race on cross-level writes.
-                    //
-                    // Clear sm, light_source_buffer, and lm for every dirty level.
-                    // lm must be zeroed because build_sunlight_cache only writes outdoor tiles.
-                    for (const int z : dirty_lightmap_levels) {
-                        auto& c = get_cache(z);
-                        std::fill(c.sm.begin(), c.sm.end(), 0.0f);
-                        std::fill(c.light_source_buffer.begin(), c.light_source_buffer.end(), 0.0f);
-                        std::fill(c.colored_light_source_buffer.begin(),
-                                  c.colored_light_source_buffer.end(), 0.0f);
-                        std::fill(c.light_source_color_buffer.begin(),
-                                  c.light_source_color_buffer.end(), 0u);
-                        c.light_source_points.clear();
-                        std::ranges::fill(c.lm, 0.0f);
-                        c.lm_cpu_cache_valid = false;
-                        ++c.lm_cpu_cache_generation;
-                    }
-                    // Build sunlight (all z-levels, top-to-bottom; serial).
-                    build_sunlight_cache(zlev);
-                    // Apply character/NPC lights serially to avoid racing on per-level caches.
-                    apply_character_light(get_player_character());
-                    for (npc& npc_ : g->all_npcs()) { apply_character_light(npc_); }
-                    // Apply monster lights serially (all_monsters() uses non-atomic weak_ptr_fast
-                    // refcounts, so iterating from worker threads would be a data race).
-                    for (monster& critter : g->all_monsters()) {
-                        if (critter.is_hallucination()) { continue; }
-                        const auto& mp = critter.bub_pos();
-                        if (inbounds(mp)) {
-                            if (critter.has_effect(effect_onfire)) { apply_light_source(mp, 8); }
-                            if (critter.type->luminance > 0) {
-                                apply_light_source(mp, critter.type->luminance);
-                            }
-                        }
-                    }
-                    // Generate per-level dynamic lighting in parallel.
-                    // skip_shared_init=true: workers only process entities on their own z-level.
-                    // Pre-warm the vehicle list cache serially to avoid heap corruption
-                    // from concurrent writes to last_full_vehicle_list.
-                    get_vehicles();
-                    parallel_for(0, static_cast<int>(dirty_lightmap_levels.size()), [&](int i) {
-                        generate_lightmap_worker(dirty_lightmap_levels[i]);
-                    });
+            // Build now the lightmaps that are read before the next invalidation: the requested
+            // level, levels with creatures and levels the player sees. Defer the others:
+            // ensure_lightmap builds a deferred level on its first read. Colored light goes to
+            // other levels, so build all levels with colored lighting.
+            auto levels = std::bitset<OVERMAP_LAYERS>{};
+            for (const int z : dirty_lightmap_levels) {
+                if (colored_lighting || z == zlev || creature_levels.test(z + OVERMAP_DEPTH)
+                    || has_seen_tile(get_cache_ref(z))) {
+                    levels.set(z + OVERMAP_DEPTH);
                 } else {
-                    // Single dirty level: run serially using the standard full path.
-                    for (const int level : dirty_lightmap_levels) { generate_lightmap(level); }
+                    get_cache(z).lightmap_deferred = true;
                 }
-
-                if (colored_lighting) {
-                    for (const auto z : colored_light_levels) {
-                        auto& c = get_cache(z);
-                        c.colored_light_cache_active =
-                            std::ranges::any_of(c.colored_light_cache, [](const auto packed) {
-                                return packed != 0u;
-                            });
-                    }
-                }
-
-                // Mark each regenerated level clean so subsequent redraws this turn skip it.
-                // Also mark visibility dirty: the lightmap just changed, so any visibility
-                // cache computed before this rebuild (e.g. from handle_action's unconditional
-                // update_visibility_cache call) is now stale and must be rebuilt in game::draw.
-                std::ranges::for_each(dirty_lightmap_levels, [this](int z) {
-                    auto& c = get_cache(z);
-                    c.lightmap_dirty = false;
-                    c.lm_cpu_cache_valid = true;
-                    mark_visibility_cache_dirty(z);
-                });
-
-            } // end if( !dirty_lightmap_levels.empty() )
+            }
+            generate_lightmaps({.levels = levels, .pzlev = zlev, .refresh_effects = true});
         }
     }
 }
@@ -9691,9 +9745,9 @@ auto map::current_lightmap_source_signature() -> std::size_t {
     }
 
     for (const auto& view : active_submap_views()) {
-        const auto grid = abs_to_bub(view.abs_pos());
         const submap& sm = view.get_submap();
-        if (sm.is_uniform) { continue; }
+        if (sm.is_uniform || sm.field_cache.empty()) { continue; }
+        const auto grid = abs_to_bub(view.abs_pos());
         for (const auto local : sm.field_cache) {
             const auto& curfield = sm.get_field(local);
             if (curfield.field_count() == 0) { continue; }
@@ -9812,17 +9866,12 @@ void map::invalidate_visibility_caches() {
 }
 
 void map::set_memory_seen_cache_dirty(const tripoint_bub_ms& p) {
-    level_cache& ch = get_cache(p.z());
-    const int offset = p.x() + p.y() * ch.cache_x;
-    if (offset >= 0 && offset < ch.cache_x * ch.cache_y) {
-        const auto bit = static_cast<size_t>(offset);
-        if (ch.map_memory_seen_cache[bit]) {
-            ch.map_memory_seen_cache.reset(bit);
-            if (!ch.map_memory_seen_cache_dirty_all) {
-                ch.map_memory_seen_cache_dirty_points.push_back(p);
-            }
-        }
-    }
+    if (!inbounds(p)) { return; }
+    auto& ch = get_cache(p.z());
+    const auto bit = static_cast<std::size_t>(p.x() + p.y() * ch.cache_x);
+    if (!ch.map_memory_seen_cache[bit]) { return; }
+    ch.map_memory_seen_cache.reset(bit);
+    if (!ch.map_memory_seen_cache_dirty_all) { ch.map_memory_seen_cache_dirty_points.push_back(p); }
 }
 
 auto map::set_memory_seen_cache_dirty(const int zlev) -> void {

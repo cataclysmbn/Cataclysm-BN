@@ -40,6 +40,7 @@
 #include "help.h"
 #include "iexamine.h"
 #include "input.h"
+#include "ncurses_def.h"
 #include "int_id.h"
 #include "item.h"
 #include "item_contents.h"
@@ -531,8 +532,30 @@ input_context game::get_player_input( std::string &action )
         ZoneScopedN( "get_player_input_no_animation" );
         {
             ZoneScopedN( "get_player_input_noanim_redraw" );
-            invalidate_main_ui_adaptor();
-            ui_manager::redraw_invalidated();
+            auto redraw = true;
+#if !defined(TILES) && !defined(_WIN32)
+            // Coalesce only intermediate frames in a burst of movement keys. Always
+            // redraw before waiting for input or handling a non-movement command.
+            static auto last_frame = std::chrono::steady_clock::time_point{};
+            const auto now = std::chrono::steady_clock::now();
+            if( const auto key = ncurses::queued_key(); key && !replay::active() && !realtime_turns &&
+                uquit != QUIT_WATCH && safe_mode != SAFE_MODE_STOP &&
+                now - last_frame < std::chrono::milliseconds( 33 ) ) {
+                const auto next = ctxt.input_to_action( input_event( *key, input_event_t::keyboard ) );
+                redraw = get_delta_from_movement_action( look_up_action( next ), iso_rotate::no ) ==
+                         point_rel_ms::zero();
+            }
+            if( redraw ) {
+                last_frame = now;
+            } else {
+                // A second move within one turn can precede the normal visibility refresh.
+                refresh_player_visibility_cache_if_needed();
+            }
+#endif
+            if( redraw ) {
+                invalidate_main_ui_adaptor();
+                ui_manager::redraw_invalidated();
+            }
         }
         SCT.vSCT.clear();
 
