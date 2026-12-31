@@ -390,7 +390,13 @@
     "description": "Some fungal seeds.",
     "ammo_type": "NULL",
     "stack_size": 8,
-    "seed_data": { "fruit": "null", "//": "dummy entry, results are hardcoded", "plant_name": "fungal flower", "grow": "14 days" }
+    "seed_data": {
+      "fruit": "null",
+      "//": "dummy entry, the harvest action decides the results",
+      "plant_name": "fungal flower",
+      "grow": "14 days",
+      "harvest_action": "lua:mycus_fungal_seeds"
+    }
   },
   {
     "type": "COMESTIBLE",
@@ -415,7 +421,13 @@
     "stack_size": 10,
     "fun": 30,
     "flags": [ "UNSAFE_CONSUME", "CAN_PLANT_UNDERGROUND" ],
-    "seed_data": { "fruit": "null", "//": "dummy entry, results are hardcoded", "plant_name": "marloss berry", "grow": "14 days" },
+    "seed_data": {
+      "fruit": "null",
+      "//": "dummy entry, the harvest action decides the results",
+      "plant_name": "marloss berry",
+      "grow": "14 days",
+      "harvest_action": "lua:mycus_marloss_seed"
+    },
     "vitamins": [ [ "fruit_allergen", 1 ] ]
   },
   {

@@ -7,6 +7,7 @@
 #include "catalua_luna.h"
 #include "catalua_luna_doc.h"
 #include "character.h"
+#include "color.h"
 #include "game/disease.h"
 #include "utils/enum_conversions.h"
 #include "explosion.h"
@@ -314,6 +315,11 @@ void reg_item( sol::state &lua )
 
         DOC( "Display name with all bells and whistles like ammo and prefixes" );
         SET_FX( display_name );
+
+        DOC( "Opening color tag of the color the inventory shows this item in, for example `<color_c_light_blue>`. Close it with `</color>`." );
+        luna::set_fx( ut, "color_in_inventory_tag", []( const item & it ) -> std::string {
+            return get_tag_from_color( it.color_in_inventory() );
+        } );
 
         DOC( "Weight of the item. The first `bool` is whether including contents, second `bool` is whether it is `integral_weight`." );
         luna::set_fx( ut, "weight", [](
