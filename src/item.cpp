@@ -4806,7 +4806,8 @@ nc_color item::color_in_inventory( const player &p ) const
         } else if( !has_fault( fault_bionic_nonsterile ) ) {
             ret = c_dark_gray;
         }
-    } else if( has_flag( flag_LEAK_DAM ) && has_flag( flag_RADIOACTIVE ) && damage() > 0 ) {
+    } else if( has_flag( flag_RADIOACTIVE ) && ( has_flag( flag_LEAK_ALWAYS ) ||
+               ( has_flag( flag_LEAK_DAM ) && damage() > 0 ) ) ) {
         ret = c_light_green;
     } else if( is_active() && !is_food() && !is_food_container() && !is_corpse() ) {
         // Active items show up as yellow
