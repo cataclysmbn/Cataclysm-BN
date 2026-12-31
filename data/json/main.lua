@@ -18,7 +18,6 @@ local ore_smelter = require("lua/iuse/ore_smelter")
 local marloss_evangelists = require("lua/marloss_evangelists")
 
 local mod = game.mod_runtime[game.current_mod]
-local storage = game.mod_storage[game.current_mod]
 
 mod.voltmeter = voltmeter
 mod.slimepit = slimepit
