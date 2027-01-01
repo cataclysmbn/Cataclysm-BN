@@ -1171,7 +1171,12 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
             ? veh_pointer_or_null(g->m.veh_at(g->u.bub_pos()))
             : nullptr;
     if (leader_veh == this) {
-        stop_autodriving();
+        if (player_in_control(g->u)) {
+            stop_autodriving();
+        } else {
+            cruise_on = true;
+            cruise_velocity = 0;
+        }
         return;
     }
     refresh();

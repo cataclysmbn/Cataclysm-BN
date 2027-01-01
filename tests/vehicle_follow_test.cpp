@@ -13,6 +13,7 @@
 #include "vehicle/vpart_range.h"
 
 #include <algorithm>
+#include <string>
 
 namespace {
 
@@ -46,8 +47,8 @@ auto add_leader(const leader_options& opts) -> vehicle& {
     return *veh;
 }
 
-auto board(vehicle& veh) -> void {
-    const auto seats = veh.get_avail_parts("BOARDABLE");
+auto board(vehicle& veh, const std::string& feature = "BOARDABLE") -> void {
+    const auto seats = veh.get_avail_parts(feature);
     REQUIRE(seats.begin() != seats.end());
     const auto seat = *seats.begin();
     auto& you = get_avatar();
@@ -77,12 +78,39 @@ TEST_CASE("vehicle_autopilot_follows_player_in_another_vehicle", "[vehicle][auto
     CHECK(follower.cruise_velocity > 0);
 }
 
-/// The follow autopilot must stop when the player gets into the vehicle that follows them.
-/// If it continued, the vehicle would drive to its own position.
-TEST_CASE("vehicle_autopilot_stops_when_player_boards_the_follower", "[vehicle][autopilot]") {
+/// A player who gets into the vehicle that follows them must not end the follow mode, or the
+/// mode would end each time they step on their own cart. The vehicle brakes while the player is
+/// on it. The test then moves the player 30 tiles away and the vehicle must accelerate again.
+TEST_CASE("vehicle_autopilot_pauses_while_player_rides_the_follower", "[vehicle][autopilot]") {
     prepare_follow_test();
     auto& follower = add_follower();
     board(follower);
+    follower.cruise_velocity = 358;
+
+    follow_one_turn(follower);
+
+    CHECK(follower.is_following);
+    CHECK(follower.cruise_velocity == 0);
+
+    auto& you = get_avatar();
+    get_map().unboard_vehicle(you.bub_pos());
+    REQUIRE_FALSE(you.in_vehicle);
+    you.setpos(follower.bub_ms_location() + point(30, 0));
+
+    follow_one_turn(follower);
+
+    CHECK(follower.is_following);
+    CHECK(follower.cruise_velocity > 0);
+}
+
+/// A player who takes the controls of the vehicle that follows them drives it, so the follow
+/// mode must end. The test puts the player at the controls and marks them as the driver.
+TEST_CASE("vehicle_autopilot_stops_when_player_drives_the_follower", "[vehicle][autopilot]") {
+    prepare_follow_test();
+    auto& follower = add_follower();
+    board(follower, "CONTROLS");
+    get_avatar().controlling_vehicle = true;
+    REQUIRE(follower.player_in_control(get_avatar()));
 
     follow_one_turn(follower);
 
