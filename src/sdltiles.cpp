@@ -143,6 +143,15 @@ static Uint64 dpad_delay =
 static bool dpad_continuous = false;  // Whether we're currently moving continuously with the dpad.
 static int lastdpad = ERR;      // Keeps track of the last dpad press.
 static int queued_dpad = ERR;   // Queued dpad press, for individual button presses.
+
+// Analog stick state
+static constexpr int ANALOG_STICK_DEADZONE = 8000;  // Out of 32767
+static constexpr Uint64 ANALOG_STICK_REPEAT_DELAY = 200;  // ms before continuous movement starts
+static constexpr Uint64 ANALOG_STICK_REPEAT_RATE = 60;     // ms between repeats once continuous
+static Uint64 delay_analog_stick = std::numeric_limits<Uint64>::max();
+static bool analog_stick_continuous = false;
+static int last_analog_stick = ERR;
+static int queued_analog_stick = ERR;
 int fontwidth;          //the width of the font, background is always this size
 int fontheight;         //the height of the font, background is always this size
 static int TERMINAL_WIDTH;
@@ -1829,6 +1838,105 @@ static int HandleDPad()
     return 0;
 }
 
+// Converts analog stick X/Y axis values to an 8-way JOY_* direction.
+// Returns ERR if the stick is within the deadzone.
+static int analog_stick_to_direction( const Sint16 x, const Sint16 y )
+{
+    const int abs_x = std::abs( static_cast<int>( x ) );
+    const int abs_y = std::abs( static_cast<int>( y ) );
+
+    // Check deadzone using radial distance (squared to avoid sqrt)
+    if( abs_x * abs_x + abs_y * abs_y <
+        ANALOG_STICK_DEADZONE * ANALOG_STICK_DEADZONE ) {
+        return ERR;
+    }
+
+    // Determine direction using the dominant axis and ratio.
+    // For diagonals, both axes must be significant (within ~2:1 ratio).
+    // This gives clean 8-way quantization without floating point.
+    const bool x_significant = abs_x > ANALOG_STICK_DEADZONE / 2;
+    const bool y_significant = abs_y > ANALOG_STICK_DEADZONE / 2;
+
+    if( !x_significant && !y_significant ) {
+        return ERR;
+    }
+
+    // Check if it's a diagonal: both axes significant and roughly equal
+    const bool is_diagonal = x_significant && y_significant &&
+                             abs_x * 2 >= abs_y && abs_y * 2 >= abs_x;
+
+    if( is_diagonal ) {
+        if( x > 0 && y < 0 ) { return JOY_RIGHTUP; }
+        if( x > 0 && y > 0 ) { return JOY_RIGHTDOWN; }
+        if( x < 0 && y < 0 ) { return JOY_LEFTUP; }
+        if( x < 0 && y > 0 ) { return JOY_LEFTDOWN; }
+    }
+
+    // Cardinal directions: pick the dominant axis
+    if( abs_x >= abs_y ) {
+        return x > 0 ? JOY_RIGHT : JOY_LEFT;
+    } else {
+        // SDL Y axis: negative is up, positive is down
+        return y < 0 ? JOY_UP : JOY_DOWN;
+    }
+}
+
+static int HandleAnalogStick()
+{
+    if( !joystick ) {
+        return 0;
+    }
+
+    // Read left analog stick (axes 0 and 1)
+    const Sint16 stick_x = SDL_GetJoystickAxis( joystick, 0 );
+    const Sint16 stick_y = SDL_GetJoystickAxis( joystick, 1 );
+
+    const int lc = analog_stick_to_direction( stick_x, stick_y );
+
+    if( lc != ERR ) {
+        // Stick is pushed in a direction
+        if( delay_analog_stick == std::numeric_limits<Uint64>::max() ) {
+            // First detection - queue it and start the delay timer
+            delay_analog_stick = SDL_GetTicks() + ANALOG_STICK_REPEAT_DELAY;
+            queued_analog_stick = lc;
+        }
+
+        if( SDL_GetTicks() > delay_analog_stick ) {
+            if( analog_stick_continuous && ( lc & last_analog_stick ) == 0 ) {
+                // Direction changed significantly - require re-press
+                analog_stick_continuous = false;
+                last_analog_stick = lc;
+                return 0;
+            }
+
+            last_input = input_event( lc, input_event_t::gamepad );
+            last_analog_stick = lc;
+            queued_analog_stick = ERR;
+
+            if( !analog_stick_continuous ) {
+                delay_analog_stick = SDL_GetTicks() + ANALOG_STICK_REPEAT_DELAY;
+                analog_stick_continuous = true;
+            } else {
+                delay_analog_stick = SDL_GetTicks() + ANALOG_STICK_REPEAT_RATE;
+            }
+            return 1;
+        }
+    } else {
+        // Stick returned to center
+        analog_stick_continuous = false;
+        delay_analog_stick = std::numeric_limits<Uint64>::max();
+
+        // Fire the queued press if the stick was quickly tapped
+        if( queued_analog_stick != ERR ) {
+            last_input = input_event( queued_analog_stick, input_event_t::gamepad );
+            queued_analog_stick = ERR;
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
 static SDL_Keycode sdl_keycode_opposite_arrow( SDL_Keycode key )
 {
     switch( key ) {
@@ -2859,6 +2967,9 @@ static void CheckMessages()
     if( HandleDPad() ) {
         return;
     }
+    if( HandleAnalogStick() ) {
+        return;
+    }
 
 #if defined(__ANDROID__)
     if( visible_display_frame_dirty ) {
@@ -3339,11 +3450,16 @@ static void CheckMessages()
             }
             break;
             case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
-                last_input = input_event( ev.jbutton.button, input_event_t::keyboard );
+                // Map SDL button index to JOY_0 through JOY_7
+                // SDL buttons are 0-indexed; JOY_0 through JOY_7 are defined as 0-7
+                if( ev.jbutton.button < 8 ) {
+                    last_input = input_event( ev.jbutton.button, input_event_t::gamepad );
+                }
                 break;
             case SDL_EVENT_JOYSTICK_AXIS_MOTION:
-                // on gamepads, the axes are the analog sticks
-                // TODO: somehow get the "digipad" values from the axes
+                // Analog sticks are handled by HandleAnalogStick() which polls
+                // the axis state directly. This event is intentionally ignored
+                // to avoid duplicate input.
                 break;
             case SDL_EVENT_MOUSE_MOTION:
                 if( get_option<std::string>( "HIDE_CURSOR" ) == "show" ||
