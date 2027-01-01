@@ -369,7 +369,9 @@ auto player_activity::target_name() const -> std::optional<std::string> // *NOPA
                                     targets.front()->charges );
         }
         return std::nullopt;
-    } else if( actor && !actor->progress.empty() && !actor->progress.front().target_name.empty() ) {
+    } else if( actor && !actor->progress.empty() &&
+               actor->progress.front().moves_total != calendar::INDEFINITELY_LONG &&
+               !actor->progress.front().target_name.empty() ) {
         return actor->progress.front().target_name;
     }
     // Some activities, like ACT_READ, use targets.front() instead of progress.front().target_name
