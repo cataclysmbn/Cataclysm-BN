@@ -1632,7 +1632,11 @@ int throw_cost( const Character &c, const item &to_throw )
     move_cost += c.bonus_from_enchantments( move_cost, enchantment_value_id( "THROW_ATTACK_COST" ),
                                             true );
 
-    return std::max( 25, move_cost );
+    const int min_movecost = static_cast<int>( std::max( 1, get_option<int>( "MIN_ATTACK_COST" ) ) );
+    if( move_cost < min_movecost ) {
+        move_cost = min_movecost;
+    }
+    return move_cost;
 }
 
 float get_str_draw_penalty( const item &it, const Character &p )

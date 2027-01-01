@@ -430,6 +430,13 @@
     "complex_moves": { "speed": true, "skills": [ [ "melee" ], [ "survival" ] ], "stats": [ [ "STR" ] ] }
   },
   {
+    "id": "ACT_SMASH",
+    "type": "activity_type",
+    "verb": "smashing",
+    "special": true,
+    "no_resume": true
+  },
+  {
     "id": "ACT_HAND_CRANK",
     "type": "activity_type",
     "verb": "charging",
