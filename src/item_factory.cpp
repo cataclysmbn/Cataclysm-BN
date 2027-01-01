@@ -2892,6 +2892,7 @@ void Item_factory::load_basic_info( const JsonObject &jo, itype &def, const std:
             std::string id = jo.get_string( "id" );
             attack_statblock att = def.attacks[id];
             bool loaded = !att.damage.empty();
+            optional( jo, loaded, "name", att.name );
             optional( jo, loaded, "to_hit", att.to_hit, att.to_hit );
             if( att.damage.empty() || jo.has_object( "damage" ) ) {
                 JsonObject damage = jo.get_object( "damage" );

@@ -43,6 +43,7 @@
 "to_hit": 0,                                 // (Optional, default = 0) To-hit bonus if using it as a melee weapon (whatever for?)
 "attacks": [                                 // (Optional) New attack statblock, WIP feature
   { "id": "BASH",                            // ID of the attack.  Attack with ID "DEFAULT" will be replaced by calculated data (this can be used to remove custom attacks on "copy-from" item)
+    "name": "Bash",                          // (Optional) Name of this attack in the item info.  Can be a translation object.  Common IDs such as "BASH", "CUT", "THRUST" and "THRUST_REACH" have a default name.  Without a name, other attacks show their ID.
     "to_hit": 1,                             // To-hit bonus of this attack
     "damage": { "values": [ { "damage_type": "bash", "amount": 50 } ] } // Damage of this attack, using `damage_instance` syntax (see below)
     "min_range": 0, // The minimum range this attack can trigger; With only 1 it will always, ignores character enchantments

@@ -46,10 +46,17 @@
     "to_hit": 1,
     "attacks": [
       { "id": "BASH", "to_hit": 1, "damage": { "values": [{ "damage_type": "bash", "amount": 50 }] } },
-      { "id": "THRUST", "damage": { "values": [{ "damage_type": "stab", "amount": 45 }] } },
+      { "id": "THRUST", "name": "Spike thrust", "damage": { "values": [{ "damage_type": "stab", "amount": 45 }] } },
     ],
     "price_postapoc": "100 USD",
     "qualities": [["HAMMER", 2], ["COOK", 1]],
+  },
+  {
+    "id": "test_lucern_hammer_copy",
+    "copy-from": "test_lucern_hammer",
+    "type": "GENERIC",
+    "name": { "str": "copied two attack lucerne hammer" },
+    "attacks": [{ "id": "THRUST", "relative": { "damage": { "damage_type": "stab", "amount": 5 } } }],
   },
   {
     "id": "test_pneumatic_shotgun",
