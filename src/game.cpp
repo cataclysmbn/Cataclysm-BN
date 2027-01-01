@@ -9372,8 +9372,10 @@ void game::print_terrain_info( const tripoint_bub_ms &lp, const catacurses::wind
     const auto terrain_desc = terrain.description.translated();
     const std::string tile = m.tername( lp );
     const auto concealment = m.coverage( lp );
-    const auto cover = m.has_furn( lp ) ? m.furn( lp ).obj().bash.ranged->block_unaimed_chance : m.ter(
-                           lp ).obj().bash.ranged->block_unaimed_chance;
+    // Tiles without ranged bash info give no cover; map::shoot skips them entirely.
+    // Dereferencing the disengaged optional is UB that _GLIBCXX_ASSERTIONS builds (Flatpak) abort on.
+    const auto &bash = m.has_furn( lp ) ? m.furn( lp ).obj().bash : m.ter( lp ).obj().bash;
+    const auto cover = bash.ranged ? bash.ranged->block_unaimed_chance : 0_pct;
     const auto move_cost = m.move_cost( lp );
     const auto move_cost_is_zero = move_cost == 0;
     const auto move_cost_str = move_cost_is_zero ? _( "Impassable " ) :
