@@ -3,9 +3,12 @@
 #include "coordinates.h"
 #include "creature.h"
 #include "debug.h"
+#include "dispersion.h"
 #include "enums.h"
+#include "faction.h"
 #include "game.h"
 #include "game/creature_functions.h"
+#include "game_constants.h"
 #include "gun_mode.h"
 #include "item.h"
 #include "item/ammo_effect.h"
@@ -37,6 +40,39 @@ static const itype_id fuel_type_battery("battery");
 static const efftype_id effect_on_roof("on_roof");
 
 static const trait_id trait_LASER_GUIDED("LASER_GUIDED");
+
+namespace {
+
+const skill_id skill_computer("computer");
+const skill_id skill_gun("gun");
+
+constexpr auto baseline_marksmanship = 5;
+constexpr auto baseline_auto_range = 20;
+
+auto targeting_computer_skill(const vehicle& veh) -> int {
+    const auto& you = get_avatar();
+    const auto* const fac = you.get_faction();
+    return fac != nullptr && veh.get_owner() == fac->id ? you.get_skill_level(skill_computer) : 0;
+}
+
+auto turret_marksmanship(const int computer_skill) -> int {
+    return std::clamp(baseline_marksmanship + computer_skill / 2, baseline_marksmanship, MAX_SKILL);
+}
+
+auto auto_target_range(npc& cpu, const turret_data& gun) -> int {
+    const auto marksmanship = cpu.get_skill_level(skill_gun);
+    const auto dispersion_with = [&](const int level) {
+        cpu.set_skill_level(skill_gun, level);
+        return ranged::get_weapon_dispersion(cpu, gun.base()).max();
+    };
+    const auto baseline = dispersion_with(baseline_marksmanship);
+    const auto dispersion = dispersion_with(marksmanship);
+    if (dispersion <= 0.0) { return gun.range(); }
+    const auto gain = std::max(1.0, baseline / dispersion);
+    return static_cast<int>(std::min<double>(gun.range(), baseline_auto_range * gain));
+}
+
+} // namespace
 
 auto vehicle::turrets() -> std::vector<vehicle_part*> {
     std::vector<vehicle_part*> res;
@@ -462,7 +498,7 @@ auto vehicle::get_targeting_npc(const vehicle_part& pt) -> std::unique_ptr<npc> 
 
     // These might all be affected by vehicle part damage, weather effects, etc.
     cpu->set_skill_level(pt.get_base().gun_skill(), 10);
-    cpu->set_skill_level(skill_id("gun"), 5);
+    cpu->set_skill_level(skill_gun, turret_marksmanship(targeting_computer_skill(*this)));
 
     cpu->str_cur = 20;
     cpu->dex_cur = 10;
@@ -519,9 +555,7 @@ auto vehicle::automatic_fire_turret(vehicle_part& pt) -> int {
         //      triggered at `trajectory.insert( trajectory.begin(), source )` at ranged.cpp:236
         pt.reset_target(bub_to_abs(pos));
 
-        // TODO: calculate chance to hit and cap range based upon this
-        int max_range = 20;
-        int range = std::min(gun.range(), max_range);
+        const auto range = auto_target_range(*cpu, gun);
 
         // Check if weapon leaves dangerous trail (e.g., lasers)
         const auto ammo_fx = gun.ammo_effects();
