@@ -1966,9 +1966,10 @@ void item::basic_info( std::vector<iteminfo> &info, const iteminfo_query *parts,
 void item::med_info( const item *med_item, std::vector<iteminfo> &info, const iteminfo_query *parts,
                      int batch, bool ) const
 {
+    avatar &you = get_avatar();
     const cata::value_ptr<islot_comestible> &med_com = med_item->get_comestible();
     // Values set by Lua are shown even when they are 0.
-    const auto values = effective_consume_values( get_avatar(), *med_item );
+    const auto values = effective_consume_values( you, *med_item );
     if( ( values.thirst != 0 || values.overrides.thirst ) &&
         parts->test( iteminfo_parts::MED_QUENCH ) ) {
         info.emplace_back( "MED", _( "Quench: " ), values.thirst );
@@ -1988,6 +1989,14 @@ void item::med_info( const item *med_item, std::vector<iteminfo> &info, const it
     if( parts->test( iteminfo_parts::MED_PORTIONS ) ) {
         info.emplace_back( "MED", _( "Portions: " ),
                            std::abs( static_cast<int>( med_item->charges ) * batch ) );
+    }
+
+    const auto healthy = med_com->healthy;
+    // PROJUNK2 characters get no negative healthy effect, see Character::consume_effects
+    const auto ignores_healthy = healthy < 0 && you.has_trait( trait_PROJUNK2 ) &&
+                                 !med_item->has_flag( flag_NO_INGEST );
+    if( healthy != 0 && !ignores_healthy && parts->test( iteminfo_parts::FOOD_HEALTHY ) ) {
+        info.emplace_back( "MED", _( "Healthy: " ), healthy );
     }
 
     if( med_com->addict && parts->test( iteminfo_parts::DESCRIPTION_MED_ADDICTING ) ) {
@@ -4806,7 +4815,8 @@ nc_color item::color_in_inventory( const player &p ) const
         } else if( !has_fault( fault_bionic_nonsterile ) ) {
             ret = c_dark_gray;
         }
-    } else if( has_flag( flag_LEAK_DAM ) && has_flag( flag_RADIOACTIVE ) && damage() > 0 ) {
+    } else if( has_flag( flag_RADIOACTIVE ) && ( has_flag( flag_LEAK_ALWAYS ) ||
+               ( has_flag( flag_LEAK_DAM ) && damage() > 0 ) ) ) {
         ret = c_light_green;
     } else if( is_active() && !is_food() && !is_food_container() && !is_corpse() ) {
         // Active items show up as yellow

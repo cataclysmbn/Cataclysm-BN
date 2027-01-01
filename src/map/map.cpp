@@ -59,6 +59,7 @@
 #include "iuse_actor.h"
 #include "legacy_pathfinding.h"
 #include "lightmap.h"
+#include "map_bash.h"
 #include "map_feature_descriptions.h"
 #include "map_iterator.h"
 #include "map_memory.h"
@@ -3770,6 +3771,34 @@ static auto furn_is_supported(const map& m, const tripoint_bub_ms& p) -> bool {
     return false;
 }
 
+auto bash_target_info(const map& m, const tripoint_bub_ms& p, const bool bash_floor)
+    -> const map_bash_info* {
+    const auto& furn_obj = m.furn(p).obj();
+    if (furn_obj.id && furn_obj.bash.str_max != -1) {
+        return furn_obj.bash.destroy_only ? nullptr : &furn_obj.bash;
+    }
+    const auto& ter_bash = m.ter(p).obj().bash;
+    if (ter_bash.str_max == -1 || ter_bash.destroy_only || (ter_bash.bash_below && !bash_floor)) {
+        return nullptr;
+    }
+    return &ter_bash;
+}
+
+auto effective_bash_range(const map& m, const tripoint_bub_ms& p, const map_bash_info& bash)
+    -> bash_strength_range {
+    auto range = bash_strength_range{.min = bash.str_min, .max = bash.str_max};
+    if ((bash.str_min_blocked != -1 || bash.str_max_blocked != -1) && furn_is_supported(m, p)) {
+        if (bash.str_min_blocked != -1) { range.min = bash.str_min_blocked; }
+        if (bash.str_max_blocked != -1) { range.max = bash.str_max_blocked; }
+    }
+    if ((bash.str_min_supported != -1 || bash.str_max_supported != -1)
+        && m.has_flag(TFLAG_SUPPORTS_ROOF, tripoint_bub_ms(p.xy(), p.z() - 1))) {
+        if (bash.str_min_supported != -1) { range.min = bash.str_min_supported; }
+        if (bash.str_max_supported != -1) { range.max = bash.str_max_supported; }
+    }
+    return range;
+}
+
 static auto get_sound_volume(const map_bash_info& bash, const bash_params& params) -> int {
     // Just take the minimum/base volume at 20dB.
     const auto minvol = 20;
@@ -4122,20 +4151,9 @@ auto map::bash_ter_furn(const tripoint_bub_ms& p, const bash_params& params) -> 
     int smin = bash->str_min;
     int smax = bash->str_max;
     if (!params.destroy) {
-        if (bash->str_min_blocked != -1 || bash->str_max_blocked != -1) {
-            if (furn_is_supported(*this, p)) {
-                if (bash->str_min_blocked != -1) { smin = bash->str_min_blocked; }
-                if (bash->str_max_blocked != -1) { smax = bash->str_max_blocked; }
-            }
-        }
-
-        if (bash->str_min_supported != -1 || bash->str_max_supported != -1) {
-            tripoint_bub_ms below(p.xy(), p.z() - 1);
-            if (has_flag(TFLAG_SUPPORTS_ROOF, below)) {
-                if (bash->str_min_supported != -1) { smin = bash->str_min_supported; }
-                if (bash->str_max_supported != -1) { smax = bash->str_max_supported; }
-            }
-        }
+        const auto range = effective_bash_range(*this, p, *bash);
+        smin = range.min;
+        smax = range.max;
         // Linear interpolation from str_min to str_max
         const int resistance = smin + (params.roll * (smax - smin));
         result.resistance = resistance;

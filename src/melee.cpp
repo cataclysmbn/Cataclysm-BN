@@ -1566,7 +1566,7 @@ void Character::melee_attack( Creature &t, bool allow_special, const matec_id *f
     int hit_spread = t.deal_melee_attack( this, hit_roll( cur_weapon, attack ) );
     const bool attack_hit = !lua_force_miss && hit_spread >= 0;
 
-    if( cur_weapon.attack_cost() > attack_cost( cur_weapon ) * 20 ) {
+    if( cur_weapon.attack_cost() * 20 < attack_cost( cur_weapon ) ) {
         add_msg( m_bad, _( "This weapon is too unwieldy to attack with!" ) );
         return;
     }
@@ -3630,8 +3630,9 @@ int Character::attack_cost( const item &weap ) const
 
     move_cost *= mutation_value( "attackcost_modifier" );
 
-    if( move_cost < 25 ) {
-        return 25;
+    const int min_movecost = static_cast<int>( std::max( 1, get_option<int>( "MIN_ATTACK_COST" ) ) );
+    if( move_cost < min_movecost ) {
+        move_cost = min_movecost;
     }
 
     return move_cost;

@@ -353,11 +353,14 @@ class hacking_activity_actor : public activity_actor
 {
     private:
         bool using_bionic = false;
+        bool legacy_electrohack = false;
+        safe_reference<item> tool;
 
     public:
         struct use_bionic {};
 
         hacking_activity_actor() = default;
+        explicit hacking_activity_actor( const safe_reference<item> &tool );
         hacking_activity_actor( use_bionic );
 
         activity_id get_type() const override {
