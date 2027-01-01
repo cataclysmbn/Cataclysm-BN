@@ -887,7 +887,7 @@
   },
   {
     "id": "lactaid",
-    "//": "ID retained for compatibility, renamed to avoid brand name usage"
+    "//": "ID retained for compatibility, renamed to avoid brand name usage",
     "type": "COMESTIBLE",
     "comestible_type": "MED",
     "name": { "str": "lactase" },
