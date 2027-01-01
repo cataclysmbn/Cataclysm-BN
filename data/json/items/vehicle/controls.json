@@ -137,7 +137,7 @@
     "type": "GENERIC",
     "id": "turret_controls",
     "name": { "str": "turret control unit" },
-    "description": "A set of motor, camera, and various electronic modules banded together to allow for tracking targets, friend-or-foe identification, and firing the connected turret in full automatic mode.",
+    "description": "A set of motor, camera, and various electronic modules banded together to allow for tracking targets, friend-or-foe identification, and firing the connected turret in full automatic mode.  The turret's accuracy and automatic targeting range improve with high computers and electronics skills.",
     "weight": "4000 g",
     "color": "white",
     "symbol": "&",

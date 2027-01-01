@@ -211,3 +211,66 @@ TEST_CASE("vehicle_turret_iff_allows_clear_shots", "[vehicle][turret][npc][iff]"
     REQUIRE(target.has_value());
     CHECK(&target->get() == &hostile);
 }
+
+namespace {
+
+struct auto_turret_shots_options {
+    int computer_skill = 0;
+    int electronics_skill = 0;
+    int target_distance = 0;
+};
+
+auto auto_turret_shots(const auto_turret_shots_options& opts) -> int {
+    clear_all_state();
+    build_test_map(ter_id("t_dirt"));
+    auto& here = get_map();
+    set_time(calendar::turn_zero + 12_hours);
+
+    const auto turret_pos = tripoint_bub_ms(40, 60, 0);
+    auto& you = get_avatar();
+    you.setpos(turret_pos + point(0, 10));
+    you.set_body();
+    you.set_skill_level(skill_id("computer"), opts.computer_skill);
+    you.set_skill_level(skill_id("electronics"), opts.electronics_skill);
+    REQUIRE(you.get_faction() != nullptr);
+
+    auto* const veh = here.add_vehicle(vproto_id("none"), turret_pos, 270_degrees, 0, 0);
+    REQUIRE(veh != nullptr);
+    veh->set_owner(you.get_faction()->id);
+
+    const auto idx = veh->install_part(tripoint_mnt_veh::zero(), vpart_id("mounted_m60"), true);
+    REQUIRE(idx >= 0);
+    auto& turret = veh->part(idx);
+    turret.ammo_set(turret.get_base().ammo_default());
+    REQUIRE(veh->turret_query(turret).query() == turret_data::status::ready);
+    REQUIRE(veh->turret_query(turret).range() == 60);
+
+    spawn_test_monster("mon_zombie_tough", turret_pos + point(opts.target_distance, 0));
+    update_player_visibility_cache(here, you.bub_pos());
+
+    return veh->automatic_fire_turret(turret);
+}
+
+} // namespace
+
+/// An automatic turret looks for targets in 20 tiles when its owner has no skill.
+/// The computers and electronics skills of the owner extend this range in equal steps, up to the
+/// range of the gun when both skills are 10. The test puts a zombie at a set distance from an
+/// M60 turret, which has a gun range of 60 tiles, and counts the shots that the turret fires in
+/// one turn.
+TEST_CASE("vehicle_turret_auto_range_scales_with_owner_skill", "[vehicle][turret]") {
+    SECTION("an unskilled owner keeps the 20 tile range") {
+        CHECK(auto_turret_shots({.target_distance = 20}) > 0);
+        CHECK(auto_turret_shots({.target_distance = 24}) == 0);
+    }
+    SECTION("one skill at 10 gives half of the extra range") {
+        CHECK(auto_turret_shots({.computer_skill = 10, .target_distance = 38}) > 0);
+        CHECK(auto_turret_shots({.electronics_skill = 10, .target_distance = 38}) > 0);
+        CHECK(auto_turret_shots({.computer_skill = 10, .target_distance = 43}) == 0);
+    }
+    SECTION("both skills at 10 give the range of the gun") {
+        CHECK(auto_turret_shots(
+                  {.computer_skill = 10, .electronics_skill = 10, .target_distance = 55})
+              > 0);
+    }
+}
