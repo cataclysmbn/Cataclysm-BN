@@ -887,9 +887,10 @@
   },
   {
     "id": "lactaid",
+    "//": "ID retained for compatibility, renamed to avoid brand name usage"
     "type": "COMESTIBLE",
     "comestible_type": "MED",
-    "name": { "str": "Lactaid" },
+    "name": { "str": "lactase" },
     "description": "Capsules containing lactase, an enzyme essential to the digestion of milk products for those who are lactose intolerant.  Take to temporarily remove the downsides of lactose intolerance.",
     "weight": "1 g",
     "volume": "250 ml",
@@ -903,7 +904,7 @@
     "looks_like": "aspirin",
     "use_action": {
       "type": "consume_drug",
-      "activation_message": "You take some lactaid.",
+      "activation_message": "You take some lactase.",
       "effects": [ { "id": "lactaid", "duration": "25 m" } ]
     }
   },
