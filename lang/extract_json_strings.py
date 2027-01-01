@@ -125,6 +125,7 @@ ignorable = {
     "to_cbc_migration",
     "TRAIT_BLACKLIST",
     "trait_group",
+    "trigger_zone",
     "uncraft",
     "vehicle_group",
     "vehicle_placement",

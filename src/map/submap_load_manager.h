@@ -241,6 +241,9 @@ public:
      */
     auto non_bubble_requests() const -> std::vector<submap_load_request>;
 
+    /// Call after changing a tile outside of the bubble. The lazy border is dropped without saving.
+    auto mark_dirty(const dimension_id& dim_id, const tripoint_abs_omt& omt) -> void;
+
     /**
      * Clear the previous desired set so the next update() call does not
      * evict any submaps based on stale old-dimension entries.

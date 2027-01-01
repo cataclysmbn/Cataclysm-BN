@@ -821,6 +821,101 @@ game.add_hook("on_construction_complete", function(params)
 end)
 ```
 
+## Trigger Zones
+
+A trigger zone is an area that runs callbacks when a character (the avatar or an NPC) enters or
+leaves it. Zones are not related to the zones that the player makes for items.
+
+Define the zone in JSON. `on_character_enter` and `on_character_exit` are optional. Each names a
+function in `game.trigger_zone_functions`:
+
+```json
+{
+  "type": "trigger_zone",
+  "id": "mymod_vault",
+  "on_character_enter": "lua:MYMOD_VAULT_ENTER"
+}
+```
+
+```lua
+---@param params TriggerZoneParams
+game.trigger_zone_functions["MYMOD_VAULT_ENTER"] = function(params)
+    if params.char:is_avatar() then gapi.add_msg("An alarm starts to ring.") end
+end
+```
+
+| params field | Description                |
+| ------------ | -------------------------- |
+| `char`       | The avatar or an NPC       |
+| `zone`       | The `TriggerZoneRaw`       |
+| `pos`        | Where the character is now |
+
+Then place the zone, either in mapgen JSON (see
+[`place_trigger_zones`](../json/map/mapgen.md#place-a-trigger-zone-for-lua-with-place_trigger_zones))
+or from Lua. Both are the same kind of zone and are saved with the map.
+
+`params.zone.id` is a `TriggerZoneId`. Compare it with another `TriggerZoneId`, or use `:str()` for
+the id string.
+
+To react to every zone, use the `on_character_enter_trigger_zone` and
+`on_character_exit_trigger_zone` hooks. They get the same params and run before the callbacks.
+
+The game checks for zones after each action of a character and at the end of the turn. A fast vehicle
+can pass a small zone without entering it. NPCs outside of the current dimension are not checked.
+
+### Adding and removing zones from Lua
+
+This needs a `trigger_zone` in JSON with the id `mymod_ambush` and
+`"on_character_enter": "lua:MYMOD_AMBUSH"`.
+
+```lua
+---@param params TriggerZoneParams
+game.trigger_zone_functions["MYMOD_AMBUSH"] = function(params)
+    if not params.char:is_avatar() then return end
+    gapi.add_msg("It's a trap!")
+    gapi.remove_trigger_zone(params.zone.id, params.pos)
+end
+
+---@param pos TripointAbsMs
+local function add_ambush(pos)
+    gapi.add_trigger_zone({
+        id = TriggerZoneId.new("mymod_ambush"),
+        shape = "rect",
+        pos = pos, -- north-west corner
+        width = 5,
+        height = 5
+    })
+end
+```
+
+- You can place the same zone at many places. `remove_trigger_zone` only removes the one at the
+  position. Zones with the same id that touch each other are one zone.
+- `add_trigger_zone` works near the player and on saved map. Open air and solid rock that nobody
+  changed are not saved, so it can fail there if they are far away.
+- It throws an error if a part of the map there is not generated yet, also in a function in
+  `game.mapgen_functions`. Use `place_trigger_zones` in JSON mapgen or the `on_mapgen_postprocess`
+  hook instead.
+- In `on_mapgen_postprocess`, the next overmap tile may not be generated yet. If a zone crosses the
+  edge, add the part on each tile when the hook runs for that tile.
+- If a character already stands in the new zone, `on_character_enter` runs at the next check.
+- Removing a zone does not run `on_character_exit`. If `on_character_enter` gave the character an
+  effect, remove it yourself.
+
+### Checking a position
+
+`contains` works at any time, not only in a callback:
+
+```lua
+local vault = TriggerZoneId.new("mymod_vault"):obj()
+if vault:contains(gapi.get_avatar():abs_pos()) then gapi.add_msg("You are in the vault.") end
+
+for _, found in ipairs(gapi.get_trigger_zones_at(gapi.get_avatar():abs_pos())) do
+    gdebug.log_info(found.id:str())
+end
+```
+
+`contains` returns `nil` if the map at the position is not loaded.
+
 ## More Combat Hooks
 
 ### Reacting to dodge, block, and technique events

@@ -127,6 +127,9 @@ using mfaction_str_id = string_id<monfaction>;
 class MonsterGroup;
 using mongroup_id = string_id<MonsterGroup>;
 
+class trigger_zone_type;
+using trigger_zone_id = string_id<trigger_zone_type>;
+
 class addiction_type_data;
 using addiction_type_id = string_id<addiction_type_data>;
 
