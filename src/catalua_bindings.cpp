@@ -544,6 +544,7 @@ void cata::detail::reg_enums( sol::state &lua )
     reg_enum<npc_need>( lua );
     reg_enum<ot_match_type>( lua );
     reg_enum<sfx::channel>( lua );
+    reg_enum<sounds::sound_t>( lua );
     reg_enum<mission_origin>( lua );
     reg_enum<mission_goal>( lua );
     reg_enum<art_charge>( lua );

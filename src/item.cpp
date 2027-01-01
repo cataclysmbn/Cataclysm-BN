@@ -1635,14 +1635,12 @@ double item::effective_dps( const player &you, const monster &mon,
     double num_hits = num_all_hits - num_crits;
     // sum average damage past armor and return the number of moves required to achieve
     // that damage
-    // @todo Update for attack_statblock
-    const attack_statblock default_attack = melee::default_attack( *this );
     const auto calc_effective_damage = [ &, moves_per_attack]( const double num_strikes,
     const bool crit, const player & you, const monster & mon ) {
         monster temp_mon( mon );
         double subtotal_damage = 0;
         damage_instance base_damage;
-        melee::roll_all_damage( you, crit, base_damage, true, *this, default_attack );
+        melee::roll_all_damage( you, crit, base_damage, true, *this, attack );
         damage_instance dealt_damage = base_damage;
         temp_mon.absorb_hit( bodypart_id( "torso" ), dealt_damage );
         dealt_damage_instance dealt_dams;
@@ -1661,7 +1659,7 @@ double item::effective_dps( const player &you, const monster &mon,
         if( has_technique( rapid_strike ) ) {
             monster temp_rs_mon( mon );
             damage_instance rs_base_damage;
-            melee::roll_all_damage( you, crit, rs_base_damage, true, *this, default_attack );
+            melee::roll_all_damage( you, crit, rs_base_damage, true, *this, attack );
             damage_instance dealt_rs_damage = rs_base_damage;
             for( damage_unit &dmg_unit : dealt_rs_damage.damage_units ) {
                 dmg_unit.damage_multiplier *= 0.66;
@@ -1968,9 +1966,10 @@ void item::basic_info( std::vector<iteminfo> &info, const iteminfo_query *parts,
 void item::med_info( const item *med_item, std::vector<iteminfo> &info, const iteminfo_query *parts,
                      int batch, bool ) const
 {
+    avatar &you = get_avatar();
     const cata::value_ptr<islot_comestible> &med_com = med_item->get_comestible();
     // Values set by Lua are shown even when they are 0.
-    const auto values = effective_consume_values( get_avatar(), *med_item );
+    const auto values = effective_consume_values( you, *med_item );
     if( ( values.thirst != 0 || values.overrides.thirst ) &&
         parts->test( iteminfo_parts::MED_QUENCH ) ) {
         info.emplace_back( "MED", _( "Quench: " ), values.thirst );
@@ -1990,6 +1989,14 @@ void item::med_info( const item *med_item, std::vector<iteminfo> &info, const it
     if( parts->test( iteminfo_parts::MED_PORTIONS ) ) {
         info.emplace_back( "MED", _( "Portions: " ),
                            std::abs( static_cast<int>( med_item->charges ) * batch ) );
+    }
+
+    const auto healthy = med_com->healthy;
+    // PROJUNK2 characters get no negative healthy effect, see Character::consume_effects
+    const auto ignores_healthy = healthy < 0 && you.has_trait( trait_PROJUNK2 ) &&
+                                 !med_item->has_flag( flag_NO_INGEST );
+    if( healthy != 0 && !ignores_healthy && parts->test( iteminfo_parts::FOOD_HEALTHY ) ) {
+        info.emplace_back( "MED", _( "Healthy: " ), healthy );
     }
 
     if( med_com->addict && parts->test( iteminfo_parts::DESCRIPTION_MED_ADDICTING ) ) {
@@ -3871,6 +3878,10 @@ void item::combat_info( std::vector<iteminfo> &info, const iteminfo_query *parts
 
         for( const auto &attack_pr : get_attacks() ) {
             const auto &attack = attack_pr.second;
+            // get_attacks() already applies this item's modifiers, and dps() applies them again.
+            // Give dps() the unmodified attack. Attacks from gunmods are not in the item type.
+            const auto base_attack = type->attacks.find( attack_pr.first );
+            const auto &dps_attack = base_attack != type->attacks.end() ? base_attack->second : attack;
 
             if( parts->test( iteminfo_parts::BASE_DAMAGE ) ) {
                 insert_separation_line( info );
@@ -3902,7 +3913,7 @@ void item::combat_info( std::vector<iteminfo> &info, const iteminfo_query *parts
                 // This would be a bar if iteminfo was not very insistent on numbers
                 info.emplace_back( "BASE", _( "Stamina Cost: " ), "", iteminfo::lower_is_better, stamina_cost() );
                 info.emplace_back( "BASE", _( "Typical damage per second:" ), "" );
-                const std::map<std::string, double> &dps_data = dps( true, false, attack );
+                const std::map<std::string, double> &dps_data = dps( true, false, dps_attack );
                 std::string sep;
                 for( const std::pair<const std::string, double> &dps_entry : dps_data ) {
                     info.emplace_back( "BASE", sep + dps_entry.first + ": ", "",
@@ -4804,7 +4815,8 @@ nc_color item::color_in_inventory( const player &p ) const
         } else if( !has_fault( fault_bionic_nonsterile ) ) {
             ret = c_dark_gray;
         }
-    } else if( has_flag( flag_LEAK_DAM ) && has_flag( flag_RADIOACTIVE ) && damage() > 0 ) {
+    } else if( has_flag( flag_RADIOACTIVE ) && ( has_flag( flag_LEAK_ALWAYS ) ||
+               ( has_flag( flag_LEAK_DAM ) && damage() > 0 ) ) ) {
         ret = c_light_green;
     } else if( is_active() && !is_food() && !is_food_container() && !is_corpse() ) {
         // Active items show up as yellow

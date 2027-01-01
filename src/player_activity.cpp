@@ -323,6 +323,62 @@ static std::string format_spd( float level, std::string name, int indent = 0,
     return string_format( _( " %s- %s: %s\n" ), spaces.insert( 0, indent, ' ' ), name, colorized );
 }
 
+auto player_activity::progress_percent() const -> std::optional<int> // *NOPAD*
+{
+    if( type == ACT_CRAFT ) {
+        if( const auto *craft = dynamic_cast<const craft_activity_actor *>( actor.get() ) ) {
+            return std::clamp( craft->get_craft_counter() / 100'000, 0, 100 );
+        }
+        if( targets.empty() || !targets.front() ) {
+            return std::nullopt;
+        }
+        return std::clamp( targets.front()->get_counter() / 100'000, 0, 100 );
+    }
+    if( actor ) {
+        if( actor->progress.empty() || actor->progress.get_moves_total() <= 0 ||
+            actor->progress.get_moves_left() == calendar::INDEFINITELY_LONG ) {
+            return std::nullopt;
+        }
+        return std::clamp( 100 - actor->progress.get_moves_left() * 100 /
+                           actor->progress.get_moves_total(), 0, 100 );
+    }
+    if( moves_total > 0 && moves_total != calendar::INDEFINITELY_LONG ) {
+        return std::clamp( 100 - moves_left * 100 / moves_total, 0, 100 );
+    }
+    return std::nullopt;
+}
+
+namespace
+{
+auto with_batch_size( std::string name, const int batch_size ) -> std::string // *NOPAD*
+{
+    return batch_size > 1 ? string_format( _( "%1$s (%2$d)" ), name, batch_size ) : name;
+}
+} // namespace
+
+auto player_activity::target_name() const -> std::optional<std::string> // *NOPAD*
+{
+    if( type == ACT_CRAFT ) {
+        if( const auto *craft = dynamic_cast<const craft_activity_actor *>( actor.get() ) ) {
+            if( craft->get_recipe() != nullptr ) {
+                return with_batch_size( craft->get_recipe()->result_name(), craft->get_batch_size() );
+            }
+        }
+        if( !targets.empty() && targets.front() && targets.front()->is_craft() ) {
+            return with_batch_size( targets.front()->get_making().result_name(),
+                                    targets.front()->charges );
+        }
+        return std::nullopt;
+    } else if( actor && !actor->progress.empty() && !actor->progress.front().target_name.empty() ) {
+        return actor->progress.front().target_name;
+    }
+    // Some activities, like ACT_READ, use targets.front() instead of progress.front().target_name
+    else if( !targets.empty() && targets.front() ) {
+        return targets.front()->tname( 1, false );
+    }
+    return std::nullopt;
+}
+
 std::optional<std::string> player_activity::get_progress_message( const avatar &u ) const
 {
     if( !type || get_verb().empty() ) {

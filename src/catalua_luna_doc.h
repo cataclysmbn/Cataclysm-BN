@@ -44,6 +44,11 @@ namespace sfx
 enum class channel : int;
 } // namespace sfx
 
+namespace sounds
+{
+enum class sound_t : int;
+} // namespace sounds
+
 class avatar;
 class Character;
 class character_id;
@@ -322,6 +327,7 @@ LUNA_ENUM( npc_attitude, "NpcAttitude" )
 LUNA_ENUM( npc_need, "NpcNeed" )
 LUNA_ENUM( ot_match_type, "OtMatchType" )
 LUNA_ENUM( sfx::channel, "SfxChannel" )
+LUNA_ENUM( sounds::sound_t, "SoundCategory" )
 LUNA_ENUM( mission_origin, "MissionOrigin" )
 LUNA_ENUM( mission_goal, "MissionGoal" )
 LUNA_ENUM( art_charge, "ArtifactCharge" )

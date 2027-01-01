@@ -726,6 +726,7 @@ std::vector<detached_ptr<item>> location_inventory::remove_randomly_by_volume(
             inv.items.erase( chosen_stack );
         }
     }
+    inv.cached_weight_dirty = true;
     return result;
 }
 

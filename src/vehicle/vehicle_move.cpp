@@ -819,7 +819,6 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
         }
         // Damage for object.
         obj_dmg = impulse_to_damage(impulse_obj) * dmg_mod;
-        ret.target_name = here.disp_name(p);
         add_msg(m_debug, _("%1s collided with %2s!"), name, ret.target_name);
         add_msg(
             m_debug,

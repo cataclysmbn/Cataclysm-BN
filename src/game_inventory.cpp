@@ -24,11 +24,13 @@
 #include "inventory_ui.h"
 #include "item.h"
 #include "item_category.h"
+#include "item_factory.h"
 #include "itype.h"
 #include "iuse.h"
 #include "iuse_actor.h"
 #include "map/map.h"
 #include "item/material.h"
+#include "item/melee_attack_text.h"
 #include "npc.h"
 #include "options.h"
 #include "output.h"
@@ -53,6 +55,7 @@
 #include "value_ptr.h"
 
 #include <algorithm>
+#include <array>
 #include <bitset>
 #include <cmath>
 #include <cstddef>
@@ -890,7 +893,8 @@ class activatable_inventory_preset : public pickup_inventory_preset
                 return _( "Your biology is not compatible with that item." );
             }
 
-            if( !p.has_enough_charges( it, false ) && !uses.contains( iuse_TOGGLE_UPS_CHARGING ) ) {
+            if( !p.has_enough_charges( it, false ) && !uses.contains( iuse_TOGGLE_UPS_CHARGING ) &&
+                !it.has_flag( flag_ADD_UPS_TOGGLE ) ) {
                 return string_format(
                            vgettext( "Needs at least %d charge",
                                      "Needs at least %d charges", loc->ammo_required() ),
@@ -906,7 +910,11 @@ class activatable_inventory_preset : public pickup_inventory_preset
 
     protected:
         std::string get_action_name( const item &it ) const {
-            const auto &uses = it.type->use_methods;
+            auto uses = it.type->use_methods;
+            if( it.has_flag( flag_ADD_UPS_TOGGLE ) ) {
+                uses.emplace( iuse_TOGGLE_UPS_CHARGING,
+                              item_controller->usage_from_string( iuse_TOGGLE_UPS_CHARGING ) );
+            }
 
             if( uses.size() == 1 ) {
                 return uses.begin()->second.get_name();
@@ -1337,21 +1345,21 @@ class weapon_inventory_preset: public inventory_selector_preset
                 }
             }, pgettext( "Shot as damage", "SHOT" ) );
 
-            append_cell( [ this ]( const item * loc ) {
-                return get_damage_string( loc->damage_melee( DT_BASH ) );
+            append_cell( []( const item * loc ) {
+                return melee_attack_text::damage( *loc, DT_BASH );
             }, _( "BASH" ) );
 
-            append_cell( [ this ]( const item * loc ) {
-                return get_damage_string( loc->damage_melee( DT_CUT ) );
+            append_cell( []( const item * loc ) {
+                return melee_attack_text::damage( *loc, DT_CUT );
             }, _( "CUT" ) );
 
-            append_cell( [ this ]( const item * loc ) {
-                return get_damage_string( loc->damage_melee( DT_STAB ) );
+            append_cell( []( const item * loc ) {
+                return melee_attack_text::damage( *loc, DT_STAB );
             }, _( "STAB" ) );
 
             append_cell( [ this ]( const item * loc ) {
                 if( deals_melee_damage( *loc ) ) {
-                    return good_bad_none( loc->type->m_to_hit );
+                    return melee_attack_text::to_hit( *loc );
                 }
                 return std::string();
             }, _( "MELEE" ) );
@@ -1376,7 +1384,9 @@ class weapon_inventory_preset: public inventory_selector_preset
 
     private:
         bool deals_melee_damage( const item &it ) const {
-            return it.damage_melee( DT_BASH ) || it.damage_melee( DT_CUT ) || it.damage_melee( DT_STAB );
+            return std::ranges::any_of( std::array{ DT_BASH, DT_CUT, DT_STAB }, [&]( const auto dt ) {
+                return !melee_attack_text::damage( it, dt ).empty();
+            } );
         }
 
         std::string get_damage_string( float damage, bool display_zeroes = false ) const {

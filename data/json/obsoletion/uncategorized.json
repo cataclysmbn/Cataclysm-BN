@@ -2305,5 +2305,22 @@
     "type": "overmap_terrain",
     "id": [ "apartments_con_tower_001", "apartments_con_tower_101" ],
     "copy-from": "apartments_tower_any"
+  },
+  {
+    "type": "SPELL",
+    "id": "AEP_ATTENTION_SPELL",
+    "name": "Being Watched",
+    "description": "Grants nether attention for 30 minutes.",
+    "valid_targets": [ "self" ],
+    "flags": [ "NO_EXPLOSION_VFX" ],
+    "effect": "target_attack",
+    "effect_str": "attention",
+    "min_duration": "30 m",
+    "max_duration": "30 m"
+  },
+  {
+    "type": "enchantment",
+    "id": "AEP_ATTENTION",
+    "intermittent_activation": { "effects": [ { "frequency": "15 minutes", "spell_effects": [ { "id": "AEP_ATTENTION_SPELL" } ] } ] }
   }
 ]
