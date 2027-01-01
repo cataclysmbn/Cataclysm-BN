@@ -45,6 +45,7 @@
 #include "vehicle/vehicle.h"
 #include "vehicle/vehicle_part.h"
 #include "vehicle/vpart_position.h"
+#include "weather/ambient_volume.h"
 #include "weather/weather.h"
 #include "weather/wind_noise.h"
 
@@ -2096,55 +2097,17 @@ void sounds::process_sounds( const bool &soundperf )
     map &map = get_map();
     auto &sound_cache = map.m_sound_cache;
 
-    // If the player is underground there is effectively no wind or significant weather noises.
-    // However we still assume a minimum above ground ambient of 40dB, and a minimum underground of 20dB
-    // We just check based pm
-    // bool playerunderground = ( get_player_character().pos().z < 0 );
-    // Weather conditions are very important for sound attenuation over distance
-    const weather_manager &weather = get_weather();
-    // sound_attn ranges from 0-8, *3 gives us 0 - 24dB, *6 gives us 0 - 48dB.
-    // Baseline aboveground ambient is 35dB.
-    const short weather_vol = 3 * ( weather.weather_id->sound_attn );
-
-    // Wind can also heavily attenuate sound.
-    // This is a bad estimate based on the volume of wind found by this study https://pubmed.ncbi.nlm.nih.gov/28742424/
-    // Which places volume due to 16 km/h winds at ~85 dB, and volume at 97 km/h at ~120 dB, and
-    // OHSA reccommends motorcyclists riding at speeds above 60 km/h to wear hearing protection, as they can be exposed to sounds between 75-90 dB.
-    // As a bad but conservative measurment for gameplay purposes, see wind_noise_db.
-    // This is not very close to realism at low wind speeds, but we are taking this as an ambient volume below which sounds will be difficult to hear.
-    // A proper atmospherics dB calc does not offer enough improvement to gameplay to be worth the processing power.
-    const auto wind_volume = static_cast<short>( wind_noise_db( weather.windspeed ) );
-
     // For use with horde signal terrain attenuation.
     const season_type season = season_of_year( calendar::turn );
 
     auto &sound_instance_caches = sound_cache.sound_instances;
     auto &filtered_sounds = sound_cache.sound_list_filtered;
 
-    // Its assumed when indoors that you can atleast somewhat hear the outside weather, even if its quiet.
-    // Walls and rooves can effectively amplify the noise of rain and other similar weather.
-    // Weather sound attenuation goes from 0-8, so just take sound attenuation *6 for added volume.
-    const short INDOOR_AMBIENT = AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl( 2 * weather_vol );
-    // We also use this as the base ambient to measure horde signals against.
-    const short OUTDOOR_AMBIENT = AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
-                                      wind_volume + weather_vol );
-
-    // How loud is our ambient at a specific zlevel in mdB spl?
-    // Below ground our ambient minimum is 20dB, 2000mdB
-    // Because we are going to use this with all monsters its faster to just precalc our three conditions and return those.
-    // We are either underground, aboveground but indoors, or outdoors above ground.
-    auto ambient = [&]( const int &zlev, const bool &indoors = false ) {
-        if( zlev < 0 ) {
-            return AMBIENT_VOLUME_UNDERGROUND;
-        } else if( indoors ) {
-            return INDOOR_AMBIENT;
-        } else {
-            return OUTDOOR_AMBIENT;
-        }
-    };
+    // Background noise for underground, indoors and outdoors. Same for all listeners, so only get it once.
+    const auto ambient = get_ambient_volumes();
 
     // Store our ground level ambient in dB for the horde signal check incase there are alot of sounds.
-    const short ground_ambient_vol_db = mdBspl_to_dBspl( OUTDOOR_AMBIENT );
+    const short ground_ambient_vol_db = mdBspl_to_dBspl( ambient.outdoors );
     for( auto &sound : sound_instance_caches ) {
 
         // Mark all our sound_instance_caches as heard by monsters, easier to do here than reiterate later.
@@ -2278,7 +2241,7 @@ void sounds::process_sounds( const bool &soundperf )
 
 
         // Grab the ambient volume at the critter in dB spl
-        const short critter_ambient_vol = ( ambient( critterloc.z(), !map.is_outside( critterloc ) ) );
+        const short critter_ambient_vol = ambient.at( critterloc.z(), !map.is_outside( critterloc ) );
 
         // Working in mdB when dealing with tile volumes.
         // Make sure our volume threshold is not nonsensically low. Underground monsters are especially prone to hearing below the volume threshold.
@@ -2472,46 +2435,9 @@ void sounds::process_sounds_npc()
     ZoneScoped;
     auto &map = get_map();
     auto &sound_vector = map.m_sound_cache.sound_instances;
-    const weather_manager &weather = get_weather();
     // Set all of our sounds to be heard by NPCs for culling purposes.
-    // If the player is underground there is effectively no wind or significant weather noises.
-    // However we still assume a minimum above ground ambient of 40dB, and a minimum underground of 20dB
-    // We just check based pm
-    // bool playerunderground = ( get_player_character().pos().z < 0 );
-    // Weather conditions are very important for sound attenuation over distance
-    // Weather sound attenuation * 3, which we add to ambient noise. sound_attn ranges from 0-8
-    const short weather_vol = 3 * ( weather.weather_id->sound_attn );
-
-    // Wind can also heavily attenuate sound.
-    // This is a bad estimate based on the volume of wind found by this study https://pubmed.ncbi.nlm.nih.gov/28742424/
-    // Which places volume due to 16 km/h winds at ~85 dB, and volume at 97 km/h at ~120 dB, and
-    // OHSA reccommends motorcyclists riding at speeds above 60 km/h to wear hearing protection, as they can be exposed to sounds between 75-90 dB.
-    // As a bad but conservative measurment for gameplay purposes, see wind_noise_db.
-    // This is not very close to realism at low wind speeds, but we are taking this as an ambient volume below which sounds will be difficult to hear.
-    // A proper atmospherics dB calc does not offer enough improvement to gameplay to be worth the processing power.
-    const auto wind_volume = static_cast<short>( wind_noise_db( weather.windspeed ) );
-
-    // Its assumed when indoors that you can atleast somewhat hear the outside weather, even if its quiet.
-    // Walls and rooves can effectively amplify the noise of rain and other similar weather.
-    // Weather sound attenuation goes from 0-8, so just take sound attenuation *2 for added volume.
-    const short INDOOR_AMBIENT = AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl( 2 * weather_vol );
-    // We also use this as the base ambient to measure horde signals against.
-    const short OUTDOOR_AMBIENT = AMBIENT_VOLUME_ABOVEGROUND + dBspl_to_mdBspl(
-                                      wind_volume + weather_vol );
-
-    // How loud is our ambient at a specific zlevel in mdB spl?
-    // Below ground our ambient minimum is 20dB, 2000mdB
-    // Because we are going to use this with all monsters its faster to just precalc our three conditions and return those.
-    // We are either underground, aboveground but indoors, or outdoors above ground.
-    auto ambient = [&]( const int zlev, const bool indoors = false ) {
-        if( zlev < 0 ) {
-            return AMBIENT_VOLUME_UNDERGROUND;
-        } else if( indoors ) {
-            return INDOOR_AMBIENT;
-        } else {
-            return OUTDOOR_AMBIENT;
-        }
-    };
+    // Background noise for underground, indoors and outdoors. Same for all listeners, so only get it once.
+    const auto ambient = get_ambient_volumes();
 
     // Now we work through all of our active NPCs.
     for( npc &who : g->all_npcs() ) {
@@ -2541,7 +2467,7 @@ void sounds::process_sounds_npc()
             const auto &charx = loc.x();
             const auto &chary = loc.y();
             const auto npc_indoors = !level_cache.outside_cache[level_cache.idx( charx, chary )];
-            const auto ambient_vol = ambient( loc.z(), npc_indoors );
+            const auto ambient_vol = ambient.at( loc.z(), npc_indoors );
             // Passive sound dampening reduces all heard volume by a set amount.
             const short passive_sound_dampening = dBspl_to_mdBspl( who.get_char_hearing_protection() );
             // Active dampening does not reduce heard volume and directly protects against hearing loss.
