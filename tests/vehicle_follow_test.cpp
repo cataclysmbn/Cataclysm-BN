@@ -90,9 +90,9 @@ TEST_CASE("vehicle_autopilot_stops_when_player_boards_the_follower", "[vehicle][
 }
 
 /// The autopilot stops for good when a different vehicle is in its path.
-/// The vehicle of the player is not such an obstacle: the follower must brake behind it and
-/// continue to follow. The test parks a bus with the player across the path of the car.
-TEST_CASE("vehicle_autopilot_brakes_behind_the_leader_vehicle", "[vehicle][autopilot]") {
+/// The vehicle of the player is not such an obstacle, or the follower would stop each time it
+/// drives behind the player. The test parks a bus with the player across the path of the car.
+TEST_CASE("vehicle_autopilot_does_not_stop_for_the_leader_vehicle", "[vehicle][autopilot]") {
     prepare_follow_test();
     auto& follower = add_follower();
     auto& leader = add_leader({
@@ -101,7 +101,6 @@ TEST_CASE("vehicle_autopilot_brakes_behind_the_leader_vehicle", "[vehicle][autop
         .facing = 90_degrees,
     });
     board(leader);
-    follower.cruise_velocity = 179;
 
     follow_one_turn(follower);
 
@@ -110,5 +109,4 @@ TEST_CASE("vehicle_autopilot_brakes_behind_the_leader_vehicle", "[vehicle][autop
         return leader_points.contains(tripoint_abs_ms(p, leader.abs_ms_location().z()));
     }));
     CHECK(follower.is_following);
-    CHECK(follower.cruise_velocity == 0);
 }

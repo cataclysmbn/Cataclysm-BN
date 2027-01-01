@@ -1181,16 +1181,11 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
     // Check the tileray in the direction we need to head towards.
     std::set<point_abs_ms> points_to_check = immediate_path(angle);
     bool stop = false;
-    const auto follow_gap = 7 + ((mount_max.y() * 3) + 4);
-    auto leader_ahead = false;
     for (auto pt_elem : points_to_check) {
         auto elem = abs_to_bub(pt_elem);
         if (stop) { break; }
         const optional_vpart_position ovp = g->m.veh_at(tripoint_bub_ms(elem, abs_sm_pos.z()));
-        if (ovp && &ovp->vehicle() == leader_veh) {
-            leader_ahead = leader_ahead || rl_dist(vehpos.xy(), pt_elem) < follow_gap;
-            continue;
-        }
+        if (ovp && &ovp->vehicle() == leader_veh) { continue; }
         if (g->m.impassable_ter_furn(tripoint_bub_ms(elem, abs_sm_pos.z()))
             || (ovp && &ovp->vehicle() != this)) {
             stop = true;
@@ -1260,17 +1255,14 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
             std::min(autopilot_speed, safe_player_follow_speed + std::abs(leader_veh->velocity));
     }
     if (follow_protocol) {
-        const auto leader_dist = rl_dist(vehpos, g->u.abs_pos());
-        const auto hold = leader_ahead || (leader_veh != nullptr && leader_dist < follow_gap);
         if (((turn_x > 0 || turn_x < 0)
              && velocity > std::min(safe_player_follow_speed, autopilot_turn_speed))
-            || leader_dist < follow_gap || hold) {
+            || rl_dist(vehpos, g->u.abs_pos()) < 7 + ((mount_max.y() * 3) + 4)) {
             accel_y = 1;
         }
-        if (!hold
-            && ((velocity < std::min(safe_velocity(), safe_player_follow_speed) && turn_x == 0
-                 && leader_dist > follow_gap + 1)
-                || velocity < 45)) {
+        if ((velocity < std::min(safe_velocity(), safe_player_follow_speed) && turn_x == 0
+             && rl_dist(vehpos, g->u.abs_pos()) > 8 + ((mount_max.y() * 3) + 4))
+            || velocity < 45) {
             accel_y = -1;
         }
     } else {
