@@ -216,6 +216,7 @@ namespace {
 
 struct auto_turret_shots_options {
     int computer_skill = 0;
+    int electronics_skill = 0;
     int target_distance = 0;
 };
 
@@ -230,6 +231,7 @@ auto auto_turret_shots(const auto_turret_shots_options& opts) -> int {
     you.setpos(turret_pos + point(0, 10));
     you.set_body();
     you.set_skill_level(skill_id("computer"), opts.computer_skill);
+    you.set_skill_level(skill_id("electronics"), opts.electronics_skill);
     REQUIRE(you.get_faction() != nullptr);
 
     auto* const veh = here.add_vehicle(vproto_id("none"), turret_pos, 270_degrees, 0, 0);
@@ -251,19 +253,28 @@ auto auto_turret_shots(const auto_turret_shots_options& opts) -> int {
 
 } // namespace
 
-/// An automatic turret looks for targets in 20 tiles when its owner has no computers skill.
-/// Computers skill lowers the dispersion of the turret, and the search range grows by the same
-/// factor. The test puts a zombie at a set distance from an M60 turret and counts the shots that
-/// the turret fires in one turn.
-TEST_CASE("vehicle_turret_auto_range_scales_with_computer_skill", "[vehicle][turret]") {
+/// An automatic turret looks for targets in 20 tiles when its owner has no skill.
+/// The computers and electronics skills of the owner lower the dispersion of the turret, and the
+/// search range grows by the same factor. The test puts a zombie at a set distance from an M60
+/// turret and counts the shots that the turret fires in one turn.
+TEST_CASE("vehicle_turret_auto_range_scales_with_owner_skill", "[vehicle][turret]") {
     SECTION("an unskilled owner keeps the 20 tile range") {
-        CHECK(auto_turret_shots({.computer_skill = 0, .target_distance = 20}) > 0);
-        CHECK(auto_turret_shots({.computer_skill = 0, .target_distance = 28}) == 0);
+        CHECK(auto_turret_shots({.target_distance = 20}) > 0);
+        CHECK(auto_turret_shots({.target_distance = 28}) == 0);
     }
-    SECTION("a skilled owner extends the range") {
-        CHECK(auto_turret_shots({.computer_skill = 10, .target_distance = 28}) > 0);
+    SECTION("one skill alone gives a part of the bonus") {
+        CHECK(auto_turret_shots({.computer_skill = 10, .target_distance = 22}) > 0);
+        CHECK(auto_turret_shots({.electronics_skill = 10, .target_distance = 22}) > 0);
+        CHECK(auto_turret_shots({.computer_skill = 10, .target_distance = 28}) == 0);
+    }
+    SECTION("both skills together give the full bonus") {
+        CHECK(auto_turret_shots(
+                  {.computer_skill = 10, .electronics_skill = 10, .target_distance = 28})
+              > 0);
     }
     SECTION("the extended range has a limit below the gun range") {
-        CHECK(auto_turret_shots({.computer_skill = 10, .target_distance = 40}) == 0);
+        CHECK(auto_turret_shots(
+                  {.computer_skill = 10, .electronics_skill = 10, .target_distance = 40})
+              == 0);
     }
 }

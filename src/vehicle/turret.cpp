@@ -44,19 +44,21 @@ static const trait_id trait_LASER_GUIDED("LASER_GUIDED");
 namespace {
 
 const skill_id skill_computer("computer");
+const skill_id skill_electronics("electronics");
 const skill_id skill_gun("gun");
 
 constexpr auto baseline_marksmanship = 5;
 constexpr auto baseline_auto_range = 20;
 
-auto targeting_computer_skill(const vehicle& veh) -> int {
+auto turret_operator_skill(const vehicle& veh) -> int {
     const auto& you = get_avatar();
     const auto* const fac = you.get_faction();
-    return fac != nullptr && veh.get_owner() == fac->id ? you.get_skill_level(skill_computer) : 0;
+    if (fac == nullptr || veh.get_owner() != fac->id) { return 0; }
+    return you.get_skill_level(skill_computer) + you.get_skill_level(skill_electronics);
 }
 
-auto turret_marksmanship(const int computer_skill) -> int {
-    return std::clamp(baseline_marksmanship + computer_skill / 2, baseline_marksmanship, MAX_SKILL);
+auto turret_marksmanship(const int operator_skill) -> int {
+    return std::clamp(baseline_marksmanship + operator_skill / 4, baseline_marksmanship, MAX_SKILL);
 }
 
 auto auto_target_range(npc& cpu, const turret_data& gun) -> int {
@@ -498,7 +500,7 @@ auto vehicle::get_targeting_npc(const vehicle_part& pt) -> std::unique_ptr<npc> 
 
     // These might all be affected by vehicle part damage, weather effects, etc.
     cpu->set_skill_level(pt.get_base().gun_skill(), 10);
-    cpu->set_skill_level(skill_gun, turret_marksmanship(targeting_computer_skill(*this)));
+    cpu->set_skill_level(skill_gun, turret_marksmanship(turret_operator_skill(*this)));
 
     cpu->str_cur = 20;
     cpu->dex_cur = 10;
