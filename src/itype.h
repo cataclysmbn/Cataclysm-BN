@@ -925,6 +925,8 @@ class islot_milling
 };
 
 struct attack_statblock {
+    /// Name from JSON. Can be empty, so use attack_name() to show it.
+    translation name;
     int to_hit = 0;
     int min_range = 0;
     int max_range = INT_MAX;

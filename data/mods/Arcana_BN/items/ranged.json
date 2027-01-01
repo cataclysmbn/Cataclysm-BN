@@ -13,6 +13,7 @@
     "attacks": [
       {
         "id": "JAB",
+        "name": { "ctxt": "weapon attack", "str": "Jab" },
         "to_hit": 0,
         "damage": {
           "values": [

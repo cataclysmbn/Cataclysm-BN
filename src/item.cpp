@@ -3,6 +3,7 @@
 #include "action_time_scale.h"
 #include "active_tile_data_def.h"
 #include "item/ammo.h"
+#include "item/attack_name.h"
 #include "game/ascii_art.h"
 #include "avatar.h"
 #include "bionics.h"
@@ -3885,6 +3886,11 @@ void item::combat_info( std::vector<iteminfo> &info, const iteminfo_query *parts
 
             if( parts->test( iteminfo_parts::BASE_DAMAGE ) ) {
                 insert_separation_line( info );
+                const auto name = attack_name( attack_pr.first, attack );
+                if( !name.empty() ) {
+                    //~ %s: name of a weapon attack, such as "Thrust"
+                    info.emplace_back( "BASE", string_format( _( "<bold>Attack</bold>: <stat>%s</stat>" ), name ) );
+                }
                 info.emplace_back( "BASE", _( "<bold>Melee damage</bold>:" ), "", iteminfo::no_newline );
                 // if we have any armour penetration numbers, put every damage type on its own line
                 bool line_by_line = attack.damage.has_armor_piercing();

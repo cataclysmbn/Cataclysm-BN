@@ -401,7 +401,16 @@ def extract_effect_type(state, item):
           comment=f"Female memorial remove log for effect(s) '{', '.join(name)}'.")
 
 
+def extract_item_attack_names(state, item):
+    """Extract the names of weapon attacks. Return True if there are any."""
+    names = [attack["name"] for attack in item.get("attacks", []) if "name" in attack]
+    for name in names:
+        writestr(state, name, comment=f"Name of a weapon attack of '{item.get('id', item.get('abstract'))}'")
+    return bool(names)
+
+
 def extract_gun(state, item):
+    extract_item_attack_names(state, item)
     if "use_action" in item:
         extract_use_action_msgs(state, item["use_action"], item.get("name"))
     if "name" in item:
@@ -430,6 +439,7 @@ def extract_gun(state, item):
 
 
 def extract_gunmod(state, item):
+    extract_item_attack_names(state, item)
     if "use_action" in item:
         extract_use_action_msgs(state, item["use_action"], item.get("name"))
     if "name" in item:
@@ -1187,6 +1197,8 @@ def extract_json(state, item):
                 writestr(state, transform["msg"],
                          comment=f"Transformation message for {name}.")
                 wrote = True
+    if extract_item_attack_names(state, item):
+        wrote = True
     if "conditional_names" in item:
         for cname in item["conditional_names"]:
             c = f"Conditional name for {name} when {cname['type']} matches {cname['condition']}"
