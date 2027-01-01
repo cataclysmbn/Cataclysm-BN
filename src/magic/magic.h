@@ -73,9 +73,10 @@ enum spell_flag {
     // preferred instead
     PHYSICAL, // IMPLIES BRAWL. This spell is actually a Physical Technique / Weapon Arte / similar,
     // and is sort-of a replacement of martial arts.
-    MOD_MELEE_MOVES, // Use melee attack cost as a base and add spell cost on top
-    MOD_MELEE_STAM,  // Use melee stamina cost as a base and add spell cost on top
-    DAMAGE_TERRAIN,  // Enables the spell to damage the terrain
+    MOD_MELEE_MOVES,        // Use melee attack cost as a base and add spell cost on top
+    MOD_MELEE_STAM,         // Use melee stamina cost as a base and add spell cost on top
+    DAMAGE_TERRAIN,         // Enables the spell to damage the terrain
+    TELEPORT_WITH_TELEGLOW, // Teleport spell also triggers teleglow (successful teleports only)
     LAST
 };
 

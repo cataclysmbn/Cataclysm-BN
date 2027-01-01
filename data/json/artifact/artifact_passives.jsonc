@@ -148,22 +148,10 @@
     "flags": ["EVIL"],
   },
   {
-    "type": "SPELL",
-    "id": "AEP_ATTENTION_SPELL",
-    "name": "Being Watched",
-    "description": "Grants nether attention for 30 minutes.",
-    "valid_targets": ["self"],
-    "flags": ["NO_EXPLOSION_VFX"],
-    "effect": "target_attack",
-    "effect_str": "attention",
-    "min_duration": "30 m",
-    "max_duration": "30 m",
-  },
-  {
     "type": "enchantment",
-    "id": "AEP_ATTENTION",
+    "id": "AEP_TELEPORTITIS",
     "intermittent_activation": {
-      "effects": [{ "frequency": "15 minutes", "spell_effects": [{ "id": "AEP_ATTENTION_SPELL" }] }],
+      "effects": [{ "frequency": "1 hours", "spell_effects": [{ "id": "AEA_TELEPORT" }] }],
     },
   },
   {

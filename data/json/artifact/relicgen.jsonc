@@ -89,7 +89,7 @@
           { "weight": 1, "cost": -3, "enchantments": [{ "id": "AEP_SCHIZO" }] },
           { "weight": 1, "cost": -5, "enchantments": [{ "id": "AEP_RADIOACTIVE" }] },
           { "weight": 1, "cost": -3, "enchantments": [{ "id": "AEP_MUTAGENIC" }] },
-          { "weight": 1, "cost": -5, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": -5, "enchantments": [{ "id": "AEP_TELEPORTITIS" }] },
           { "weight": 1, "cost": -2, "enchantments": [{ "id": "AEP_STR_DOWN" }] },
           { "weight": 1, "cost": -2, "enchantments": [{ "id": "AEP_DEX_DOWN" }] },
           { "weight": 1, "cost": -2, "enchantments": [{ "id": "AEP_INT_DOWN" }] },
@@ -278,7 +278,7 @@
         "effects": [
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_RADIOACTIVE" }] },
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_MUTAGENIC" }] },
-          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_TELEPORTITIS" }] },
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
         ],
       },
@@ -456,7 +456,7 @@
         "effects": [
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_EVIL" }] },
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SCHIZO" }] },
-          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_TELEPORTITIS" }] },
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
         ],
       },
@@ -690,7 +690,7 @@
         "max_count": 1,
         "effects": [
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SMOKE" }] },
-          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_TELEPORTITIS" }] },
           { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
         ],
       },
@@ -858,7 +858,7 @@
         "max_count": 1,
         "effects": [
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_EVIL" }] },
-          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_TELEPORTITIS" }] },
           { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
         ],
       },
@@ -1036,7 +1036,7 @@
         "min_count": 1,
         "max_count": 1,
         "effects": [
-          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_TELEPORTITIS" }] },
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_INT_DOWN" }] },
           { "weight": 2, "cost": 0, "enchantments": [{ "id": "AEP_MOVEMENT_NOISE" }] },
         ],
@@ -1150,7 +1150,7 @@
         "max_count": 1,
         "effects": [
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_SCHIZO" }] },
-          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_ATTENTION" }] },
+          { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_TELEPORTITIS" }] },
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_FORCE_TELEPORT" }] },
           { "weight": 1, "cost": 0, "enchantments": [{ "id": "AEP_NULL" }] },
         ],
