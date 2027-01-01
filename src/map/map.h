@@ -839,7 +839,9 @@ public:
     void set_outside_cache_dirty(const tripoint_bub_ms& p);
 
     void set_floor_cache_dirty(const int zlev);
-    void set_vehicle_cache_dirty(const int zlev);
+    void set_vehicle_cache_dirty(int zlev, std::optional<point_bub_sm> sm = std::nullopt);
+    auto dirty_z_submaps() const -> const cata_dynamic_bitset& { return z_pf_dirty; } // *NOPAD*
+    void clear_dirty_z_submaps() { z_pf_dirty.reset(); }
     // Point-level: marks only the tile's own submap (no horizontal neighbour dependency).
     void set_floor_cache_dirty(const tripoint_bub_ms& p);
 
@@ -1010,6 +1012,11 @@ public:
         const tripoint_bub_ms& from, const tripoint_bub_ms& to,
         const vehicle* ignored_vehicle = nullptr, int modifier = 0, bool flying = false,
         bool via_ramp = false) const -> int;
+
+    /// Ramp height change for a horizontal step from the source's local deck/contact level.
+    auto ramp_offset(const tripoint_bub_ms& from, const tripoint_bub_ms& to) const -> int;
+    auto ramp_offset(const optional_vpart_position& source, const tripoint_bub_ms& pos) const
+        -> int;
 
     /**
      * Returns true if a creature could walk from `from` to `to` in one step.
@@ -1912,16 +1919,20 @@ private:
 public:
     // Returns true if there is a physical floor at p (tile has no TFLAG_NO_FLOOR).
     // Returns false for out-of-bounds z or missing submap.
-    auto has_floor(const tripoint_bub_ms& p, bool visible_only = false) const -> bool;
+    auto has_floor(const tripoint_bub_ms& p, bool visible_only = false, bool terrain_only = false)
+        const -> bool;
 
     /** Checks if there's a floor between the two tiles. They must be at most 1 tile away from each
      * other in any dimension. If they're not at the same xy coord there must be floor on both of
      * the relevant tiles
      */
-    auto floor_between(const tripoint_bub_ms& first, const tripoint_bub_ms& second) const -> bool;
+    auto floor_between(
+        const tripoint_bub_ms& first, const tripoint_bub_ms& second,
+        bool vehicle_only = false) const -> bool;
 
     /** Does this tile support vehicles and furniture above it */
-    auto supports_above(const tripoint_bub_ms& p) const -> bool;
+    auto supports_above(const tripoint_bub_ms& p, const vehicle* ignored_vehicle = nullptr) const
+        -> bool;
     auto has_floor_or_support(const tripoint_bub_ms& p) const -> bool;
 
     /**
@@ -2464,6 +2475,8 @@ private:
     bool last_full_vehicle_list_dirty = true;
     std::map<tripoint_bub_ms, std::pair<vehicle*, int>> cached_veh_rope;
 
+    /// One flag per submap footprint, shared across levels for vertical connections.
+    cata_dynamic_bitset z_pf_dirty;
     // Note: no bounds check
     auto get_cache(int zlev) const -> level_cache& { return *caches[zlev + OVERMAP_DEPTH]; }
 

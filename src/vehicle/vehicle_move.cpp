@@ -174,6 +174,7 @@ void vehicle::thrust(int thd, int z) {
         }
     }
     const int max_vel = traction * max_velocity();
+    const int min_vel = max_reverse_velocity();
     const int max_brake = 894;
     // pos or neg if accelerator or brake
     int vel_inc = (accel + (thrusting ? 0 : max_brake)) * thd;
@@ -187,7 +188,10 @@ void vehicle::thrust(int thd, int z) {
     int load;
     // Keep exact cruise control speed
     if (cruise_on && accel != 0) {
-        int effective_cruise = std::min(cruise_velocity, max_vel);
+        int effective_cruise =
+            !is_flying && !is_falling && stability() < 1.0
+                ? std::clamp(cruise_velocity, min_vel, max_vel)
+                : std::min(cruise_velocity, max_vel);
         if (thd > 0) {
             vel_inc = std::min(vel_inc, effective_cruise - velocity);
         } else {
@@ -264,7 +268,6 @@ void vehicle::thrust(int thd, int z) {
         stop();
     } else {
         // Increase velocity up to max_vel or min_vel, but not above.
-        const int min_vel = max_reverse_velocity();
         if (vel_inc > 0) {
             // Don't allow braking by accelerating (could happen with damaged engines)
             velocity = std::max(velocity, std::min(velocity + vel_inc, max_vel));
@@ -508,6 +511,7 @@ struct terrain_smash_options {
     float mass;
     float velocity;
     const vehicle* veh;
+    bool stacked;
 };
 
 struct terrain_smash_result {
@@ -515,21 +519,29 @@ struct terrain_smash_result {
     float velocity;
 };
 
+auto floor_splits_decks(const map& here, const tripoint_bub_ms& p) -> bool {
+    return here.has_floor(p, here.has_flag_ter(TFLAG_RAMP_DOWN, p), true)
+        && !(here.has_flag_ter(TFLAG_SWIMMABLE, p)
+             && here.has_flag_ter(TFLAG_SWIMMABLE, p + tripoint_below)
+             && !here.has_flag_furn(TFLAG_SUN_ROOF_ABOVE, p + tripoint_below));
+}
+
 /// Break the terrain at `pos` with the kinetic energy of the vehicle.
 /// Each break costs energy for the resistance that `map::bash` rolled, and the vehicle continues
 /// with what is left. The vehicle stops when a bash fails or the tile stays impassable.
 auto smash_terrain(const terrain_smash_options& o) -> terrain_smash_result {
     auto energy = 0.5f * o.mass * o.velocity * o.velocity;
     auto smashed = false;
-    for (auto i = 0;
-         i < max_terrain_smashes && o.here.is_bashable_ter_furn(o.pos, false)
-         && (i == 0 || o.here.impassable_ter_furn(o.pos));
-         ++i) {
+    const auto caught_floor = [&] { return o.stacked && floor_splits_decks(o.here, o.pos); };
+    for (auto i = 0; i < max_terrain_smashes; ++i) {
+        const auto bash_floor = caught_floor();
+        if (i > 0 && !bash_floor && o.here.passable_ter_furn(o.pos)) { break; }
+        if (!o.here.is_bashable_ter_furn(o.pos, bash_floor)) { break; }
         const auto params = bash_params{
             .strength = static_cast<int>(std::sqrt(energy / terrain_bash_joules_per_resistance_sq)),
             .silent = false,
             .destroy = false,
-            .bash_floor = false,
+            .bash_floor = bash_floor,
             .roll = static_cast<float>(rng_float(0, 1)),
             .bashing_from_above = false,
         };
@@ -541,7 +553,9 @@ auto smash_terrain(const terrain_smash_options& o) -> terrain_smash_result {
         energy = std::max(0.0f, energy - std::max(1.0f, cost));
         smashed = true;
     }
-    if (o.here.impassable_ter_furn(o.pos)) { return {.smashed = smashed, .velocity = 0}; }
+    if (o.here.impassable_ter_furn(o.pos) || caught_floor()) {
+        return {.smashed = smashed, .velocity = 0};
+    }
     return {.smashed = smashed, .velocity = sgn(o.velocity) * std::sqrt(2 * energy / o.mass)};
 }
 
@@ -551,7 +565,6 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
     const auto part = options.part;
     const auto& p = options.pos;
     const auto just_detect = options.just_detect;
-    const auto bash_floor = options.bash_floor;
     // Vertical collisions need to be handled differently
     // All collisions have to be either fully vertical or fully horizontal for now
     const auto vert_coll = options.vertical;
@@ -571,6 +584,14 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
     }
 
     map& here = get_map();
+    const auto stacked =
+        parts[part].mount.z() > min_mount_z()
+        && relative_parts.contains(parts[part].mount + tripoint_below);
+    // A shove can lift the upper deck through a roof while the lower deck is still below it.
+    const auto caught_floor =
+        stacked && (!vert_coll || p.z() > bub_part_location(part).z())
+        && floor_splits_decks(here, p);
+    const auto bash_floor = options.bash_floor || (vert_coll && caught_floor);
     const optional_vpart_position ovp = here.veh_at(p);
     // Disable vehicle/critter collisions when bashing floor
     // TODO: More elegant code
@@ -603,6 +624,7 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
     // The map takes care of the dynamic stuff.
     if (is_veh_collision) {
         ret.type = veh_coll_veh;
+        ret.vertical = vert_coll;
         //"imp" is too simplistic for vehicle-vehicle collisions
         ret.target = &ovp->vehicle();
         ret.target_part = ovp->part_index();
@@ -666,7 +688,7 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
         mass2 = units::to_kilogram(critter->get_weight());
         ret.target_name = critter->disp_name();
     } else if (
-        (bash_floor && here.is_bashable_ter_furn(p, true))
+        ((bash_floor || caught_floor) && here.is_bashable_ter_furn(p, true))
         || (here.is_bashable_ter_furn(p, false) && here.move_cost_ter_furn(p) != 2 &&
             // Don't collide with tiny things, like flowers, unless we have a wheel in our space.
             (part_with_feature(ret.part, VPFLAG_WHEEL, true) >= 0
@@ -681,11 +703,11 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
             !here.has_flag_ter_or_furn("NOCOLLIDE", p) &&
             // Do not collide with track tiles if we can use rails
             !(here.has_flag_ter_or_furn(TFLAG_RAIL, p) && this->can_use_rails()))) {
-        // Movecost 2 indicates flat terrain like a floor, no collision there.
         ret.type = veh_coll_bashable;
-        terrain_collision_data(p, bash_floor, mass2, part_dens, e);
+        terrain_collision_data(p, bash_floor || caught_floor, mass2, part_dens, e);
         ret.target_name = here.disp_name(p);
-    } else if (here.impassable_ter_furn(p) || (bash_floor && !here.has_flag(TFLAG_NO_FLOOR, p))) {
+    } else if (here.impassable_ter_furn(p)
+               || (bash_floor && !here.has_flag_ter_or_furn(TFLAG_NO_FLOOR, p)) || caught_floor) {
         // not destructible
         ret.type = veh_coll_other;
         mass2 = 1000;
@@ -752,13 +774,14 @@ auto vehicle::part_collision(const vehicle_part_collision_options& options) -> v
         smashed = false;
         if (ret.type == veh_coll_bashable && !bash_floor && !vert_coll) {
             const auto vel1 = static_cast<float>(cmps_to_mps(coll_velocity));
-            const auto bash_max = static_cast<float>(here.bash_strength(p));
+            const auto bash_max = static_cast<float>(here.bash_strength(p, caught_floor));
             const auto result = smash_terrain({
                 .here = here,
                 .pos = p,
                 .mass = mass,
                 .velocity = vel1,
                 .veh = this,
+                .stacked = stacked,
             });
             smashed = result.smashed;
             // Part damage uses the impulse of an impact with the terrain mass, as for other
@@ -1177,16 +1200,25 @@ void vehicle::selfdrive(point p) {
 }
 
 auto vehicle::check_is_heli_landed() -> bool {
+    const auto landing_pos = bub_ms_location() + tripoint_rel_ms(0, 0, min_mount_z());
     // @TODO - when there are chasms that extend below z-level 0 - perhaps the heli
     // will be able to descend into them but for now, assume z-level-0 == the ground.
-    if ((bub_ms_location().z() == 0
-         || !get_map().has_flag_ter_or_furn(TFLAG_NO_FLOOR, bub_ms_location()))
-        && !get_map().has_flag_ter_or_furn(TFLAG_DEEP_WATER, bub_ms_location())) {
+    if ((landing_pos.z() == 0 || !get_map().has_flag_ter_or_furn(TFLAG_NO_FLOOR, landing_pos))
+        && !get_map().has_flag_ter_or_furn(TFLAG_DEEP_WATER, landing_pos)) {
         is_flying = false;
         return true;
     }
     return false;
 }
+
+namespace {
+auto vehicle_flight_critter(const vehicle& veh, const tripoint_bub_ms& pos) -> bool {
+    const auto* creature = g->critter_at(pos);
+    return creature
+        && (!vehicle_has_local_height(veh)
+            || !std::ranges::contains(veh.get_riders(), creature, &rider_data::psg));
+}
+} // namespace
 
 auto vehicle::check_heli_descend(Character& who) -> bool {
     if (!is_aircraft()) {
@@ -1204,12 +1236,13 @@ auto vehicle::check_heli_descend(Character& who) -> bool {
         }
         tripoint_bub_ms below = pt + tripoint_rel_ms::below();
         const optional_vpart_position ovp = here.veh_at(below);
-        if (ovp) {
+        const auto other_vehicle = ovp && &ovp->vehicle() != this;
+        if (other_vehicle) {
             const vpart_info info = ovp->vehicle().part_info(ovp->part_index());
             if (info.has_flag(VPFLAG_NOCOLLIDEABOVE)) { continue; }
         }
         if (here.impassable_ter_furn(below) || here.has_flag_ter_or_furn(TFLAG_RAMP_DOWN, below)
-            || ovp || g->critter_at(below)) {
+            || other_vehicle || vehicle_flight_critter(*this, below)) {
             who.add_msg_if_player(
                 m_bad, _("It would be unsafe to try and land when there are obstacles below you."));
             return false;
@@ -1243,11 +1276,11 @@ auto vehicle::check_heli_ascend(Character& who) -> bool {
         bool has_ceiling = !here.has_flag_ter(TFLAG_NO_FLOOR, above);
         bool has_blocking_ter_furn = here.impassable_ter_furn(above);
         auto veh = here.veh_at(above);
-        bool has_veh = veh.has_value();
+        bool has_veh = veh && &veh->vehicle() != this;
         if (has_veh) {
             has_veh = !veh->vehicle().part_info(veh->part_index()).has_flag(VPFLAG_NOCOLLIDEBELOW);
         }
-        bool has_critter = g->critter_at(above);
+        bool has_critter = vehicle_flight_critter(*this, above);
         if (has_ceiling || has_blocking_ter_furn || has_veh || has_critter) {
             direction obstacle_direction = direction_from((pt - who.bub_pos()).xy().raw());
             const std::string direction_string = direction_name(obstacle_direction);
@@ -1637,7 +1670,7 @@ void vehicle::shift_zlevel() {
 
     int z_shift = 0;
     if (center_it == parts.end()) {
-        const auto global_center = mount_to_bubble(tripoint_mnt_veh::zero());
+        const auto global_center = mount_to_bubble(tripoint_mnt_veh(0, 0, min_mount_z()));
         if (here.has_flag(TFLAG_RAMP_DOWN, global_center)) {
             z_shift = -1;
         } else if (here.has_flag(TFLAG_RAMP_UP, global_center)) {
@@ -1673,8 +1706,9 @@ static auto ramp_z_delta_at(const map& here, const tripoint_bub_ms& pos) -> int 
 
 void vehicle::adjust_zlevel(int idir, const tripoint_rel_ms& offset) {
     auto& m = get_map();
-    const auto global_pos = bub_ms_location();
-    const auto base = bub_ms_location() + offset;
+    // Trace ramps at the lowest deck. All decks share the resulting terrain offset.
+    const auto global_pos = bub_ms_location() + tripoint_rel_ms(0, 0, min_mount_z());
+    const auto base = global_pos + offset;
 
     auto new_center = base;
     new_center.z() += ramp_z_delta_at(m, new_center);
@@ -1737,13 +1771,31 @@ void vehicle::check_falling_or_floating() {
 
     size_t deep_water_tiles = 0;
     size_t water_tiles = 0;
+    // Local decks must not hold one another up; retain the legacy planar support policy.
+    const auto local_height = vehicle_has_local_height(*this);
+    const auto* ignored_vehicle = local_height ? this : nullptr;
     for (const auto& abs : pts) {
         const auto p = abs_to_bub(abs);
         if (is_falling) {
             is_falling &=
                 here.has_flag_ter_or_furn(TFLAG_NO_FLOOR, p) && (p.z() > -OVERMAP_DEPTH)
-                && !here.supports_above(p + tripoint_rel_ms::below());
+                && !here.supports_above(p + tripoint_rel_ms::below(), ignored_vehicle);
         }
+    }
+
+    auto base_points = std::set<tripoint_abs_ms>{};
+    if (local_height) {
+        const auto lowest = min_mount_z();
+        for (const auto& vp : get_all_parts()) {
+            if (!vp.part().removed && vp.mount().z() == lowest) {
+                base_points.insert(abs_part_location(vp.part()));
+            }
+        }
+    }
+    // Upper decks add mass, but do not dilute water contact at the lowest occupied local level.
+    const auto& water_points = local_height ? base_points : pts;
+    for (const auto& abs : water_points) {
+        const auto p = abs_to_map_local(here, abs);
         deep_water_tiles += here.has_flag(TFLAG_DEEP_WATER, p) ? 1 : 0;
         water_tiles += here.has_flag(TFLAG_SWIMMABLE, p) ? 1 : 0;
     }
@@ -1755,10 +1807,10 @@ void vehicle::check_falling_or_floating() {
 
     // floating if 2/3rds of the vehicle is in deep water
     // Skip if is unable to float but can fly
-    is_floating = 3 * deep_water_tiles >= 2 * pts.size();
+    is_floating = !water_points.empty() && 3 * deep_water_tiles >= 2 * water_points.size();
     if (is_floating) { is_flying = false; }
     // in_water if 1/2 of the vehicle is in water at all
-    in_water = 2 * water_tiles >= pts.size();
+    in_water = !water_points.empty() && 2 * water_tiles >= water_points.size();
 }
 
 auto map::vehicle_wheel_traction(
@@ -1943,6 +1995,7 @@ static auto has_rail_at_vehicle_z(const map& m, const tripoint_bub_ms& p) -> boo
 static auto scan_rails_from_veh_internal(
     const map& m, const vehicle& veh, tripoint_bub_ms scan_initial_pos, point veh_plus_y_vec,
     point scan_vec) -> bool {
+    scan_initial_pos.z() += veh.min_mount_z();
     for (size_t rail_id = 0; rail_id < veh.rail_profile.size(); rail_id++) {
         int rail_y_rel_to_pivot = veh.rail_profile[rail_id] - veh.pivot_point().y();
         tripoint_bub_ms scan_pos = scan_initial_pos + rail_y_rel_to_pivot * veh_plus_y_vec;

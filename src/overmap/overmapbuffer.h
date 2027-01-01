@@ -401,6 +401,8 @@ public:
     auto reveal(
         const tripoint_abs_omt& center, int radius,
         const std::function<bool(const oter_id&)>& filter) -> bool;
+    /// Terrain compatibility only, independent of visibility, danger and route connectivity.
+    auto travel_terrain_cost(const tripoint_abs_omt& pos, const overmap_path_params& params) -> int;
     auto get_travel_path(
         const tripoint_abs_omt& src, const tripoint_abs_omt& dest, overmap_path_params params)
         -> std::vector<tripoint_abs_omt>;
