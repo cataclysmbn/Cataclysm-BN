@@ -1166,8 +1166,17 @@ static auto get_turn_from_angle(
 }
 
 void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_protocol) {
-    if (follow_protocol && g->u.in_vehicle) {
-        stop_autodriving();
+    const auto* const leader_veh =
+        follow_protocol && g->u.in_vehicle
+            ? veh_pointer_or_null(g->m.veh_at(g->u.bub_pos()))
+            : nullptr;
+    if (leader_veh == this) {
+        if (player_in_control(g->u)) {
+            stop_autodriving();
+        } else {
+            cruise_on = true;
+            cruise_velocity = 0;
+        }
         return;
     }
     refresh();
@@ -1181,6 +1190,7 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
         auto elem = abs_to_bub(pt_elem);
         if (stop) { break; }
         const optional_vpart_position ovp = g->m.veh_at(tripoint_bub_ms(elem, abs_sm_pos.z()));
+        if (ovp && &ovp->vehicle() == leader_veh) { continue; }
         if (g->m.impassable_ter_furn(tripoint_bub_ms(elem, abs_sm_pos.z()))
             || (ovp && &ovp->vehicle() != this)) {
             stop = true;
@@ -1243,20 +1253,28 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
     } else if (g->u.movement_mode_is(CMM_PRONE)) {
         safe_player_follow_speed = 45;
     }
+    const auto autopilot_speed = is_aircraft() && is_flying_in_air() ? 5364 : 1431;
+    const auto autopilot_turn_speed = 447;
+    if (leader_veh != nullptr) {
+        safe_player_follow_speed =
+            std::min(autopilot_speed, safe_player_follow_speed + std::abs(leader_veh->velocity));
+    }
     if (follow_protocol) {
-        if (((turn_x > 0 || turn_x < 0) && velocity > safe_player_follow_speed)
-            || rl_dist(vehpos, g->u.abs_pos()) < 7 + ((mount_max.y() * 3) + 4)) {
+        const auto braking_room = leader_veh != nullptr ? velocity / 50 : 0;
+        const auto follow_gap = 7 + ((mount_max.y() * 3) + 4) + braking_room;
+        if (((turn_x > 0 || turn_x < 0)
+             && velocity > std::min(safe_player_follow_speed, autopilot_turn_speed))
+            || rl_dist(vehpos, g->u.abs_pos()) < follow_gap) {
             accel_y = 1;
         }
         if ((velocity < std::min(safe_velocity(), safe_player_follow_speed) && turn_x == 0
-             && rl_dist(vehpos, g->u.abs_pos()) > 8 + ((mount_max.y() * 3) + 4))
+             && rl_dist(vehpos, g->u.abs_pos()) > follow_gap + 1)
             || velocity < 45) {
             accel_y = -1;
         }
     } else {
-        if ((turn_x > 0 || turn_x < 0) && velocity > 447) { accel_y = 1; }
-        if ((velocity < std::min(safe_velocity(), is_aircraft() && is_flying_in_air() ? 5364 : 1431)
-             && turn_x == 0)
+        if ((turn_x > 0 || turn_x < 0) && velocity > autopilot_turn_speed) { accel_y = 1; }
+        if ((velocity < std::min(safe_velocity(), autopilot_speed) && turn_x == 0)
             || velocity < 224) {
             accel_y = -1;
         }
