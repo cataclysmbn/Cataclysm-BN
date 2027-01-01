@@ -1580,9 +1580,8 @@ void npc::act_follow_player()
     ZoneScoped;
     Character &player_character = get_player_character();
     update_path( player_character.bub_pos() );
-    move_mode = rules.has_flag( ally_rule::move_own_pace ) ?
-                ( ( static_cast<int>( path.size() ) > follow_distance() * 4 ) ? CMM_RUN : CMM_WALK ) :
-                player_character.get_movement_mode();
+    move_mode = ( static_cast<int>( path.size() ) > follow_distance() * 4 ) ? CMM_RUN :
+                ( rules.has_flag( ally_rule::move_own_pace ) ? CMM_WALK : player_character.get_movement_mode() );
     if( static_cast<int>( path.size() ) <= follow_distance() &&
         player_character.bub_pos().z() == bub_pos().z() ) { // We're close enough to u.
         move_pause();
@@ -1601,9 +1600,8 @@ void npc::act_follow_embarked()
     ZoneScoped;
     Character &player_character = get_player_character();
     map &here = get_map();
-    move_mode = rules.has_flag( ally_rule::move_own_pace ) ?
-                ( ( static_cast<int>( path.size() ) > follow_distance() * 4 ) ? CMM_RUN : CMM_WALK ) :
-                player_character.get_movement_mode();
+    move_mode = ( static_cast<int>( path.size() ) > follow_distance() * 4 ) ? CMM_RUN :
+                ( rules.has_flag( ally_rule::move_own_pace ) ? CMM_WALK : player_character.get_movement_mode() );
     const optional_vpart_position vp = here.veh_at( player_character.bub_pos() );
 
     if( !vp ) {
