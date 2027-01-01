@@ -243,7 +243,7 @@ auto auto_turret_shots(const auto_turret_shots_options& opts) -> int {
     auto& turret = veh->part(idx);
     turret.ammo_set(turret.get_base().ammo_default());
     REQUIRE(veh->turret_query(turret).query() == turret_data::status::ready);
-    REQUIRE(veh->turret_query(turret).range() > 40);
+    REQUIRE(veh->turret_query(turret).range() == 60);
 
     spawn_test_monster("mon_zombie_tough", turret_pos + point(opts.target_distance, 0));
     update_player_visibility_cache(here, you.bub_pos());
@@ -254,27 +254,23 @@ auto auto_turret_shots(const auto_turret_shots_options& opts) -> int {
 } // namespace
 
 /// An automatic turret looks for targets in 20 tiles when its owner has no skill.
-/// The computers and electronics skills of the owner lower the dispersion of the turret, and the
-/// search range grows by the same factor. The test puts a zombie at a set distance from an M60
-/// turret and counts the shots that the turret fires in one turn.
+/// The computers and electronics skills of the owner extend this range in equal steps, up to the
+/// range of the gun when both skills are 10. The test puts a zombie at a set distance from an
+/// M60 turret, which has a gun range of 60 tiles, and counts the shots that the turret fires in
+/// one turn.
 TEST_CASE("vehicle_turret_auto_range_scales_with_owner_skill", "[vehicle][turret]") {
     SECTION("an unskilled owner keeps the 20 tile range") {
         CHECK(auto_turret_shots({.target_distance = 20}) > 0);
-        CHECK(auto_turret_shots({.target_distance = 28}) == 0);
+        CHECK(auto_turret_shots({.target_distance = 24}) == 0);
     }
-    SECTION("one skill alone gives a part of the bonus") {
-        CHECK(auto_turret_shots({.computer_skill = 10, .target_distance = 22}) > 0);
-        CHECK(auto_turret_shots({.electronics_skill = 10, .target_distance = 22}) > 0);
-        CHECK(auto_turret_shots({.computer_skill = 10, .target_distance = 28}) == 0);
+    SECTION("one skill at 10 gives half of the extra range") {
+        CHECK(auto_turret_shots({.computer_skill = 10, .target_distance = 38}) > 0);
+        CHECK(auto_turret_shots({.electronics_skill = 10, .target_distance = 38}) > 0);
+        CHECK(auto_turret_shots({.computer_skill = 10, .target_distance = 43}) == 0);
     }
-    SECTION("both skills together give the full bonus") {
+    SECTION("both skills at 10 give the range of the gun") {
         CHECK(auto_turret_shots(
-                  {.computer_skill = 10, .electronics_skill = 10, .target_distance = 28})
+                  {.computer_skill = 10, .electronics_skill = 10, .target_distance = 55})
               > 0);
-    }
-    SECTION("the extended range has a limit below the gun range") {
-        CHECK(auto_turret_shots(
-                  {.computer_skill = 10, .electronics_skill = 10, .target_distance = 40})
-              == 0);
     }
 }

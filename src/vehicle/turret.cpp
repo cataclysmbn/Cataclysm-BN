@@ -3,7 +3,6 @@
 #include "coordinates.h"
 #include "creature.h"
 #include "debug.h"
-#include "dispersion.h"
 #include "enums.h"
 #include "faction.h"
 #include "game.h"
@@ -49,29 +48,24 @@ const skill_id skill_gun("gun");
 
 constexpr auto baseline_marksmanship = 5;
 constexpr auto baseline_auto_range = 20;
+constexpr auto max_operator_skill = 2 * MAX_SKILL;
 
 auto turret_operator_skill(const vehicle& veh) -> int {
     const auto& you = get_avatar();
     const auto* const fac = you.get_faction();
     if (fac == nullptr || veh.get_owner() != fac->id) { return 0; }
-    return you.get_skill_level(skill_computer) + you.get_skill_level(skill_electronics);
+    const auto skill = you.get_skill_level(skill_computer) + you.get_skill_level(skill_electronics);
+    return std::clamp(skill, 0, max_operator_skill);
 }
 
 auto turret_marksmanship(const int operator_skill) -> int {
-    return std::clamp(baseline_marksmanship + operator_skill / 4, baseline_marksmanship, MAX_SKILL);
+    return std::min(MAX_SKILL, baseline_marksmanship + operator_skill / 4);
 }
 
-auto auto_target_range(npc& cpu, const turret_data& gun) -> int {
-    const auto marksmanship = cpu.get_skill_level(skill_gun);
-    const auto dispersion_with = [&](const int level) {
-        cpu.set_skill_level(skill_gun, level);
-        return ranged::get_weapon_dispersion(cpu, gun.base()).max();
-    };
-    const auto baseline = dispersion_with(baseline_marksmanship);
-    const auto dispersion = dispersion_with(marksmanship);
-    if (dispersion <= 0.0) { return gun.range(); }
-    const auto gain = std::max(1.0, baseline / dispersion);
-    return static_cast<int>(std::min<double>(gun.range(), baseline_auto_range * gain));
+auto auto_target_range(const int operator_skill, const int gun_range) -> int {
+    if (gun_range <= baseline_auto_range) { return gun_range; }
+    const auto extra_range = gun_range - baseline_auto_range;
+    return baseline_auto_range + extra_range * operator_skill / max_operator_skill;
 }
 
 } // namespace
@@ -557,7 +551,7 @@ auto vehicle::automatic_fire_turret(vehicle_part& pt) -> int {
         //      triggered at `trajectory.insert( trajectory.begin(), source )` at ranged.cpp:236
         pt.reset_target(bub_to_abs(pos));
 
-        const auto range = auto_target_range(*cpu, gun);
+        const auto range = auto_target_range(turret_operator_skill(*this), gun.range());
 
         // Check if weapon leaves dangerous trail (e.g., lasers)
         const auto ammo_fx = gun.ammo_effects();
