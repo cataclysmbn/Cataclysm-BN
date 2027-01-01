@@ -1255,13 +1255,15 @@ void vehicle::drive_to_local_target(const tripoint_abs_ms& target, bool follow_p
             std::min(autopilot_speed, safe_player_follow_speed + std::abs(leader_veh->velocity));
     }
     if (follow_protocol) {
+        const auto braking_room = leader_veh != nullptr ? velocity / 50 : 0;
+        const auto follow_gap = 7 + ((mount_max.y() * 3) + 4) + braking_room;
         if (((turn_x > 0 || turn_x < 0)
              && velocity > std::min(safe_player_follow_speed, autopilot_turn_speed))
-            || rl_dist(vehpos, g->u.abs_pos()) < 7 + ((mount_max.y() * 3) + 4)) {
+            || rl_dist(vehpos, g->u.abs_pos()) < follow_gap) {
             accel_y = 1;
         }
         if ((velocity < std::min(safe_velocity(), safe_player_follow_speed) && turn_x == 0
-             && rl_dist(vehpos, g->u.abs_pos()) > 8 + ((mount_max.y() * 3) + 4))
+             && rl_dist(vehpos, g->u.abs_pos()) > follow_gap + 1)
             || velocity < 45) {
             accel_y = -1;
         }
