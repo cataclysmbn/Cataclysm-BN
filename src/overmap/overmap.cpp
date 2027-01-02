@@ -678,14 +678,16 @@ auto is_ot_match(const std::string& name, const oter_id& oter, const ot_match_ty
  * mappings
  */
 static void load_overmap_terrain_mapgens(
-    const JsonObject& jo, const std::string& id_base, const std::string& suffix = "") {
+    const JsonObject& jo, const std::string& src, const std::string& id_base,
+    const std::string& suffix = "") {
     const std::string fmapkey(id_base + suffix);
     const std::string jsonkey("mapgen" + suffix);
     register_mapgen_function(fmapkey);
     if (jo.has_array(jsonkey)) {
         for (JsonObject jio : jo.get_array(jsonkey)) {
             // NOLINTNEXTLINE(cata-use-named-point-constants)
-            load_and_add_mapgen_function(jio, fmapkey, point_rel_omt::zero(), point_rel_omt(1, 1));
+            load_and_add_mapgen_function(
+                jio, src, fmapkey, point_rel_omt::zero(), point_rel_omt(1, 1));
         }
     }
 }
@@ -740,7 +742,7 @@ void oter_type_t::load(const JsonObject& jo, const std::string& src) {
         }
 
         for (const auto& elem : om_lines::mapgen_suffixes) {
-            load_overmap_terrain_mapgens(jo, id.str(), elem);
+            load_overmap_terrain_mapgens(jo, src, id.str(), elem);
         }
 
         if (symbol == NULL_UNICODE) {
@@ -758,7 +760,7 @@ void oter_type_t::load(const JsonObject& jo, const std::string& src) {
             debugmsg("sym is defined as number instead of string for overmap_terrain %s (%s)",
                      id.c_str(), name);
         }
-        load_overmap_terrain_mapgens(jo, id.str());
+        load_overmap_terrain_mapgens(jo, src, id.str());
     }
 }
 

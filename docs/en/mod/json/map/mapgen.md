@@ -201,6 +201,36 @@ Values: number - _0 disables_
 
 Default: 1000
 
+### Replace existing mapgen with "override"
+
+(optional) By default, a new definition is one more candidate for its id, next to the candidates from
+the base game and other mods. With `"override": true`, the definition removes the candidates from the
+base game and from the mods that loaded before. Use it when the original version must not appear.
+
+```json
+{
+  "type": "mapgen",
+  "method": "json",
+  "om_terrain": "s_restaurant_fast",
+  "override": true,
+  "object": { "//": "(see below)" }
+}
+```
+
+- It works with `om_terrain`, `nested_mapgen_id` and `update_mapgen_id`.
+- It applies to each id in `om_terrain`, and only to those ids. The game selects a candidate for each
+  overmap tile separately. To replace a location that has many tiles, override the id of each tile.
+- It does not remove definitions from the same mod. Thus, a mod can replace a location with more than
+  one variant.
+- Mods that load later can add their candidates, or override this definition.
+- The definition replaces the full map. It does not merge fields such as `rows` or `place_monsters`
+  with the original.
+- It is an error to use it with a `weight` of 0 or with `"disabled": true`.
+
+Values: boolean
+
+Default: false
+
 ## How "overmap_terrain" variables affect mapgen
 
 "id" is used to determine the required "om_terrain" id for standalone, _except_ when the following

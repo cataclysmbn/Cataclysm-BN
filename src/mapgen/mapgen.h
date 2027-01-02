@@ -414,6 +414,8 @@ public:
 
     /// File holding this mapgen's definition, or null if unknown.
     auto source_path() const -> const std::string*;
+    /// Id of the mod that defined this mapgen, see @ref load_mapgen.
+    std::string mod_source;
     /// Parses the definition unless that was done already. Throws on malformed JSON.
     void setup_common();
 
@@ -517,15 +519,23 @@ auto load_mapgen_function(
     const JsonObject& jio, const point_rel_omt& offset, const point_rel_omt& total)
     -> std::shared_ptr<mapgen_function>;
 void load_and_add_mapgen_function(
-    const JsonObject& jio, const std::string& id_base, const point_rel_omt& offset,
-    const point_rel_omt& total);
+    const JsonObject& jio, const std::string& src, const std::string& id_base,
+    const point_rel_omt& offset, const point_rel_omt& total);
 void call_mapgen_function(std::string name, mapgendata& dat, bool nested, const point_rel_ms& pos);
 /*
  * Load the above directly from a file via init, as opposed to riders attached to overmap_terrain.
  * Added check for oter_mapgen / oter_mapgen_weights key, multiple possible ( i.e., [ "house_w_1",
  * "duplex" ] )
+ * @p src is the id of the mod being loaded. A definition with "override": true first drops the
+ * definitions that other mods gave for the same id.
  */
-void load_mapgen(const JsonObject& jo);
+void load_mapgen(const JsonObject& jo, const std::string& src);
+
+/// The separate id namespaces of "mapgen" objects.
+enum class mapgen_id_kind { om_terrain, nested, update };
+/// Ids of the mods whose definitions are registered for @p id, in load order.
+/// Overmap terrain definitions are only listed until @ref calculate_mapgen_weights.
+auto get_mapgen_sources(mapgen_id_kind kind, const std::string& id) -> std::vector<std::string>;
 void reset_mapgens();
 /**
  * Attempts to register the build-in function @p key as mapgen for the overmap terrain @p key.
