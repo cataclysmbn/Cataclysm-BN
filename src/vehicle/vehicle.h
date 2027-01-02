@@ -171,13 +171,16 @@ public:
     auto get_towed_by() const -> vehicle* { return towed_by; }
     auto set_towing(vehicle* tower_veh, vehicle* towed_veh) -> bool;
     auto get_towed() const -> vehicle* { return towing; }
+    auto get_other_vehicle() const -> vehicle*;
     void clear_towing() {
         towing = nullptr;
         towed_by = nullptr;
     }
-    towing_point_side tow_direction;
+    void clear_towing_symmetric(vehicle* self);
+    towing_point_side tow_direction = TOW_FRONT;
     // temp variable used for saving/loading
     tripoint_bub_ms other_towing_point;
+    time_point tow_processed_at = calendar::turn_zero;
 };
 
 struct bounding_box {
@@ -548,8 +551,8 @@ public:
     // towing functions
     void invalidate_towing(bool first_vehicle = false);
     void do_towing_move();
+    void tow_move(vehicle& towed_veh);
     auto tow_cable_too_far() const -> bool;
-    auto no_towing_slack() const -> bool;
     auto is_towing() const -> bool;
     auto has_tow_attached() const -> bool;
     auto get_tow_part() const -> int;
@@ -1262,7 +1265,7 @@ public:
     void thrust(int thd, int z = 0);
 
     // deceleration due to ground friction and air resistance
-    auto slowdown(int velocity) const -> int;
+    auto slowdown(int velocity, int tow_depth = 0) const -> int;
 
     // depending on skid vectors, chance to recover.
     void possibly_recover_from_skid();
